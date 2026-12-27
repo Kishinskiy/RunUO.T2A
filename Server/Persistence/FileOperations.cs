@@ -87,7 +87,7 @@ namespace Server
 				options |= FileOptions.Asynchronous;
 			}
 
-			if ( unbuffered ) {
+			if ( unbuffered && Core.IsWindows ) {
 				options |= NoBuffering;
 			} else {
 				return new FileStream( path, mode, access, share, bufferSize, options );

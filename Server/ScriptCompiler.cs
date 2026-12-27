@@ -226,7 +226,7 @@ namespace Server
 
 				Display( results );
 
-				if( results.Errors.Count > 0 )
+				if( results.Errors.HasErrors )
 				{
 					assembly = null;
 					return false;
@@ -349,7 +349,7 @@ namespace Server
 
 				Display( results );
 
-				if( results.Errors.Count > 0 )
+				if( results.Errors.HasErrors )
 				{
 					assembly = null;
 					return false;
@@ -674,7 +674,14 @@ namespace Server
 		public static void GetScripts( List<string> list, string path, string filter )
 		{
 			foreach( string dir in Directory.GetDirectories( path ) )
+			{
+				string name = Path.GetFileName( dir );
+
+				if( Insensitive.Equals( name, "obj" ) || Insensitive.Equals( name, "bin" ) )
+					continue;
+
 				GetScripts( list, dir, filter );
+			}
 
 			list.AddRange( Directory.GetFiles( path, filter ) );
 		}

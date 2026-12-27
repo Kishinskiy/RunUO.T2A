@@ -1,0 +1,10 @@
+/Users/oleg/Projects/RunUO.T2A/Scripts/Output/Scripts.dll
+/Users/oleg/Projects/RunUO.T2A/Scripts/Output/Scripts.pdb
+/Users/oleg/Projects/RunUO.T2A/Scripts/Output/RunUO.exe
+/Users/oleg/Projects/RunUO.T2A/Scripts/Output/RunUO.pdb
+/Users/oleg/Projects/RunUO.T2A/Scripts/Output/RunUO.exe.config
+/Users/oleg/Projects/RunUO.T2A/Scripts/obj/Release/Scripts.csproj.AssemblyReference.cache
+/Users/oleg/Projects/RunUO.T2A/Scripts/obj/Release/Scripts.csproj.CoreCompileInputs.cache
+/Users/oleg/Projects/RunUO.T2A/Scripts/obj/Release/Scripts.csproj.CopyComplete
+/Users/oleg/Projects/RunUO.T2A/Scripts/obj/Release/Scripts.dll
+/Users/oleg/Projects/RunUO.T2A/Scripts/obj/Release/Scripts.pdb

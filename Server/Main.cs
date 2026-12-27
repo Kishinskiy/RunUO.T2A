@@ -106,6 +106,10 @@ namespace Server
 
 
 		public static readonly bool Is64Bit = Environment.Is64BitProcess;
+		public static readonly bool IsWindows = Environment.OSVersion.Platform == PlatformID.Win32NT
+			|| Environment.OSVersion.Platform == PlatformID.Win32Windows
+			|| Environment.OSVersion.Platform == PlatformID.Win32S
+			|| Environment.OSVersion.Platform == PlatformID.WinCE;
 		private static bool m_MultiProcessor;
 		private static int m_ProcessorCount;
 
@@ -401,7 +405,18 @@ namespace Server
 				Console.WriteLine( "Core: Optimizing for {0} {2}processor{1}", m_ProcessorCount, m_ProcessorCount == 1 ? "" : "s", Is64Bit ? "64-bit " : "" );
 
 			m_ConsoleEventHandler = new ConsoleEventHandler( OnConsoleEvent );
-			SetConsoleCtrlHandler( m_ConsoleEventHandler, true );
+
+			if( Core.IsWindows )
+			{
+				SetConsoleCtrlHandler( m_ConsoleEventHandler, true );
+			}
+			else
+			{
+				Console.CancelKeyPress += delegate( object sender, ConsoleCancelEventArgs e )
+				{
+					e.Cancel = m_ConsoleEventHandler( ConsoleEventType.CTRL_C_EVENT );
+				};
+			}
 			
 			if ( GCSettings.IsServerGC )
 				Console.WriteLine("Core: Server garbage collection mode enabled");

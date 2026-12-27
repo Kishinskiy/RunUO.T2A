@@ -1,0 +1,7 @@
+/Users/oleg/Projects/RunUO.T2A/Server/obj/Release/Server.csproj.AssemblyReference.cache
+/Users/oleg/Projects/RunUO.T2A/Server/obj/Release/Server.csproj.CoreCompileInputs.cache
+/Users/oleg/Projects/RunUO.T2A/RunUO.exe.config
+/Users/oleg/Projects/RunUO.T2A/Server/obj/Release/RunUO.exe
+/Users/oleg/Projects/RunUO.T2A/Server/obj/Release/RunUO.pdb
+/Users/oleg/Projects/RunUO.T2A/RunUO.exe
+/Users/oleg/Projects/RunUO.T2A/RunUO.pdb

@@ -27,7 +27,11 @@ namespace Server {
 		private static readonly INativeReader m_NativeReader;
 
 		static NativeReader() {
-			m_NativeReader = new NativeReaderWin32();
+			if( Core.IsWindows ) {
+				m_NativeReader = new NativeReaderWin32();
+			} else {
+				m_NativeReader = new NativeReaderUnix();
+			}
 		}
 
 		public static unsafe void Read( IntPtr ptr, void *buffer, int length ) {
