@@ -5,17 +5,17 @@ using Microsoft.Win32;
 namespace Server.Misc
 {
     public class DataPath
-	{
-		/* If you have not installed Ultima Online,
+    {
+        /* If you have not installed Ultima Online,
 		 * or wish the server to use a separate set of datafiles,
 		 * change the 'CustomPath' value.
 		 * Example:
 		 *  private static string CustomPath = @"C:\Program Files\Ultima Online";
 		 */
-		private static string CustomPath = @"/Users/oleg/UOT2A";
+        private static string CustomPath = null;
 
-		/* The following is a list of files which a required for proper execution:
-		 * 
+        /* The following is a list of files which a required for proper execution:
+		 *
 		 * Multi.idx
 		 * Multi.mul
 		 * VerData.mul
@@ -30,77 +30,39 @@ namespace Server.Misc
 		 * StaDifI*.mul
 		 */
 
-		public static void Configure()
-		{
-			string pathUO = GetPath( @"Origin Worlds Online\Ultima Online\1.0", "ExePath" );
-			string pathTD = GetPath( @"Origin Worlds Online\Ultima Online Third Dawn\1.0", "ExePath" ); //These refer to 2D & 3D, not the Third Dawn expansion
-			string pathKR = GetPath( @"Origin Worlds Online\Ultima Online\KR Legacy Beta", "ExePath" ); //After KR, This is the new registry key for the 2D client
-			string pathSA = GetPath( @"Electronic Arts\EA Games\Ultima Online Stygian Abyss Classic", "InstallDir" );
-			string pathHS = GetPath( @"Electronic Arts\EA Games\Ultima Online Classic", "InstallDir" );
+        public static void Configure()
+        {
+            string cfgPath = ReadCustomPathFromConfig(Path.Combine(Core.BaseDirectory, "Config", "DataPath.cfg"));
+            if (!String.IsNullOrEmpty(cfgPath))
+                CustomPath = cfgPath;
 
-			if ( CustomPath != null ) 
-				Core.DataDirectories.Add( CustomPath ); 
+            if (CustomPath != null)
+                Core.DataDirectories.Add(CustomPath);
 
-			if ( pathUO != null ) 
-				Core.DataDirectories.Add( pathUO ); 
+            if (Core.DataDirectories.Count == 0 && !Core.Service)
+            {
+                Console.WriteLine("Enter the Ultima Online directory:");
+                Console.Write("> ");
 
-			if ( pathTD != null ) 
-				Core.DataDirectories.Add( pathTD );
+                Core.DataDirectories.Add(Console.ReadLine());
+            }
 
-			if ( pathKR != null )
-				Core.DataDirectories.Add( pathKR );
+            Console.WriteLine("DataPath: {0}", String.Join(", ", Core.DataDirectories.ToArray()));
 
-			if ( pathSA != null )
-				Core.DataDirectories.Add( pathSA );
+        }
 
-			if ( pathHS != null )
-				Core.DataDirectories.Add( pathHS );
+        private static string ReadCustomPathFromConfig(string filePath)
+        {
+            if (!File.Exists(filePath))
+                return null;
 
-			if ( Core.DataDirectories.Count == 0 && !Core.Service )
-			{
-				Console.WriteLine( "Enter the Ultima Online directory:" );
-				Console.Write( "> " );
-
-				Core.DataDirectories.Add( Console.ReadLine() );
-			}
-		}
-
-		private static string GetPath( string subName, string keyName )
-		{
-			try
-			{
-				string keyString;
-
-				if( Core.Is64Bit )
-					keyString = @"SOFTWARE\Wow6432Node\{0}";
-				else
-					keyString = @"SOFTWARE\{0}";
-
-				using( RegistryKey key = Registry.LocalMachine.OpenSubKey( String.Format( keyString, subName ) ) )
-				{
-					if( key == null )
-						return null;
-
-					string v = key.GetValue( keyName ) as string;
-
-					if( String.IsNullOrEmpty( v ) )
-						return null;
-
-					if ( keyName == "InstallDir" )
-						v = v + @"\";
-
-					v = Path.GetDirectoryName( v );
-
-					if ( String.IsNullOrEmpty( v ) )
-						return null;
-
-					return v;
-				}
-			}
-			catch
-			{
-				return null;
-			}
-		}
-	}
+            foreach (string rawLine in File.ReadAllLines(filePath))
+            {
+                string line = rawLine.Trim();
+                if (line.StartsWith("CustomPath=", StringComparison.OrdinalIgnoreCase))
+                    return line.Substring("CustomPath=".Length).Trim().Trim('"');
+            }
+            return null;
+        }
+    }
 }

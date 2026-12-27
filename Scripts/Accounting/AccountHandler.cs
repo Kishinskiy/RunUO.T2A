@@ -19,7 +19,7 @@ namespace Server.Misc
 
 	public class AccountHandler
 	{
-		private static int MaxAccountsPerIP = 1;
+		private static int MaxAccountsPerIP = 3;
 		private static bool AutoAccountCreation = true;
 		private static bool RestrictDeletion = !TestCenter.Enabled;
 		private static TimeSpan DeleteDelay = TimeSpan.FromDays( 7.0 );
@@ -36,7 +36,7 @@ namespace Server.Misc
 
 		private static CityInfo[] StartingCities = new CityInfo[]
 			{
-				new CityInfo( "New Haven",	"New Haven Bank",	1150168, 3667,	2625,	0  ),
+				// new CityInfo( "New Haven",	"New Haven Bank",	1150168, 3667,	2625,	0  ),
 				new CityInfo( "Yew",		"The Empath Abbey",	1075072, 633,	858,	0  ),
 				new CityInfo( "Minoc",		"The Barnacle",		1075073, 2476,	413,	15 ),
 				new CityInfo( "Britain",	"The Wayfarer's Inn",	1075074, 1602,	1591,	20 ),
