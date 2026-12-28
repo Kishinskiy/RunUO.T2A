@@ -670,7 +670,13 @@ namespace Server.Mobiles
 
 		private static void OnLogin( LoginEventArgs e )
 		{
-			Mobile from = e.Mobile;
+            Mobile from = e.Mobile;
+
+            if ( from.SkillsCap < 100000 )
+				from.SkillsCap = 100000;
+            
+			if ( from.StatCap < 300 )
+				from.StatCap = 300;
 
 			if ( AccountHandler.LockdownLevel > AccessLevel.Player )
 			{
