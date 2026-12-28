@@ -120,6 +120,17 @@ namespace Server.Misc
 			if ( from.Skills.Cap == 0 )
 				return false;
 
+			double bonus = 0.0;
+
+			if ( from.Player && from.Hunger > 0 )
+				bonus = 0.02;
+
+			// При нулевой жажде бонус от сытости к скиллчекам не действует.
+			if ( from.Player && from.Thirst <= 0 )
+				bonus = 0;
+
+			chance += bonus;
+
 			bool success = ( chance >= Utility.RandomDouble() );
 			double gc = (double)(from.Skills.Cap - from.Skills.Total) / from.Skills.Cap;
 			gc += ( skill.Cap - skill.Base ) / skill.Cap;

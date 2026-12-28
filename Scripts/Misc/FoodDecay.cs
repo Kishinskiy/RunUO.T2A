@@ -5,6 +5,9 @@ namespace Server.Misc
 {
     public class FoodDecayTimer : Timer
 	{
+		private const string ThirstOverheadMessage = "*coughs*";
+		private const string HungerOverheadMessage = "I am hungry.";
+
 		public static void Initialize()
 		{
 			new FoodDecayTimer().Start();
@@ -24,15 +27,35 @@ namespace Server.Misc
 		{
 			foreach ( NetState state in NetState.Instances )
 			{
-				HungerDecay( state.Mobile );
-				ThirstDecay( state.Mobile );
+				Mobile m = state.Mobile;
+
+				HungerDecay( m );
+				ThirstDecay( m );
+
+				if ( m == null || !m.Alive )
+					continue;
+
+				if ( m.Thirst <= 0 )
+					m.PublicOverheadMessage( MessageType.Regular, 0x3B2, true, ThirstOverheadMessage );
+
+				if ( m.Hunger <= 0 )
+					m.PublicOverheadMessage( MessageType.Regular, 0x3B2, true, HungerOverheadMessage );
 			}
 		}
 
+		// При нулевой жажде голод падает быстрее (в 2 раза).
+		private const int ThirstHungerDecayMultiplier = 2;
+
 		public static void HungerDecay( Mobile m )
 		{
-			if ( m != null && m.Hunger >= 1 )
-				m.Hunger -= 1;
+			if ( m == null || m.Hunger < 1 )
+				return;
+
+			int loss = ( m.Thirst <= 0 ? ThirstHungerDecayMultiplier : 1 );
+
+			m.Hunger -= loss;
+			if ( m.Hunger < 0 )
+				m.Hunger = 0;
 		}
 
 		public static void ThirstDecay( Mobile m )

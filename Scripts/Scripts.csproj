@@ -127,6 +127,15 @@
     <Compile Include=".\Context Menus\EjectPlayer.cs" />
     <Compile Include=".\Context Menus\OpenBankEntry.cs" />
     <Compile Include=".\Context Menus\TeachEntry.cs" />
+    <Compile Include=".\Custom\RunningStamina.cs" />
+    <Compile Include=".\Custom\MonsterBounty\MonsterBountySystem.cs" />
+    <Compile Include=".\Custom\AvatarRitual\AvatarRitualLootHook.cs" />
+    <Compile Include=".\Custom\AvatarRitual\AvatarRitualSystem.cs" />
+    <Compile Include=".\Custom\AvatarRitual\GuardianAvatarBoss.cs" />
+    <Compile Include=".\Custom\AvatarRitual\RitualBookFinder.cs" />
+    <Compile Include=".\Custom\AvatarRitual\RitualItems.cs" />
+    <Compile Include=".\Custom\AvatarRitual\RitualLoreBooks.cs" />
+    <Compile Include=".\Custom\AvatarRitual\SacrificialTable.cs" />
     <Compile Include=".\Engines\Chat\Channel.cs" />
     <Compile Include=".\Engines\Chat\Chat.cs" />
     <Compile Include=".\Engines\Chat\ChatActionHandler.cs" />

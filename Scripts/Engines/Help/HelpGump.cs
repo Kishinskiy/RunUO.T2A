@@ -49,7 +49,7 @@ namespace Server.Engines.Help
 	{
 		public static void Initialize()
 		{
-			EventSink.HelpRequest += new HelpRequestEventHandler( EventSink_HelpRequest );
+			// Help gump (with e-mail/bug report options) disabled.
 		}
 
 		private static void EventSink_HelpRequest( HelpRequestEventArgs e )

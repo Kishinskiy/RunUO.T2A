@@ -1,0 +1,172 @@
+diff --git a/Scripts/Custom/RunningStamina.cs b/Scripts/Custom/RunningStamina.cs
+new file mode 100644
+index 0000000..546506f
+--- /dev/null
++++ b/Scripts/Custom/RunningStamina.cs
+@@ -0,0 +1,61 @@
++using System;
++using System.Runtime.CompilerServices;
++using Server;
++
++namespace Server.Custom
++{
++	public class RunningStamina
++	{
++		// Сколько шагов бега пешком до потери 1 единицы стамины.
++		// При обычной скорости бега (~0.2 сек/шаг) 15 шагов — это примерно 3 секунды.
++		private const int StepsPerStaminaLoss = 15;
++
++		private class RunningState
++		{
++			public int Steps;
++		}
++
++		private static readonly ConditionalWeakTable<Mobile, RunningState> m_States = new ConditionalWeakTable<Mobile, RunningState>();
++
++		public static void Initialize()
++		{
++			EventSink.Movement += new MovementEventHandler( EventSink_Movement );
++		}
++
++		private static void EventSink_Movement( MovementEventArgs e )
++		{
++			Mobile from = e.Mobile;
++
++			if ( from == null || e.Blocked )
++				return;
++
++			if ( !from.Player || !from.Alive )
++				return;
++
++			if ( from.AccessLevel >= AccessLevel.GameMaster )
++				return;
++
++			// На верховых животных стамину расходует сам маунт (BaseMount.OnRunningStep).
++			if ( from.Mounted )
++				return;
++
++			if ( (e.Direction & Direction.Running) == 0 )
++				return;
++
++			RunningState state;
++			if ( !m_States.TryGetValue( from, out state ) )
++			{
++				state = new RunningState();
++				m_States.Add( from, state );
++			}
++
++			if ( ++state.Steps < StepsPerStaminaLoss )
++				return;
++
++			state.Steps = 0;
++
++			if ( from.Stam > 0 )
++				from.Stam--;
++		}
++	}
++}
+diff --git a/Scripts/Misc/CharacterCreation.cs b/Scripts/Misc/CharacterCreation.cs
+index 9f4fe2c..c7361c3 100644
+--- a/Scripts/Misc/CharacterCreation.cs
++++ b/Scripts/Misc/CharacterCreation.cs
+@@ -177,6 +177,7 @@ namespace Server.Misc
+ 			newChar.Body = newChar.Female ? 0x191 : 0x190;
+ 			newChar.Hue = Utility.ClipSkinHue( args.Hue & 0x3FFF ) | 0x8000;
+ 			newChar.Hunger = 20;
++			newChar.Thirst = 20;
+ 			newChar.FollowersMax = 0;
+ 
+ 
+diff --git a/Scripts/Misc/FoodDecay.cs b/Scripts/Misc/FoodDecay.cs
+index ec80928..c6c8a3f 100644
+--- a/Scripts/Misc/FoodDecay.cs
++++ b/Scripts/Misc/FoodDecay.cs
+@@ -6,6 +6,9 @@ namespace Server.Misc
+ {
+ 	public class FoodDecayTimer : Timer
+ 	{
++		private const string ThirstOverheadMessage = "*coughs*";
++		private const string HungerOverheadMessage = "I am hungry.";
++
+ 		public static void Initialize()
+ 		{
+ 			new FoodDecayTimer().Start();
+@@ -25,15 +28,35 @@ namespace Server.Misc
+ 		{
+ 			foreach ( NetState state in NetState.Instances )
+ 			{
+-				HungerDecay( state.Mobile );
+-				ThirstDecay( state.Mobile );
++				Mobile m = state.Mobile;
++
++				HungerDecay( m );
++				ThirstDecay( m );
++
++				if ( m == null || !m.Alive )
++					continue;
++
++				if ( m.Thirst <= 0 )
++					m.PublicOverheadMessage( MessageType.Regular, 0x3B2, true, ThirstOverheadMessage );
++
++				if ( m.Hunger <= 0 )
++					m.PublicOverheadMessage( MessageType.Regular, 0x3B2, true, HungerOverheadMessage );
+ 			}
+ 		}
+ 
++		// При нулевой жажде голод падает быстрее (в 2 раза).
++		private const int ThirstHungerDecayMultiplier = 2;
++
+ 		public static void HungerDecay( Mobile m )
+ 		{
+-			if ( m != null && m.Hunger >= 1 )
+-				m.Hunger -= 1;
++			if ( m == null || m.Hunger < 1 )
++				return;
++
++			int loss = ( m.Thirst <= 0 ? ThirstHungerDecayMultiplier : 1 );
++
++			m.Hunger -= loss;
++			if ( m.Hunger < 0 )
++				m.Hunger = 0;
+ 		}
+ 
+ 		public static void ThirstDecay( Mobile m )
+diff --git a/Scripts/Misc/RegenRates.cs b/Scripts/Misc/RegenRates.cs
+index fd801ca..e4ee3f9 100644
+--- a/Scripts/Misc/RegenRates.cs
++++ b/Scripts/Misc/RegenRates.cs
+@@ -17,6 +17,18 @@ namespace Server.Misc
+ 
+ 			Mobile.StamRegenRateHandler = new RegenRateHandler( Mobile_StaminaRegenRate );
+ 			Mobile.HitsRegenRateHandler = new RegenRateHandler( Mobile_HitsRegenRate );
++			Mobile.ManaRegenRateHandler = new RegenRateHandler( Mobile_ManaRegenRate );
++		}
++
++		// При нулевой жажде мана восстанавливается медленнее (интервал в 2 раза больше).
++		private const double ThirstManaRegenMultiplier = 2.0;
++
++		private static TimeSpan Mobile_ManaRegenRate( Mobile from )
++		{
++			if ( from.Player && from.Thirst <= 0 )
++				return TimeSpan.FromSeconds( Mobile.DefaultManaRate.TotalSeconds * ThirstManaRegenMultiplier );
++
++			return Mobile.DefaultManaRate;
+ 		}
+ 
+ 		private static TimeSpan Mobile_StaminaRegenRate( Mobile from )
+diff --git a/Scripts/Misc/SkillCheck.cs b/Scripts/Misc/SkillCheck.cs
+index 8449233..47e1c19 100644
+--- a/Scripts/Misc/SkillCheck.cs
++++ b/Scripts/Misc/SkillCheck.cs
+@@ -292,6 +292,11 @@ namespace Server.Misc
+ 				bonus = 0.02;
+ 			else if ( bonus < 0 )
+ 				bonus = 0;
++
++			// При нулевой жажде бонус от сытости к скиллчекам не действует.
++			if ( from.Player && from.Thirst <= 0 )
++				bonus = 0;
++
+ 			chance += bonus;
+ 
+ 			bool success = ( chance >= Utility.RandomDouble() );

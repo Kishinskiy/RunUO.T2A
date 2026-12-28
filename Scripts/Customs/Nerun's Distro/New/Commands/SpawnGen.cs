@@ -154,10 +154,12 @@ namespace Server
 				}
 			}
 
-			if ( !Directory.Exists( "Data/Monsters" ) )
-				Directory.CreateDirectory( "Data/Monsters" );
+			string monstersPath = Path.Combine( Core.BaseDirectory, "Data", "Monsters" );
 
-			using ( StreamWriter op = new StreamWriter( "Data/Monsters/spawns.map" ) )
+			if ( !Directory.Exists( monstersPath ) )
+				Directory.CreateDirectory( monstersPath );
+
+			using ( StreamWriter op = new StreamWriter( Path.Combine( monstersPath, "spawns.map" ) ) )
 			{
 				foreach ( PremiumSpawner itemsave2 in itemssave )
 				{
@@ -330,10 +332,12 @@ namespace Server
 				}
 			}
 
-			if ( !Directory.Exists( "Data/Monsters" ) )
-				Directory.CreateDirectory( "Data/Monsters" );
+			string monstersPath = Path.Combine( Core.BaseDirectory, "Data", "Monsters" );
 
-			using ( StreamWriter op = new StreamWriter( "Data/Monsters/byhand.map" ) )
+			if ( !Directory.Exists( monstersPath ) )
+				Directory.CreateDirectory( monstersPath );
+
+			using ( StreamWriter op = new StreamWriter( Path.Combine( monstersPath, "byhand.map" ) ) )
 			{
 				foreach ( PremiumSpawner itemsave2 in itemssave )
 				{
@@ -506,10 +510,12 @@ namespace Server
 				}
 			}
 
-			if ( !Directory.Exists( "Data/Monsters" ) )
-				Directory.CreateDirectory( "Data/Monsters" );
+			string monstersPath = Path.Combine( Core.BaseDirectory, "Data", "Monsters" );
 
-			using ( StreamWriter op = new StreamWriter( "Data/Monsters/spawns.map" ) )
+			if ( !Directory.Exists( monstersPath ) )
+				Directory.CreateDirectory( monstersPath );
+
+			using ( StreamWriter op = new StreamWriter( Path.Combine( monstersPath, "spawns.map" ) ) )
 			{
 				foreach ( PremiumSpawner itemsave2 in itemssave )
 				{
@@ -642,8 +648,9 @@ namespace Server
 
 		public static void Parse( Mobile from, string filename )
 		{
-			string monster_path1 = Path.Combine( Core.BaseDirectory, "Data/Monsters" );
-			string monster_path = Path.Combine( monster_path1, filename );
+			string monstersPath = Path.Combine( Core.BaseDirectory, "Data", "Monsters" );
+			filename = filename.Replace( '/', Path.DirectorySeparatorChar ).Replace( '\\', Path.DirectorySeparatorChar );
+			string monster_path = Path.Combine( monstersPath, filename );
 			m_Count = 0;
 
 			if ( File.Exists( monster_path ) )

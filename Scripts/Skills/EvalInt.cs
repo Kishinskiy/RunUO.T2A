@@ -2,6 +2,8 @@ using System;
 using Server.Mobiles;
 using Server.Network;
 using Server.Targeting;
+using Server.Custom.AvatarRitual;
+
 
 namespace Server.SkillHandlers
 {
@@ -28,7 +30,10 @@ namespace Server.SkillHandlers
 			}
 
 			protected override void OnTarget( Mobile from, object targeted )
-			{
+            {
+                if (RitualBookFinder.TrySearchBookcase(from, targeted))
+                    return;
+                    
 				if ( from == targeted )
 				{
 					from.LocalOverheadMessage( MessageType.Regular, 0x3B2, 500910 ); // Hmm, that person looks really silly.

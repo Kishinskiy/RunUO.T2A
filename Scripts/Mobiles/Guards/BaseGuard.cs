@@ -1,82 +1,92 @@
 using Server.Items;
+using Server.Custom.MonsterBounty;
 
 namespace Server.Mobiles
 {
     public abstract class BaseGuard : Mobile
-	{
-		public static void Spawn( Mobile caller, Mobile target )
-		{
-			Spawn( caller, target, 1, false );
-		}
+    {
+        public static void Spawn(Mobile caller, Mobile target)
+        {
+            Spawn(caller, target, 1, false);
+        }
 
-		public static void Spawn( Mobile caller, Mobile target, int amount, bool onlyAdditional )
-		{
-			if ( target == null || target.Deleted )
-				return;
+        public static void Spawn(Mobile caller, Mobile target, int amount, bool onlyAdditional)
+        {
+            if (target == null || target.Deleted)
+                return;
 
-			foreach ( Mobile m in target.GetMobilesInRange( 15 ) )
-			{
-				if ( m is BaseGuard )
-				{
-					BaseGuard g = (BaseGuard)m;
+            foreach (Mobile m in target.GetMobilesInRange(15))
+            {
+                if (m is BaseGuard)
+                {
+                    BaseGuard g = (BaseGuard)m;
 
-					if ( g.Focus == null ) // idling
-					{
-						g.Focus = target;
+                    if (g.Focus == null) // idling
+                    {
+                        g.Focus = target;
 
-						--amount;
-					}
-					else if ( g.Focus == target && !onlyAdditional )
-					{
-						--amount;
-					}
-				}
-			}
+                        --amount;
+                    }
+                    else if (g.Focus == target && !onlyAdditional)
+                    {
+                        --amount;
+                    }
+                }
+            }
 
-			while ( amount-- > 0 )
-				caller.Region.MakeGuard( target );
-		}
+            while (amount-- > 0)
+                caller.Region.MakeGuard(target);
+        }
 
-		public BaseGuard( Mobile target )
-		{
-			if ( target != null )
-			{
-				Location = target.Location;
-				Map = target.Map;
+        public BaseGuard(Mobile target)
+        {
+            if (target != null)
+            {
+                Location = target.Location;
+                Map = target.Map;
 
-				Effects.SendLocationParticles( EffectItem.Create( Location, Map, EffectItem.DefaultDuration ), 0x3728, 10, 10, 5023 );
-			}
-		}
+                Effects.SendLocationParticles(EffectItem.Create(Location, Map, EffectItem.DefaultDuration), 0x3728, 10, 10, 5023);
+            }
+        }
 
-		public BaseGuard( Serial serial ) : base( serial )
-		{
-		}
+        public BaseGuard(Serial serial) : base(serial)
+        {
+        }
 
-		public override bool OnBeforeDeath()
-		{
-			Effects.SendLocationParticles( EffectItem.Create( Location, Map, EffectItem.DefaultDuration ), 0x3728, 10, 10, 2023 );
+        public override bool OnBeforeDeath()
+        {
+            Effects.SendLocationParticles(EffectItem.Create(Location, Map, EffectItem.DefaultDuration), 0x3728, 10, 10, 2023);
 
-			PlaySound( 0x1FE );
+            PlaySound(0x1FE);
 
-			Delete();
+            Delete();
 
-			return false;
-		}
+            return false;
+        }
 
-		public abstract Mobile Focus{ get; set; }
+        public override bool OnDragDrop(Mobile from, Item dropped)
+        {
+            if (MonsterBountyManager.TryTurnInTrophy(from, dropped))
+                return true;
 
-		public override void Serialize( GenericWriter writer )
-		{
-			base.Serialize( writer );
+            return base.OnDragDrop(from, dropped);
+        }
 
-			writer.Write( (int) 0 ); // version
-		}
 
-		public override void Deserialize( GenericReader reader )
-		{
-			base.Deserialize( reader );
+        public abstract Mobile Focus { get; set; }
 
-			int version = reader.ReadInt();
-		}
-	}
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+
+            writer.Write((int)0); // version
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+
+            int version = reader.ReadInt();
+        }
+    }
 }

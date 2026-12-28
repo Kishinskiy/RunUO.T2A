@@ -68,6 +68,9 @@ namespace Server.Misc
 			return TimeSpan.FromSeconds( 1.0 / (0.1 * (2 + points)) );
 		}
 
+		// При нулевой жажде мана восстанавливается медленнее (интервал в 2 раза больше).
+		private const double ThirstManaRegenMultiplier = 2.0;
+
 		private static TimeSpan Mobile_ManaRegenRate( Mobile from )
 		{
 			if ( from.Skills == null )
@@ -98,6 +101,9 @@ namespace Server.Misc
 				rate = 0.5;
 			else if ( rate > 7.0 )
 				rate = 7.0;
+
+			if ( from.Player && from.Thirst <= 0 )
+				return TimeSpan.FromSeconds( rate * ThirstManaRegenMultiplier );
 
 			return TimeSpan.FromSeconds( rate );
 		}

@@ -1,0 +1,7 @@
+Saves/
+logs/
+*.log
+**/.DS_STORE
+Backups/
+TazUO.app/
+Scripts/Output/*

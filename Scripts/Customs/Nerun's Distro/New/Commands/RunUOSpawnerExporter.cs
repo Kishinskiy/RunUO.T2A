@@ -32,10 +32,14 @@ namespace Server.Commands
 			ArrayList list = new ArrayList();
 			ArrayList entries = new ArrayList();
 
-			if ( !Directory.Exists( @".\Export\" ) )
-				Directory.CreateDirectory( @".\Export\" );
+			string exportPath = Path.Combine( Core.BaseDirectory, "Export" );
 
-			using ( StreamWriter op = new StreamWriter( String.Format( @".\Export\{0}.map", map ) ) )
+			if ( !Directory.Exists( exportPath ) )
+				Directory.CreateDirectory( exportPath );
+
+			string exportFile = Path.Combine( exportPath, String.Format( "{0}.map", map ) );
+
+			using ( StreamWriter op = new StreamWriter( exportFile ) )
 			{
 
 				if ( map == null || map == Map.Internal )
