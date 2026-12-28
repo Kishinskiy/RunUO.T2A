@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<accounts count="2">
+	<account>
+		<username>admin</username>
+		<newCryptPassword>08-05-8D-CE-66-2F-99-1F-E6-43-4C-D3-7E-AA-D9-5D-2B-8C-EF-EE</newCryptPassword>
+		<accessLevel>Owner</accessLevel>
+		<created>2026-12-28T01:58:09.881055+03:00</created>
+		<lastLogin>2026-12-28T02:24:49.814801+03:00</lastLogin>
+		<totalGameTime>PT33M56.747979S</totalGameTime>
+		<chars>
+			<char index="0">1</char>
+		</chars>
+		<addressList count="1">
+			<ip>127.0.0.1</ip>
+		</addressList>
+	</account>
+	<account>
+		<username>threw82</username>
+		<newCryptPassword>A8-51-E6-24-20-46-8D-97-3A-58-58-D5-C7-AE-F2-9C-6D-F3-EF-6F</newCryptPassword>
+		<created>2026-12-28T02:49:03.059446+03:00</created>
+		<lastLogin>2026-12-28T02:49:29.945279+03:00</lastLogin>
+		<totalGameTime>PT4M33.057175S</totalGameTime>
+		<chars>
+			<char index="0">2</char>
+		</chars>
+		<addressList count="1">
+			<ip>127.0.0.1</ip>
+		</addressList>
+	</account>
+</accounts>
