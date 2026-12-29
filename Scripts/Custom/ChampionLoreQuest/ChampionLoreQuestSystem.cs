@@ -3,6 +3,7 @@ using Server;
 using Server.Commands;
 using Server.Items;
 using Server.Mobiles;
+using Server.Targeting;
 
 namespace Server.Custom.ChampionLore
 {
@@ -605,7 +606,177 @@ namespace Server.Custom.ChampionLore
                 return true;
             }
 
+            // Static map decorations may sit on the same tile as our dynamic
+            // headstones/trapdoors (for example the Britain cemetery grave).
+            // Client targeting can then return a StaticTarget instead of Item.
+            StaticTarget staticTarget = targeted as StaticTarget;
+
+            if (staticTarget != null && from != null && from.Map != null)
+                return TryForensicStaticTarget(from, staticTarget.Location);
+
             return false;
+        }
+
+        private static bool TryForensicStaticTarget(Mobile from, Point3D location)
+        {
+            ChampionLoreHeadstone headstone = FindClosestHeadstone(from.Map, location, 2);
+
+            if (headstone != null)
+            {
+                headstone.Investigate(from);
+                return true;
+            }
+
+            ChampionLoreTrapDoor trapDoor = FindClosestTrapDoor(from.Map, location, 2);
+
+            if (trapDoor != null)
+            {
+                trapDoor.OnForensicEval(from);
+                return true;
+            }
+
+            ChampionLoreDustPile dust = FindClosestDustPile(from.Map, location, 2);
+
+            if (dust != null)
+            {
+                dust.OnForensicEval(from);
+                return true;
+            }
+
+            ChampionLoreMysteriousBook book = FindClosestBook(from.Map, location, 2);
+
+            if (book != null)
+            {
+                book.OnForensicEval(from);
+                return true;
+            }
+
+            ChampionLoreEvidenceItem evidence = FindClosestEvidence(from.Map, location, 2);
+
+            if (evidence != null)
+            {
+                evidence.OnForensicEval(from);
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsNear(Item item, Map map, Point3D location, int range, out int distance)
+        {
+            distance = int.MaxValue;
+
+            if (item == null || item.Deleted || item.Map != map)
+                return false;
+
+            int dx = Math.Abs(item.X - location.X);
+            int dy = Math.Abs(item.Y - location.Y);
+
+            if (dx > range || dy > range)
+                return false;
+
+            distance = dx + dy;
+            return true;
+        }
+
+        private static ChampionLoreHeadstone FindClosestHeadstone(Map map, Point3D location, int range)
+        {
+            ChampionLoreHeadstone best = null;
+            int bestDistance = int.MaxValue;
+
+            for (int i = 0; i < ChampionLoreHeadstone.Instances.Count; i++)
+            {
+                ChampionLoreHeadstone item = ChampionLoreHeadstone.Instances[i];
+                int distance;
+
+                if (IsNear(item, map, location, range, out distance) && distance < bestDistance)
+                {
+                    best = item;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        private static ChampionLoreTrapDoor FindClosestTrapDoor(Map map, Point3D location, int range)
+        {
+            ChampionLoreTrapDoor best = null;
+            int bestDistance = int.MaxValue;
+
+            for (int i = 0; i < ChampionLoreTrapDoor.Instances.Count; i++)
+            {
+                ChampionLoreTrapDoor item = ChampionLoreTrapDoor.Instances[i];
+                int distance;
+
+                if (IsNear(item, map, location, range, out distance) && distance < bestDistance)
+                {
+                    best = item;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        private static ChampionLoreDustPile FindClosestDustPile(Map map, Point3D location, int range)
+        {
+            ChampionLoreDustPile best = null;
+            int bestDistance = int.MaxValue;
+
+            for (int i = 0; i < ChampionLoreDustPile.Instances.Count; i++)
+            {
+                ChampionLoreDustPile item = ChampionLoreDustPile.Instances[i];
+                int distance;
+
+                if (IsNear(item, map, location, range, out distance) && distance < bestDistance)
+                {
+                    best = item;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        private static ChampionLoreMysteriousBook FindClosestBook(Map map, Point3D location, int range)
+        {
+            ChampionLoreMysteriousBook best = null;
+            int bestDistance = int.MaxValue;
+
+            for (int i = 0; i < ChampionLoreMysteriousBook.Instances.Count; i++)
+            {
+                ChampionLoreMysteriousBook item = ChampionLoreMysteriousBook.Instances[i];
+                int distance;
+
+                if (IsNear(item, map, location, range, out distance) && distance < bestDistance)
+                {
+                    best = item;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        private static ChampionLoreEvidenceItem FindClosestEvidence(Map map, Point3D location, int range)
+        {
+            ChampionLoreEvidenceItem best = null;
+            int bestDistance = int.MaxValue;
+
+            for (int i = 0; i < ChampionLoreEvidenceItem.Instances.Count; i++)
+            {
+                ChampionLoreEvidenceItem item = ChampionLoreEvidenceItem.Instances[i];
+                int distance;
+
+                if (IsNear(item, map, location, range, out distance) && distance < bestDistance)
+                {
+                    best = item;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
         }
 
         public static bool TryEvaluateLore(Mobile from, object targeted)

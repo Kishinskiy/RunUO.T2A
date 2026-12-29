@@ -10,7 +10,8 @@
 - Шесть обликов чемпионов распределены по четырём хранилищам Going Gumshoe: Британия (Нечестивый Ужас и Чумная Орда), Мунглоу (Холодная Кровь и Бездна), Веспер (Паук), Йев (Лесной Владыка).
 - Перенесён `KhaldunDecorationAddon` из Treasures of Khaldun: те же четыре комнаты в точке `(6232, 2887, -1)` на Felucca, с удалением item ID выше `0x3FFF` и добавлением каменных полов; рядом с точкой прибытия каждой комнаты стоит обратная верёвочная лестница-телепортер (по принципу Going Gumshoe).
 - Внутри хранилищ добавлены объекты в стиле Going Gumshoe: куча пыли (`Forensics`), старая книга (`Forensics`, копирование через `Inscription` в свиток-копию) и пять мелких улик (бутылки, расписка, верёвка, карта, инструменты). 18 осколков свитков и полевой дневник сохранены.
-- Добавлены хуки в `Scripts/Skills/Inscribe.cs` и `Scripts/Skills/DetectHidden.cs`; обновлены `ForensicEval.cs` и `EvalInt.cs`, журнал, команда `[ChampionLoreStatus` и документация. Прогресс и настройки остались в `Saves/Custom/ChampionLoreQuest.bin` и `Config/ChampionLoreQuest.cfg`.
+- Добавлены хуки в `Scripts/Skills/Inscribe.cs` и `Scripts/Skills/DetectHidden.cs`
+- `Forensics` теперь корректно обрабатывает `StaticTarget`: если игрок нацелился на статическое надгробие/плиту в клетке, где стоит объект ChampionLoreQuest, вызов перенаправляется на ближайшее надгробие/люк/улику.; обновлены `ForensicEval.cs` и `EvalInt.cs`, журнал, команда `[ChampionLoreStatus` и документация. Прогресс и настройки остались в `Saves/Custom/ChampionLoreQuest.bin` и `Config/ChampionLoreQuest.cfg`.
 
 ## [2026-12-29] — Поиск слов пробуждения алтарей чемпионов (ChampionLoreQuest)
 
