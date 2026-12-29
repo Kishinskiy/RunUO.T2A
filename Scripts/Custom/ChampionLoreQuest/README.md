@@ -54,6 +54,7 @@
 - До получения подсказки люк **не виден клиенту даже персонажам с правами администратора**: `ChampionLoreTrapDoor` переопределяет `SendInfoTo` и не отправляет пакет, пока `Visible == false` или подсказка не найдена.
 - `Detect Hidden` не может открыть люк до подсказки: `CheckReveal` проверяет наличие соответствующей подсказки в прогрессе игрока.
 - После осмотра места-подсказки вызывается `RevealHint()`, люк становится видимым.
+- Через `ChampionLoreQuest.TrapDoorHideMinutes` минут (по умолчанию `20.0`) найденный/осмотренный люк снова становится невидимым: сбрасываются `HintRevealed` и `HasBeenExamined`, клиентам отправляется remove-пакет. Повторный осмотр уже найденной подсказки или навык `Detect Hidden` снова открывает люк.
 - Скрытый тайник `ChampionLoreHiddenCache` также не отправляется клиенту, пока не видим.
 
 ---
@@ -356,7 +357,8 @@ private static readonly Point3D ChampionDungeonAnchor = new Point3D(6648, 3516, 
 
 - `ChampionLoreQuest.Enabled` — включить систему;
 - `ChampionLoreQuest.ClueRequiredSkill` — минимальный навык для осмотра мест-подсказок и люков (по умолчанию `45.0`);
-- `ChampionLoreQuest.FragmentRequiredEvalInt` — оставлено для совместимости со старыми объектами осколков (`40.0`).
+- `ChampionLoreQuest.FragmentRequiredEvalInt` — оставлено для совместимости со старыми объектами осколков (`40.0`);
+- `ChampionLoreQuest.TrapDoorHideMinutes` — через сколько минут найденный/осмотренный люк снова скрывается (по умолчанию `20.0`).
 
 Существующие алтари чемпионов и `ChampionMantraSystem` не изменяются: мантры остаются привязаны к 6 типам алтарей.
 

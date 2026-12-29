@@ -273,7 +273,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - Прогресс хранится по игроку в `Saves/Custom/ChampionLoreQuest.bin` (версия 2, с запоминанием последнего входа). Старые сохранения с первыми 4 местами/24 подсказками автоматически мигрируют: старые объекты и устаревшие части IV удаляются, уже расшифрованные части 1–3 и новые ключи блуждающих алтарей сохраняются.
 - Команды: `[GenChampionLore` (Administrator) — пересоздать все объекты и подземелья ChampionLore, `[ChampionLore` (Player) — открыть дневник, `[ChampionLoreStatus` (GameMaster) — показать количество обычных/блуждающих мест, лазов, тайников, выходов, пыли, книг, хроник, подземелья и мини-подземелий, `[ChampionLoreReset` (GameMaster) — сбросить прогресс себе, `[ChampionLoreReset Имя` — указанному игроку, `[ChampionLoreReset all` — всем игрокам; одновременно скрываются найденные лазы и свитки в мире для повторной проверки.
 - В дневнике кнопки «К списку записей» и «К блуждающим алтарям» возвращают на нужный экран.
-- Настройки: `Config/ChampionLoreQuest.cfg` (`Enabled`, `ClueRequiredSkill`, `FragmentRequiredEvalInt`). Существующие алтари и `ChampionMantraSystem` не изменяются.
+- Настройки: `Config/ChampionLoreQuest.cfg` (`Enabled`, `ClueRequiredSkill`, `FragmentRequiredEvalInt`, `TrapDoorHideMinutes` — через сколько минут найденный/осмотренный люк снова скрывается, по умолчанию 20). Существующие алтари и `ChampionMantraSystem` не изменяются.
 
 ## RandomMarkedRuneSystem (случайные руны тайников)
 

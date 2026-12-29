@@ -371,6 +371,7 @@ namespace Server.Custom.ChampionLore
 
             m_HintRevealed = true;
             UpdateAppearance();
+            StartHideTimer();
         }
 
         public bool CheckReveal(Mobile m)
@@ -391,6 +392,7 @@ namespace Server.Custom.ChampionLore
 
             m_HintRevealed = true;
             UpdateAppearance();
+            StartHideTimer();
 
             if (wasHidden)
                 m.SendMessage(0x3B2, "Ваше чутьё подсказывает, что под старыми плитами что-то скрыто. Осмотрите плиту навыком Forensics.");
@@ -534,7 +536,7 @@ namespace Server.Custom.ChampionLore
         private void StartHideTimer()
         {
             StopHideTimer();
-            m_HideTimer = Timer.DelayCall(TimeSpan.FromMinutes(20.0), new TimerCallback(Hide));
+            m_HideTimer = Timer.DelayCall(TimeSpan.FromMinutes(ChampionLoreConfig.TrapDoorHideMinutes), new TimerCallback(Hide));
         }
 
         private void StopHideTimer()
@@ -588,7 +590,7 @@ namespace Server.Custom.ChampionLore
 
             UpdateAppearance();
 
-            if (m_HasBeenExamined)
+            if (m_HasBeenExamined || m_HintRevealed)
                 StartHideTimer();
 
             if (!Instances.Contains(this))

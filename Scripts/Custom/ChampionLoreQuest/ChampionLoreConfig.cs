@@ -122,5 +122,10 @@ namespace Server.Custom.ChampionLore
         {
             get { return Math.Max(0.0, Get("ChampionLoreQuest.FragmentRequiredEvalInt", 40.0)); }
         }
+
+        public static double TrapDoorHideMinutes
+        {
+            get { return Math.Max(0.1, Get("ChampionLoreQuest.TrapDoorHideMinutes", 20.0)); }
+        }
     }
 }
