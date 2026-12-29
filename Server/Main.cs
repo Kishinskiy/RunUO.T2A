@@ -412,10 +412,19 @@ namespace Server
 			}
 			else
 			{
-				Console.CancelKeyPress += delegate( object sender, ConsoleCancelEventArgs e )
+				try
 				{
-					e.Cancel = m_ConsoleEventHandler( ConsoleEventType.CTRL_C_EVENT );
-				};
+					Console.CancelKeyPress += delegate( object sender, ConsoleCancelEventArgs e )
+					{
+						e.Cancel = m_ConsoleEventHandler( ConsoleEventType.CTRL_C_EVENT );
+					};
+				}
+				catch ( Exception )
+				{
+					// Mono can fail to initialize its terminfo console driver when
+					// started without an interactive terminal (for example with
+					// TERM=dumb or redirected stdin). Ctrl+C handling is optional.
+				}
 			}
 			
 			if ( GCSettings.IsServerGC )
