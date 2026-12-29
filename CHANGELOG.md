@@ -29,3 +29,4 @@
 - Оставшиеся обращения к `Map.Trammel` в `Statics.cs`, `SpawnGen.cs` и Staff Runebook безопасно обрабатываются при отсутствии карты Trammel.
 - `OnMoveOver` у публичных врат больше не отменяет успешный перенос персонажа и корректно оставляет его на месте в фазе Nowhere.
 - Устранены устаревшие ссылки на Trammel в генерации спавнов и командах Nerun's Distro.
+- Исправлен телепорт выхода из Britain Sewers в Lost Lands (`NERUN-BritainSewers.cfg`): назначением указана существующая карта Felucca вместо удалённой Trammel, из-за чего `[Createworld` / `[Decorate` больше не падают с `Invalid map name`.
