@@ -2,6 +2,14 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Исправлен stack overflow в заклинаниях изменения характеристик
+
+### Исправлено
+
+- `SpellHelper.AddStatBonus` и `SpellHelper.AddStatCurse` больше не вызывают сами себя бесконечно: восстановлены вызовы перегрузок с `GetOffset(caster)` и `GetDuration(caster)`.
+- Восстановлена перегрузка `AddStatOffset(mobile, type, offset, duration)`; `BaseStrengthPotion`, `BaseAgilityPotion` и `MagicFish` снова передают свою длительность эффекта.
+- Исправляет падение сервера (`Stack overflow`) при `Feeblemind`, `Clumsy`, `Weaken`, `Curse`, `MassCurse`, `Bless`, `Strength`, `Agility`, `Cunning` и зельях/магической рыбе.
+
 ## [2026-12-30] — ChampionLore: поиск свитка у предметов и подбор в рюкзак
 
 ### Изменено

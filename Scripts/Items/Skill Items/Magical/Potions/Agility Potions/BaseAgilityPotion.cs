@@ -31,7 +31,7 @@ namespace Server.Items
 
 		public bool DoAgility( Mobile from )
 		{
-			if ( Spells.SpellHelper.AddStatOffset( from, StatType.Dex, DexOffset ) )
+			if ( Spells.SpellHelper.AddStatOffset( from, StatType.Dex, DexOffset, Duration ) )
 			{
 				from.FixedEffect( 0x375A, 10, 15 );
 				from.PlaySound( 0x1E7 );

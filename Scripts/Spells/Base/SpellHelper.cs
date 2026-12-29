@@ -193,19 +193,24 @@ namespace Server.Spells
 			}
 		}
 
-		public static bool AddStatOffset( Mobile m, StatType type, int offset )
+		public static bool AddStatOffset( Mobile m, StatType type, int offset, TimeSpan duration )
 		{
 			if( offset > 0 )
-				return AddStatBonus( m, m, type );
+				return AddStatBonus( m, type, offset, duration );
 			else if( offset < 0 )
-				return AddStatCurse( m, m, type );
+				return AddStatCurse( m, type, -offset, duration );
 
 			return true;
 		}
 
+		public static bool AddStatOffset( Mobile m, StatType type, int offset )
+		{
+			return AddStatOffset( m, type, offset, TimeSpan.FromMinutes( 1.0 ) );
+		}
+
 		public static bool AddStatBonus( Mobile caster, Mobile target, StatType type )
 		{
-			return AddStatBonus( caster, target, type );
+			return AddStatBonus( target, type, GetOffset( caster ), GetDuration( caster ) );
 		}
 
 		public static bool AddStatBonus( Mobile target, StatType type, int bonus, TimeSpan duration )
@@ -231,7 +236,7 @@ namespace Server.Spells
 
 		public static bool AddStatCurse( Mobile caster, Mobile target, StatType type )
 		{
-			return AddStatCurse( caster, target, type );
+			return AddStatCurse( target, type, GetOffset( caster ), GetDuration( caster ) );
 		}
 
 		public static bool AddStatCurse( Mobile target, StatType type, int curse, TimeSpan duration )
