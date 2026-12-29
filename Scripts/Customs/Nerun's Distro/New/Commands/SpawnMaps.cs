@@ -54,7 +54,8 @@ namespace Server.Gumps
 			new string[] { "Trinsic Passage", "TrinsicPassage.map" },
 			new string[] { "Vendors",         "Vendors.map" },
 			new string[] { "Wild Life",       "WildLife.map" },
-			new string[] { "Wrong",           "Wrong.map" }
+			new string[] { "Wrong",           "Wrong.map" },
+			new string[] { "Champion Lore & Dungeons", null }
 		};
 
 		public FeluccaGump( CommandEventArgs e ) : base( 50, 50 )
@@ -122,7 +123,12 @@ namespace Server.Gumps
 
 			for( int i = 0; i < Maps.Length; ++i )
 			{
-				if( selections.Contains( 101 + i ) )
+				if( !selections.Contains( 101 + i ) )
+					continue;
+
+				if( Maps[i][1] == null )
+					CommandSystem.Handle( from, String.Format( "{0}GenChampionLore", prefix ) );
+				else
 					CommandSystem.Handle( from, String.Format( "{0}Spawngen felucca/{1}", prefix, Maps[i][1] ) );
 			}
 

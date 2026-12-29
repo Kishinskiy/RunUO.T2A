@@ -1865,6 +1865,7 @@
     <Compile Include=".\Items\Champion Artifacts\Unique\ShroudOfDeceit.cs" />
     <Compile Include=".\Items\Champion Artifacts\Unique\Subdue.cs" />
     <Compile Include=".\Customs\Nerun's Distro\New\Commands\GenChampion.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Commands\GenChampionLore.cs" />
     <Compile Include=".\Customs\Nerun's Distro\New\Commands\ChampionSpawnController\ChampionSpawnController.cs" />
     <Compile Include=".\Customs\Nerun's Distro\New\Commands\ChampionSpawnController\RandomizeTimer.cs" />
     <Compile Include=".\Items\Misc\UnholyBone.cs" />

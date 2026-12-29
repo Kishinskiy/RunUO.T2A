@@ -1310,6 +1310,8 @@ namespace Server.Custom.ChampionLore
 
     public class ChampionLoreArchiveBook : Item
     {
+        public static readonly List<ChampionLoreArchiveBook> Instances = new List<ChampionLoreArchiveBook>();
+
         private string m_ArchiveId;
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -1326,6 +1328,9 @@ namespace Server.Custom.ChampionLore
             Movable = false;
             Name = "Хроника шести спящих алтарей";
             Hue = 0x481;
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
         }
 
         public ChampionLoreArchiveBook(string archiveId)
@@ -1335,11 +1340,20 @@ namespace Server.Custom.ChampionLore
             Name = "Хроника шести спящих алтарей";
             Hue = 0x481;
             m_ArchiveId = archiveId;
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
         }
 
         public ChampionLoreArchiveBook(Serial serial)
             : base(serial)
         {
+        }
+
+        public override void OnDelete()
+        {
+            Instances.Remove(this);
+            base.OnDelete();
         }
 
         public override void OnDoubleClick(Mobile from)
@@ -1368,6 +1382,9 @@ namespace Server.Custom.ChampionLore
             base.Deserialize(reader);
             reader.ReadInt();
             m_ArchiveId = reader.ReadString();
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
         }
     }
 

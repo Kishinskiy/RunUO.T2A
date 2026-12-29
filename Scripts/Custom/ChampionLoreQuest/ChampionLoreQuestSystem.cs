@@ -56,15 +56,56 @@ namespace Server.Custom.ChampionLore
 
         public static void Initialize()
         {
-            EventSink.ServerStarted += new ServerStartedEventHandler(OnServerStarted);
-
             CommandSystem.Register("ChampionLore", AccessLevel.Player, new CommandEventHandler(ChampionLore_OnCommand));
             CommandSystem.Register("ChampionLoreStatus", AccessLevel.GameMaster, new CommandEventHandler(ChampionLoreStatus_OnCommand));
             CommandSystem.Register("ChampionLoreReset", AccessLevel.GameMaster, new CommandEventHandler(ChampionLoreReset_OnCommand));
         }
 
-        private static void OnServerStarted()
+        /// <summary>
+        /// Полностью пересоздаёт объекты ChampionLore и подземелья (вызывается из [GenChampionLore / Createworld).
+        /// </summary>
+        public static void RegenerateWorld()
         {
+            List<Item> oldItems = new List<Item>();
+
+            foreach (Item item in World.Items.Values)
+            {
+                if (item == null || item.Deleted)
+                    continue;
+
+                if (item is ChampionLoreHeadstone ||
+                    item is ChampionLoreTrapDoor ||
+                    item is ChampionLoreExit ||
+                    item is ChampionLoreHiddenCache ||
+                    item is ChampionLoreDustPile ||
+                    item is ChampionLoreMysteriousBook ||
+                    item is ChampionLoreArchiveBook ||
+                    item is ChampionLoreFragment ||
+                    item is ChampionLoreEvidenceItem ||
+                    item is KhaldunDecorationAddon)
+                {
+                    oldItems.Add(item);
+                }
+            }
+
+            for (int i = 0; i < oldItems.Count; i++)
+            {
+                if (oldItems[i] != null && !oldItems[i].Deleted)
+                    oldItems[i].Delete();
+            }
+
+            ChampionLoreHeadstone.Instances.Clear();
+            ChampionLoreTrapDoor.Instances.Clear();
+            ChampionLoreExit.Instances.Clear();
+            ChampionLoreHiddenCache.Instances.Clear();
+            ChampionLoreDustPile.Instances.Clear();
+            ChampionLoreMysteriousBook.Instances.Clear();
+            ChampionLoreArchiveBook.Instances.Clear();
+            ChampionLoreFragment.Instances.Clear();
+            ChampionLoreEvidenceItem.Instances.Clear();
+            KhaldunDecorationAddon.Instance = null;
+            m_Dungeon = null;
+
             EnsureWorld();
         }
 
@@ -85,8 +126,6 @@ namespace Server.Custom.ChampionLore
 
         private static void ChampionLoreStatus_OnCommand(CommandEventArgs e)
         {
-            EnsureWorld();
-
             int sites = 0;
             int trapdoors = 0;
             int caches = 0;

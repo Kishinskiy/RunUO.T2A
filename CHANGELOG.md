@@ -2,6 +2,15 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — ChampionLore перенесён в генерацию Nerun's Distro
+
+### Изменено
+
+- Убрана автоматическая генерация `ChampionLoreQuest` на `ServerStarted`; объекты и подземелья теперь создаются через Nerun's Distro.
+- Добавлена команда `[GenChampionLore` (Administrator) и файл `Scripts/Customs/Nerun's Distro/New/Commands/GenChampionLore.cs`. Она идемпотентно удаляет старые объекты ChampionLore и `KhaldunDecorationAddon`, затем заново создаёт 24 места-подсказки, 24 лаза, 4 хранилища `KhaldunDecorationAddon`, 4 скрытых тайника, 4 выхода, пыль/книги и 2 хроники.
+- `[GenChampionLore` добавлен в `[Createworld`, в меню `[SpawnFelucca` и в главное меню `[PremiumSpawner`.
+- `[ChampionLoreStatus` больше не вызывает генерацию сам — до запуска генератора он показывает нули.
+
 ## [2026-12-30] — ChampionLoreQuest: один скрытый свиток на хранилище
 
 ### Исправлено

@@ -76,6 +76,9 @@ namespace Server.Gumps
 			AddLabel( 45, 158, 52, "Generate Champion Altars" );
 			AddButton( 25, 158, 0x845, 0x846, 10020, GumpButtonType.Reply, 0 );
 
+			AddLabel( 45, 178, 52, "Generate Champion Lore & Dungeons" );
+			AddButton( 25, 178, 0x845, 0x846, 10021, GumpButtonType.Reply, 0 );
+
 			AddLabel( 45, 278, 52, "Unload Felucca spawns" );
 			AddButton( 25, 278, 0x845, 0x846, 10006, GumpButtonType.Reply, 0 );
 
@@ -197,6 +200,13 @@ namespace Server.Gumps
 				{
 					string prefix = Server.Commands.CommandSystem.Prefix;
 					CommandSystem.Handle( from, String.Format( "{0}genchampions", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10021:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}genchampionlore", prefix ) );
 					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
