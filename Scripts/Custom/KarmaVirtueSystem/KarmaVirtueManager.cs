@@ -709,48 +709,81 @@ namespace Server.Custom.KarmaVirtueSystem
             }
             return 1.0;
         }
+        private static readonly object _saveLock = new object();
+
         public static void Save()
         {
-            GenericWriter writer = null;
-            try
+            lock (_saveLock)
             {
-                string folder = Path.GetDirectoryName(_savePath);
-                if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
-                writer = new BinaryFileWriter(_savePath, false);
-                writer.Write((int)5);
-                writer.Write(_shrineWorldStates.Count);
-                foreach (var shrineKvp in _shrineWorldStates)
-                {
-                    writer.Write(shrineKvp.Key);
-                    writer.Write(shrineKvp.Value);
-                    writer.Write(_shrineWorldStateExpirations.TryGetValue(shrineKvp.Key, out DateTime expiresAt)
-                    ? expiresAt
-                    : DateTime.UtcNow);
-                }
+                GenericWriter writer = null;
+                string tempPath = _savePath + ".tmp";
 
-                List<KeyValuePair<Mobile, DateTime>> activeChaosCooldowns = new List<KeyValuePair<Mobile, DateTime>>();
-                foreach (var chaosKvp in _chaosCooldowns)
+                try
                 {
-                    if (chaosKvp.Key != null && !chaosKvp.Key.Deleted && chaosKvp.Value > DateTime.UtcNow)
-                        activeChaosCooldowns.Add(chaosKvp);
-                }
+                    string folder = Path.GetDirectoryName(_savePath);
+                    if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
 
-                writer.Write(activeChaosCooldowns.Count);
-                foreach (var chaosKvp in activeChaosCooldowns)
+                    // Snapshot before writing so a concurrent dictionary change cannot
+                    // abort serialization halfway and leave a truncated file.
+                    Dictionary<int, int> shrineStates = new Dictionary<int, int>(_shrineWorldStates);
+                    Dictionary<int, DateTime> shrineExpirations = new Dictionary<int, DateTime>(_shrineWorldStateExpirations);
+
+                    List<KeyValuePair<Mobile, DateTime>> activeChaosCooldowns = new List<KeyValuePair<Mobile, DateTime>>();
+                    foreach (var chaosKvp in _chaosCooldowns)
+                    {
+                        if (chaosKvp.Key != null && !chaosKvp.Key.Deleted && chaosKvp.Value > DateTime.UtcNow)
+                            activeChaosCooldowns.Add(chaosKvp);
+                    }
+
+                    writer = new BinaryFileWriter(tempPath, false);
+                    writer.Write((int)5);
+                    writer.Write(shrineStates.Count);
+                    foreach (var shrineKvp in shrineStates)
+                    {
+                        writer.Write(shrineKvp.Key);
+                        writer.Write(shrineKvp.Value);
+                        writer.Write(shrineExpirations.TryGetValue(shrineKvp.Key, out DateTime expiresAt)
+                            ? expiresAt
+                            : DateTime.UtcNow);
+                    }
+
+                    writer.Write(activeChaosCooldowns.Count);
+                    foreach (var chaosKvp in activeChaosCooldowns)
+                    {
+                        writer.Write(chaosKvp.Key);
+                        writer.Write(chaosKvp.Value);
+                    }
+
+                    writer.Close();
+                    writer = null;
+
+                    File.Copy(tempPath, _savePath, true);
+                }
+                catch (Exception ex)
                 {
-                    writer.Write(chaosKvp.Key);
-                    writer.Write(chaosKvp.Value);
+                    Console.WriteLine($"[KarmaVirtue] Failed to save shrine data: {ex}");
+                }
+                finally
+                {
+                    if (writer != null)
+                        writer.Close();
+
+                    try
+                    {
+                        if (File.Exists(tempPath))
+                            File.Delete(tempPath);
+                    }
+                    catch
+                    {
+                    }
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[KarmaVirtue] Failed to save shrine data: {ex}");
-            }
-            finally { if (writer != null) writer.Close(); }
         }
+
         public static void Load()
         {
             if (!File.Exists(_savePath) || new FileInfo(_savePath).Length == 0) return;
+
             try
             {
                 using (FileStream stream = new FileStream(_savePath, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -789,8 +822,8 @@ namespace Server.Custom.KarmaVirtueSystem
                                 int shrineID = reader.ReadInt();
                                 _shrineWorldStates[shrineID] = reader.ReadInt();
                                 _shrineWorldStateExpirations[shrineID] = version >= 3
-                                ? reader.ReadDateTime()
-                                : legacyExpiration;
+                                    ? reader.ReadDateTime()
+                                    : legacyExpiration;
                             }
                         }
                         if (version >= 5)
@@ -807,9 +840,19 @@ namespace Server.Custom.KarmaVirtueSystem
                     }
                 }
             }
+            catch (EndOfStreamException)
+            {
+                _shrineWorldStates.Clear();
+                _shrineWorldStateExpirations.Clear();
+                _chaosCooldowns.Clear();
+                Console.WriteLine("[KarmaVirtue] Shrine save file is truncated or corrupted - state reset to empty.");
+            }
             catch (Exception ex)
             {
-                Console.WriteLine($"[KarmaVirtue] Failed to load shrine data: {ex}");
+                _shrineWorldStates.Clear();
+                _shrineWorldStateExpirations.Clear();
+                _chaosCooldowns.Clear();
+                Console.WriteLine($"[KarmaVirtue] Failed to load shrine data: {ex.Message}");
             }
         }
     }
