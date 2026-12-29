@@ -100,7 +100,7 @@ namespace Server.Items
 		public override int LabelNumber { get { return 1079525; } } // Ankh Pendant
 
 		[Constructable]
-		public AnkhPendant() : base( 0x3BB5 )
+		public AnkhPendant() : base( 0x1F08 )
 		{
 			Hue = Utility.RandomBool() ? 2213 : 0;
 			m_Attributes = new AnkhPendantAttributes();
