@@ -13,7 +13,7 @@ namespace Server.Commands
         }
 
         [Usage("GenChampionLore")]
-        [Description("Rebuilds the 24 ChampionLore clue sites, four Going Gumshoe basements and archive books in Felucca.")]
+        [Description("Rebuilds the 18 champion clue sites, 11 wandering-altar clue sites, 4 Going Gumshoe basements, 11 mini-dungeons and archive books in Felucca.")]
         public static void GenChampionLore_OnCommand(CommandEventArgs e)
         {
             if (!Core.UOTD)
@@ -21,7 +21,7 @@ namespace Server.Commands
 
             ChampionLoreQuestSystem.RegenerateWorld();
 
-            e.Mobile.SendMessage(0x35, "ChampionLoreQuest generated in Felucca: 24 clue sites, 24 trapdoors, 4 Going Gumshoe basements, 4 hidden scroll caches and 2 archive books.");
+            e.Mobile.SendMessage(0x35, "ChampionLoreQuest generated in Felucca: 18 champion sites, 11 wandering-altar sites, 29 trapdoors, 4 Going Gumshoe basements, 11 mini-dungeons, 15 hidden caches and 2 archive books.");
         }
     }
 }

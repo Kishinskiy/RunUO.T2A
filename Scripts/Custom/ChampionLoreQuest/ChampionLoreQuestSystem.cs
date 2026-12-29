@@ -82,7 +82,8 @@ namespace Server.Custom.ChampionLore
                     item is ChampionLoreArchiveBook ||
                     item is ChampionLoreFragment ||
                     item is ChampionLoreEvidenceItem ||
-                    item is KhaldunDecorationAddon)
+                    item is KhaldunDecorationAddon ||
+                    item is WanderingAltarDungeonAddon)
                 {
                     oldItems.Add(item);
                 }
@@ -103,6 +104,7 @@ namespace Server.Custom.ChampionLore
             ChampionLoreArchiveBook.Instances.Clear();
             ChampionLoreFragment.Instances.Clear();
             ChampionLoreEvidenceItem.Instances.Clear();
+            WanderingAltarDungeonAddon.Instances.Clear();
             KhaldunDecorationAddon.Instance = null;
             m_Dungeon = null;
 
@@ -126,22 +128,45 @@ namespace Server.Custom.ChampionLore
 
         private static void ChampionLoreStatus_OnCommand(CommandEventArgs e)
         {
-            int sites = 0;
+            int championSites = 0;
+            int wanderingSites = 0;
             int trapdoors = 0;
-            int caches = 0;
+            int championCaches = 0;
+            int wanderingCaches = 0;
             int exits = 0;
             int dust = 0;
             int books = 0;
             int archives = 0;
+            int miniDungeons = 0;
 
             for (int i = 0; i < ChampionLoreHeadstone.Instances.Count; i++)
-                if (ChampionLoreHeadstone.Instances[i] != null && !ChampionLoreHeadstone.Instances[i].Deleted) sites++;
+            {
+                ChampionLoreHeadstone headstone = ChampionLoreHeadstone.Instances[i];
+
+                if (headstone == null || headstone.Deleted)
+                    continue;
+
+                if (!string.IsNullOrEmpty(headstone.SiteKey) && headstone.SiteKey.StartsWith("wandering_", StringComparison.OrdinalIgnoreCase))
+                    wanderingSites++;
+                else
+                    championSites++;
+            }
 
             for (int i = 0; i < ChampionLoreTrapDoor.Instances.Count; i++)
                 if (ChampionLoreTrapDoor.Instances[i] != null && !ChampionLoreTrapDoor.Instances[i].Deleted) trapdoors++;
 
             for (int i = 0; i < ChampionLoreHiddenCache.Instances.Count; i++)
-                if (ChampionLoreHiddenCache.Instances[i] != null && !ChampionLoreHiddenCache.Instances[i].Deleted) caches++;
+            {
+                ChampionLoreHiddenCache cache = ChampionLoreHiddenCache.Instances[i];
+
+                if (cache == null || cache.Deleted)
+                    continue;
+
+                if (!string.IsNullOrEmpty(cache.RoomKey) && cache.RoomKey.StartsWith("wander_", StringComparison.OrdinalIgnoreCase))
+                    wanderingCaches++;
+                else
+                    championCaches++;
+            }
 
             for (int i = 0; i < ChampionLoreExit.Instances.Count; i++)
                 if (ChampionLoreExit.Instances[i] != null && !ChampionLoreExit.Instances[i].Deleted) exits++;
@@ -152,13 +177,18 @@ namespace Server.Custom.ChampionLore
             for (int i = 0; i < ChampionLoreMysteriousBook.Instances.Count; i++)
                 if (ChampionLoreMysteriousBook.Instances[i] != null && !ChampionLoreMysteriousBook.Instances[i].Deleted) books++;
 
+            for (int i = 0; i < WanderingAltarDungeonAddon.Instances.Count; i++)
+                if (WanderingAltarDungeonAddon.Instances[i] != null && !WanderingAltarDungeonAddon.Instances[i].Deleted) miniDungeons++;
+
             foreach (Item item in World.Items.Values)
                 if (item is ChampionLoreArchiveBook && !item.Deleted) archives++;
 
+            KhaldunDecorationAddon dungeon = FindChampionDungeon();
+
             e.Mobile.SendMessage(0x35, string.Format(
-                "[ChampionLore] Места-подсказки: {0}/24, лазы: {1}/24, тайники: {2}/4, выходы: {3}/4, пыль: {4}/4, книги: {5}/4, хроники: {6}/2, подземелье: {7}.",
-                sites, trapdoors, caches, exits, dust, books, archives,
-                m_Dungeon != null && !m_Dungeon.Deleted ? m_Dungeon.Location.ToString() : "нет"));
+                "[ChampionLore] Обычные места: {0}/18, блуждающие: {1}/11, лазы: {2}/29, тайники: {3}/4 + {4}/11, выходы: {5}/15, пыль: {6}/4, книги: {7}/4, хроники: {8}/2, подземелье: {9}, мини-подземелий: {10}/11.",
+                championSites, wanderingSites, trapdoors, championCaches, wanderingCaches, exits, dust, books, archives,
+                dungeon != null && !dungeon.Deleted ? dungeon.Location.ToString() : "нет", miniDungeons));
         }
 
         private static void ChampionLoreReset_OnCommand(CommandEventArgs e)
@@ -232,6 +262,7 @@ namespace Server.Custom.ChampionLore
                 return;
 
             EnsureDungeon();
+            EnsureWanderingDungeons();
 
             bool legacyWorld = CleanupLegacySites();
 
@@ -240,6 +271,13 @@ namespace Server.Custom.ChampionLore
             for (int i = 0; i < ChampionLoreData.Sites.Length; i++)
             {
                 ChampionLoreSite site = ChampionLoreData.Sites[i];
+                EnsureHeadstone(site, clueSkill);
+                EnsureTrapDoor(site);
+            }
+
+            for (int i = 0; i < WanderingAltarsData.Sites.Length; i++)
+            {
+                ChampionLoreSite site = WanderingAltarsData.Sites[i];
                 EnsureHeadstone(site, clueSkill);
                 EnsureTrapDoor(site);
             }
@@ -356,8 +394,30 @@ namespace Server.Custom.ChampionLore
                 migrated = true;
             }
 
+            List<WanderingAltarDungeonAddon> oldWanderingDungeons = new List<WanderingAltarDungeonAddon>(WanderingAltarDungeonAddon.Instances);
+
+            for (int i = 0; i < oldWanderingDungeons.Count; i++)
+            {
+                WanderingAltarDungeonAddon addon = oldWanderingDungeons[i];
+
+                if (addon == null)
+                    continue;
+
+                if (addon.Deleted)
+                {
+                    WanderingAltarDungeonAddon.Instances.Remove(addon);
+                    continue;
+                }
+
+                if (WanderingAltarsData.Get(addon.AltarKey) == null)
+                {
+                    addon.Delete();
+                    migrated = true;
+                }
+            }
+
             if (migrated)
-                Console.WriteLine("[ChampionLore] Выполнена миграция мира: 24 места-подсказки, 4 хранилища, по одному скрытому свитку в каждом.");
+                Console.WriteLine("[ChampionLore] Выполнена миграция мира: 18 обычных и 11 блуждающих мест-подсказок, 4 хранилища и 11 мини-подземелий.");
 
             return migrated;
         }
@@ -430,20 +490,39 @@ namespace Server.Custom.ChampionLore
         private static void EnsureTrapDoor(ChampionLoreSite site)
         {
             ChampionLoreTrapDoor door = ChampionLoreTrapDoor.Find(site.Key);
-            ChampionLoreRoom room = ChampionLoreData.GetRoomForPart(site.PartIndex);
+            string keyword;
+            Point3D destination;
 
-            if (room == null)
-                return;
+            if (site.IsWandering)
+            {
+                WanderingAltarDefinition def = WanderingAltarsData.Get(site.WanderingKey);
+
+                if (def == null)
+                    return;
+
+                keyword = def.Keyword;
+                destination = def.ArrivalLocation;
+            }
+            else
+            {
+                ChampionLoreRoom room = ChampionLoreData.GetRoomForPart(site.PartIndex);
+
+                if (room == null)
+                    return;
+
+                keyword = room.Keyword;
+                destination = room.BasementArrival;
+            }
 
             if (door == null)
             {
-                door = new ChampionLoreTrapDoor(site.Key, room.Keyword, room.BasementArrival, Map.Felucca);
+                door = new ChampionLoreTrapDoor(site.Key, keyword, destination, Map.Felucca);
                 door.MoveToWorld(site.TrapDoorLocation, Map.Felucca);
                 return;
             }
 
-            door.Keyword = room.Keyword;
-            door.Destination = room.BasementArrival;
+            door.Keyword = keyword;
+            door.Destination = destination;
             door.DestinationMap = Map.Felucca;
 
             if (door.Map != Map.Felucca || door.X != site.TrapDoorLocation.X || door.Y != site.TrapDoorLocation.Y || door.Z != site.TrapDoorLocation.Z)
@@ -452,21 +531,86 @@ namespace Server.Custom.ChampionLore
 
         private static void EnsureExit(ChampionLoreRoom room)
         {
-            ChampionLoreExit exit = ChampionLoreExit.Find(room.Key);
-            Point3D location = GetExitLocation(room.Key);
+            EnsureExit(room.Key, GetExitLocation(room.Key), room.TrapDoorLocation);
+        }
+
+        private static void EnsureExit(string key, Point3D location, Point3D defaultDestination)
+        {
+            ChampionLoreExit exit = ChampionLoreExit.Find(key);
 
             if (exit == null)
             {
-                exit = new ChampionLoreExit(room.Key, room.TrapDoorLocation, Map.Felucca);
+                exit = new ChampionLoreExit(key, defaultDestination, Map.Felucca);
                 exit.MoveToWorld(location, Map.Felucca);
                 return;
             }
 
-            exit.PointDest = room.TrapDoorLocation;
+            exit.PointDest = defaultDestination;
             exit.MapDest = Map.Felucca;
 
             if (exit.Map != Map.Felucca || exit.X != location.X || exit.Y != location.Y || exit.Z != location.Z)
                 exit.MoveToWorld(location, Map.Felucca);
+        }
+
+        private static void EnsureWanderingDungeons()
+        {
+            for (int i = 0; i < WanderingAltarsData.Altars.Length; i++)
+            {
+                WanderingAltarDefinition def = WanderingAltarsData.Altars[i];
+                WanderingAltarDungeonAddon addon = null;
+
+                for (int j = 0; j < WanderingAltarDungeonAddon.Instances.Count; j++)
+                {
+                    WanderingAltarDungeonAddon candidate = WanderingAltarDungeonAddon.Instances[j];
+
+                    if (candidate == null || candidate.Deleted)
+                        continue;
+
+                    if (string.Equals(candidate.AltarKey, def.Key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        addon = candidate;
+                        break;
+                    }
+                }
+
+                if (addon == null)
+                {
+                    addon = new WanderingAltarDungeonAddon(def.Key, def.Index);
+                    addon.MoveToWorld(def.DungeonAnchor, Map.Felucca);
+                }
+                else if (addon.Map != Map.Felucca || addon.X != def.DungeonAnchor.X || addon.Y != def.DungeonAnchor.Y || addon.Z != def.DungeonAnchor.Z)
+                {
+                    addon.MoveToWorld(def.DungeonAnchor, Map.Felucca);
+                }
+
+                EnsureHiddenCache(def.CacheRoomKey, def.CacheLocation);
+                EnsureExit(def.ExitKey, def.ExitLocation, def.TrapDoorLocation);
+            }
+        }
+
+        private static KhaldunDecorationAddon FindChampionDungeon()
+        {
+            if (m_Dungeon != null && !m_Dungeon.Deleted)
+                return m_Dungeon;
+
+            if (KhaldunDecorationAddon.Instance != null && !KhaldunDecorationAddon.Instance.Deleted)
+            {
+                m_Dungeon = KhaldunDecorationAddon.Instance;
+                return m_Dungeon;
+            }
+
+            foreach (Item item in World.Items.Values)
+            {
+                KhaldunDecorationAddon addon = item as KhaldunDecorationAddon;
+
+                if (addon != null && !addon.Deleted)
+                {
+                    m_Dungeon = addon;
+                    return m_Dungeon;
+                }
+            }
+
+            return null;
         }
 
         private static Point3D GetExitLocation(string roomKey)
@@ -545,6 +689,11 @@ namespace Server.Custom.ChampionLore
 
         private static void EnsureHiddenCache(ChampionLoreRoom room)
         {
+            EnsureHiddenCache(room.Key, GetHiddenCacheLocation(room.Key));
+        }
+
+        private static void EnsureHiddenCache(string roomKey, Point3D location)
+        {
             ChampionLoreHiddenCache cache = null;
 
             for (int i = 0; i < ChampionLoreHiddenCache.Instances.Count; i++)
@@ -554,18 +703,16 @@ namespace Server.Custom.ChampionLore
                 if (candidate == null || candidate.Deleted)
                     continue;
 
-                if (string.Equals(candidate.RoomKey, room.Key, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(candidate.RoomKey, roomKey, StringComparison.OrdinalIgnoreCase))
                 {
                     cache = candidate;
                     break;
                 }
             }
 
-            Point3D location = GetHiddenCacheLocation(room.Key);
-
             if (cache == null)
             {
-                cache = new ChampionLoreHiddenCache(room.Key);
+                cache = new ChampionLoreHiddenCache(roomKey);
                 cache.MoveToWorld(location, Map.Felucca);
                 return;
             }
@@ -1171,6 +1318,42 @@ namespace Server.Custom.ChampionLore
                     if (site == null)
                         continue;
 
+                    if (site.IsWandering)
+                    {
+                        WanderingAltarDefinition def = WanderingAltarsData.Get(site.WanderingKey);
+
+                        if (def == null || !string.Equals(cache.RoomKey, def.CacheRoomKey, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        found = true;
+
+                        if (progress.HasFragmentKey(site.Key))
+                        {
+                            src.SendMessage(0x3B2, "В этом тайнике вы уже находили свой свиток.");
+                            continue;
+                        }
+
+                        if (!progress.HasClue(site.Key))
+                            continue;
+
+                        ChampionLoreProgressManager.AddFragmentKey(src, site.Key);
+                        src.PlaySound(0x3D);
+                        src.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
+                        src.SendMessage(0x58, string.Format("Вы обнаружили скрытый свиток: {0}.", def.Title));
+
+                        src.CloseGump(typeof(ChampionLoreTextGump));
+                        src.SendGump(new ChampionLoreTextGump(def.Title, def.FragmentText));
+
+                        if (progress.IsWanderingComplete)
+                        {
+                            src.SendMessage(0x35, "Все одиннадцать свитков блуждающих алтарей собраны! В дневнике открылась полная запись.");
+                            src.PlaySound(0x1F7);
+                            src.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
+                        }
+
+                        continue;
+                    }
+
                     ChampionLoreRoom cacheRoom = ChampionLoreData.GetRoom(cache.RoomKey);
                     ChampionLoreRoom siteRoom = ChampionLoreData.GetRoomForPart(site.PartIndex);
 
@@ -1200,7 +1383,7 @@ namespace Server.Custom.ChampionLore
 
                     if (progress.IsComplete(entry.Key))
                     {
-                        src.SendMessage(0x35, string.Format("Все четыре свитка «{0}» собраны! В дневнике открылась полная запись.", entry.ShortName));
+                        src.SendMessage(0x35, string.Format("Все три свитка «{0}» собраны! В дневнике открылась полная запись.", entry.ShortName));
                         src.PlaySound(0x1F7);
                         src.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
                     }

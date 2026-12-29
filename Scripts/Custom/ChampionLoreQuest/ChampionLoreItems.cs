@@ -134,12 +134,30 @@ namespace Server.Custom.ChampionLore
             if (trapDoor != null && !trapDoor.Deleted)
             {
                 trapDoor.RevealHint();
-                ChampionLoreRoom room = ChampionLoreData.GetRoomForPart(site.PartIndex);
-                from.SendMessage(0x35, string.Format("Рядом открылся скрытый лаз: {0}, {1}, {2}. Осмотрите его навыком Forensics и введите слово-ключ {3}.", trapDoor.X, trapDoor.Y, trapDoor.Z, room != null ? room.Keyword : ""));
+                string keyword = string.Empty;
+
+                if (site.IsWandering)
+                {
+                    WanderingAltarDefinition wandering = WanderingAltarsData.Get(site.WanderingKey);
+                    if (wandering != null)
+                        keyword = wandering.Keyword;
+                }
+                else
+                {
+                    ChampionLoreRoom room = ChampionLoreData.GetRoomForPart(site.PartIndex);
+                    if (room != null)
+                        keyword = room.Keyword;
+                }
+
+                from.SendMessage(0x35, string.Format("Рядом открылся скрытый лаз: {0}, {1}, {2}. Осмотрите его навыком Forensics и введите слово-ключ {3}.", trapDoor.X, trapDoor.Y, trapDoor.Z, keyword));
             }
 
+            string title = site.IsWandering
+                ? site.Name
+                : string.Format("{0} — часть {1}", site.Name, ChampionLoreData.GetRomanPart(site.PartIndex));
+
             from.CloseGump(typeof(ChampionLoreTextGump));
-            from.SendGump(new ChampionLoreTextGump(string.Format("{0} — часть {1}", site.Name, ChampionLoreData.GetRomanPart(site.PartIndex)), site.ClueText));
+            from.SendGump(new ChampionLoreTextGump(title, site.ClueText));
         }
 
         public override void OnDoubleClick(Mobile from)
@@ -380,10 +398,32 @@ namespace Server.Custom.ChampionLore
             if (site == null)
                 return;
 
-            ChampionLoreRoom room = ChampionLoreData.GetRoomForPart(site.PartIndex);
+            string dungeonName;
+            string trapDoorText;
+            string keyword;
 
-            if (room == null)
-                return;
+            if (site.IsWandering)
+            {
+                WanderingAltarDefinition wandering = WanderingAltarsData.Get(site.WanderingKey);
+
+                if (wandering == null)
+                    return;
+
+                dungeonName = wandering.DungeonName;
+                trapDoorText = wandering.TrapDoorText;
+                keyword = wandering.Keyword;
+            }
+            else
+            {
+                ChampionLoreRoom room = ChampionLoreData.GetRoomForPart(site.PartIndex);
+
+                if (room == null)
+                    return;
+
+                dungeonName = room.DisplayName;
+                trapDoorText = room.TrapDoorText;
+                keyword = room.Keyword;
+            }
 
             ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, false);
 
@@ -418,10 +458,10 @@ namespace Server.Custom.ChampionLore
 
             from.SendMessage(0x35, "Лаз осмотрен. Теперь дважды щёлкните по нему и введите кодовое слово из записи.");
 
-            string doorText = room.TrapDoorText + "\n\nКодовое слово для этого люка: " + room.Keyword + ".";
+            string doorText = trapDoorText + "\n\nКодовое слово для этого люка: " + keyword + ".";
 
             from.CloseGump(typeof(ChampionLoreTextGump));
-            from.SendGump(new ChampionLoreTextGump(room.DisplayName + " — скрытый лаз", doorText));
+            from.SendGump(new ChampionLoreTextGump(dungeonName + " — скрытый лаз", doorText));
         }
 
         public override void OnDoubleClick(Mobile from)
@@ -1067,7 +1107,7 @@ namespace Server.Custom.ChampionLore
         {
             ChampionLoreEntry entry = Entry;
 
-            if (entry != null && m_PartIndex >= 1 && m_PartIndex <= 4)
+            if (entry != null && m_PartIndex >= 1 && m_PartIndex <= ChampionLoreData.PartsPerEntry)
                 Name = string.Format("Осколок свитка: {0} — {1}", entry.ShortName, entry.GetPartTitle(m_PartIndex));
             else
                 Name = "древний осколок свитка";
@@ -1086,7 +1126,7 @@ namespace Server.Custom.ChampionLore
 
             ChampionLoreEntry entry = Entry;
 
-            if (entry == null || m_PartIndex < 1 || m_PartIndex > 4)
+            if (entry == null || m_PartIndex < 1 || m_PartIndex > ChampionLoreData.PartsPerEntry)
             {
                 from.SendMessage(0x22, "Письмена на этом осколке не поддаются расшифровке.");
                 return;
@@ -1127,7 +1167,7 @@ namespace Server.Custom.ChampionLore
 
                 if (progress.IsComplete(entry.Key))
                 {
-                    from.SendMessage(0x35, string.Format("Все четыре осколка свитка «{0}» собраны! В дневнике открылась полная запись.", entry.ShortName));
+                    from.SendMessage(0x35, string.Format("Все три осколка свитка «{0}» собраны! В дневнике открылась полная запись.", entry.ShortName));
                     from.PlaySound(0x1F7);
                     from.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
                 }

@@ -19,7 +19,7 @@ namespace Server.Custom.ChampionLore
 
         public bool HasEntryClue(string entryKey)
         {
-            for (int part = 1; part <= 4; part++)
+            for (int part = 1; part <= ChampionLoreData.PartsPerEntry; part++)
             {
                 if (HasClue(ChampionLoreData.GetFragmentKey(entryKey, part)))
                     return true;
@@ -32,7 +32,7 @@ namespace Server.Custom.ChampionLore
         {
             int count = 0;
 
-            for (int part = 1; part <= 4; part++)
+            for (int part = 1; part <= ChampionLoreData.PartsPerEntry; part++)
             {
                 if (HasClue(ChampionLoreData.GetFragmentKey(entryKey, part)))
                     count++;
@@ -56,18 +56,31 @@ namespace Server.Custom.ChampionLore
 
         public bool HasFragment(string entryKey, int partIndex)
         {
-            if (string.IsNullOrEmpty(entryKey) || partIndex < 1 || partIndex > 4)
+            if (string.IsNullOrEmpty(entryKey) || partIndex < 1 || partIndex > ChampionLoreData.PartsPerEntry)
                 return false;
 
-            return m_Fragments.Contains(ChampionLoreData.GetFragmentKey(entryKey, partIndex));
+            return HasFragmentKey(ChampionLoreData.GetFragmentKey(entryKey, partIndex));
         }
 
         public bool AddFragment(string entryKey, int partIndex)
         {
-            if (string.IsNullOrEmpty(entryKey) || partIndex < 1 || partIndex > 4)
+            if (string.IsNullOrEmpty(entryKey) || partIndex < 1 || partIndex > ChampionLoreData.PartsPerEntry)
                 return false;
 
-            return m_Fragments.Add(ChampionLoreData.GetFragmentKey(entryKey, partIndex));
+            return AddFragmentKey(ChampionLoreData.GetFragmentKey(entryKey, partIndex));
+        }
+
+        public bool HasFragmentKey(string fragmentKey)
+        {
+            return !string.IsNullOrEmpty(fragmentKey) && m_Fragments.Contains(fragmentKey);
+        }
+
+        public bool AddFragmentKey(string fragmentKey)
+        {
+            if (!ChampionLoreData.IsValidFragmentKey(fragmentKey))
+                return false;
+
+            return m_Fragments.Add(fragmentKey);
         }
 
         public int GetFragmentCount(string entryKey)
@@ -77,7 +90,7 @@ namespace Server.Custom.ChampionLore
 
             int count = 0;
 
-            for (int i = 1; i <= 4; i++)
+            for (int i = 1; i <= ChampionLoreData.PartsPerEntry; i++)
             {
                 if (HasFragment(entryKey, i))
                     count++;
@@ -88,17 +101,80 @@ namespace Server.Custom.ChampionLore
 
         public bool IsComplete(string entryKey)
         {
-            return GetFragmentCount(entryKey) >= 4;
+            return GetFragmentCount(entryKey) >= ChampionLoreData.PartsPerEntry;
+        }
+
+        public int WanderingClueCount
+        {
+            get
+            {
+                int count = 0;
+
+                for (int i = 0; i < WanderingAltarsData.Sites.Length; i++)
+                {
+                    if (HasClue(WanderingAltarsData.Sites[i].Key))
+                        count++;
+                }
+
+                return count;
+            }
+        }
+
+        public int WanderingFragmentCount
+        {
+            get
+            {
+                int count = 0;
+
+                for (int i = 0; i < WanderingAltarsData.Sites.Length; i++)
+                {
+                    if (HasFragmentKey(WanderingAltarsData.Sites[i].Key))
+                        count++;
+                }
+
+                return count;
+            }
+        }
+
+        public bool IsWanderingComplete
+        {
+            get { return WanderingFragmentCount >= WanderingAltarsData.Sites.Length; }
+        }
+
+        public int TotalChampionClues
+        {
+            get
+            {
+                int count = 0;
+
+                for (int i = 0; i < ChampionLoreData.Entries.Length; i++)
+                    count += GetClueCount(ChampionLoreData.Entries[i].Key);
+
+                return count;
+            }
+        }
+
+        public int TotalChampionFragments
+        {
+            get
+            {
+                int count = 0;
+
+                for (int i = 0; i < ChampionLoreData.Entries.Length; i++)
+                    count += GetFragmentCount(ChampionLoreData.Entries[i].Key);
+
+                return count;
+            }
         }
 
         public int TotalClues
         {
-            get { return m_Clues.Count; }
+            get { return TotalChampionClues + WanderingClueCount; }
         }
 
         public int TotalFragments
         {
-            get { return m_Fragments.Count; }
+            get { return TotalChampionFragments + WanderingFragmentCount; }
         }
 
         public int CompletedEntries
@@ -181,11 +257,25 @@ namespace Server.Custom.ChampionLore
 
         public static bool AddFragment(Mobile m, string entryKey, int partIndex)
         {
-            if (m == null || ChampionLoreData.GetEntry(entryKey) == null || partIndex < 1 || partIndex > 4)
+            if (m == null || ChampionLoreData.GetEntry(entryKey) == null || partIndex < 1 || partIndex > ChampionLoreData.PartsPerEntry)
                 return false;
 
             ChampionLoreProgress progress = GetProgress(m.Serial, true);
             bool added = progress.AddFragment(entryKey, partIndex);
+
+            if (added)
+                Save();
+
+            return added;
+        }
+
+        public static bool AddFragmentKey(Mobile m, string fragmentKey)
+        {
+            if (m == null || !ChampionLoreData.IsValidFragmentKey(fragmentKey))
+                return false;
+
+            ChampionLoreProgress progress = GetProgress(m.Serial, true);
+            bool added = progress.AddFragmentKey(fragmentKey);
 
             if (added)
                 Save();
@@ -312,18 +402,7 @@ namespace Server.Custom.ChampionLore
                             string fragmentKey = reader.ReadString();
 
                             if (ChampionLoreData.IsValidFragmentKey(fragmentKey))
-                            {
-                                int sep = fragmentKey.LastIndexOf('_');
-
-                                if (sep > 0)
-                                {
-                                    string entryKey = fragmentKey.Substring(0, sep);
-                                    int part;
-
-                                    if (int.TryParse(fragmentKey.Substring(sep + 1), out part))
-                                        progress.AddFragment(entryKey, part);
-                                }
-                            }
+                                progress.AddFragmentKey(fragmentKey);
                         }
 
                         if (version >= 2)

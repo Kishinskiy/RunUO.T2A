@@ -1891,6 +1891,8 @@
     <Compile Include=".\Mobiles\Special\Silvani.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreConfig.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\KhaldunDecorationAddon.cs" />
+    <Compile Include=".\Custom\ChampionLoreQuest\WanderingAltarDungeonAddon.cs" />
+    <Compile Include=".\Custom\ChampionLoreQuest\WanderingAltarsData.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreData.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreGumps.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreItems.cs" />
