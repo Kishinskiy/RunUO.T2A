@@ -24,15 +24,25 @@ namespace Server
 {
 	public enum Expansion
 	{
-		None,
-		T2A
+		None = 0,
+		T2A,
+		UOR,
+		UOTD
 	}
 
 	[Flags]
 	public enum ClientFlags
 	{
 		None		= 0x00000000,
-		Felucca		= 0x00000001
+		Felucca		= 0x00000001,
+		Trammel		= 0x00000002,
+		Ilshenar	= 0x00000004,
+		Malas		= 0x00000008,
+		Tokuno		= 0x00000010,
+		TerMur		= 0x00000020,
+		Unk1		= 0x00000040,
+		Unk2		= 0x00000080,
+		UOTD		= 0x00000100
 	}
 
 	[Flags]
@@ -40,9 +50,13 @@ namespace Server
 	{
 		None			= 0x00000000,
 		T2A			= 0x00000001,
+		UOR			= 0x00000002,
+		UOTD			= 0x00000004,
 
 		ExpansionNone		= None,
-		ExpansionT2A		= T2A
+		ExpansionT2A		= T2A,
+		ExpansionUOR		= ExpansionT2A | UOR,
+		ExpansionUOTD	= ExpansionUOR | UOTD
 	}
 
 	[Flags]
@@ -65,7 +79,9 @@ namespace Server
 		Unk7			= 0x00002000,
 
 		ExpansionNone		= ContextMenus,
-		ExpansionT2A		= ContextMenus
+		ExpansionT2A		= ContextMenus,
+		ExpansionUOR		= ContextMenus,
+		ExpansionUOTD	= ContextMenus
 	}
 
 	public class ExpansionInfo
@@ -74,7 +90,9 @@ namespace Server
 		private static ExpansionInfo[] m_Table = new ExpansionInfo[]
 			{
 				new ExpansionInfo( 0, "None",			ClientFlags.None,		FeatureFlags.ExpansionNone,	CharacterListFlags.ExpansionNone,	0x0000 ),
-				new ExpansionInfo( 1, "The Second Age",		ClientFlags.Felucca,		FeatureFlags.ExpansionT2A,	CharacterListFlags.ExpansionT2A,	0x0000 )
+				new ExpansionInfo( 1, "The Second Age",		ClientFlags.Felucca,		FeatureFlags.ExpansionT2A,	CharacterListFlags.ExpansionT2A,	0x0000 ),
+				new ExpansionInfo( 2, "Renaissance",		ClientFlags.Trammel,		FeatureFlags.ExpansionUOR,	CharacterListFlags.ExpansionUOR,	0x0000 ),
+				new ExpansionInfo( 3, "Third Dawn",			ClientFlags.Ilshenar,	FeatureFlags.ExpansionUOTD,	CharacterListFlags.ExpansionUOTD,	0x0000 )
 			};
 
 		private string m_Name;

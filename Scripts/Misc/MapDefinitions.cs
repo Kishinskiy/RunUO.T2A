@@ -4,6 +4,7 @@ namespace Server.Misc
 	{
 		public static void Configure()
 		{
+			// Несмотря на эпоху Third Dawn (UO:TD), регистрируем только Felucca и Internal.
 			/* Here we configure all maps. Some notes:
 			 * 
 			 * 1) The first 32 maps are reserved for core use.

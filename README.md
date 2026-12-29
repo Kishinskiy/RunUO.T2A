@@ -1,8 +1,10 @@
 # RunUO.T2A
 
-Сервер Ultima Online эпохи T2A (The Second Age) на базе RunUO и датапака Nerun's Distro.
+Сервер Ultima Online с эпохой **Third Dawn (UO:TD)** на базе RunUO и датапака Nerun's Distro.
 
-На сервере зарегистрирован только один игровой мир — **Felucca** (плюс служебная карта `Internal`). Карты Trammel, Ilshenar, Malas и Tokuno отключены, поэтому все механики и перемещения работают в пределах T2A-мира.
+Эпоха поднята до `Expansion.UOTD` (`Core.Expansion = Expansion.UOTD`, клиент получает флаги Third Dawn), но карта по-прежнему оставлена только одна — **Felucca** (плюс служебная карта `Internal`). Карты Trammel, Ilshenar, Malas и Tokuno не регистрируются, поэтому все механики и перемещения работают в пределах Felucca.
+
+Эпоха настраивается в `Scripts/Misc/CurrentExpansion.cs`, а список карт — в `Scripts/Misc/MapDefinitions.cs` (сейчас только Felucca и Internal). В `Server/ExpansionInfo.cs` добавлены записи `Renaissance` и `Third Dawn`, а в `Core` — свойства `UOR` и `UOTD`.
 
 ## Сборка и запуск
 

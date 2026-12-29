@@ -2,6 +2,15 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-29] — Эпоха поднята до Third Dawn (UO:TD), карта только Felucca
+
+### Изменено
+
+- В `Server/ExpansionInfo.cs` добавлены `Expansion.UOR` и `Expansion.UOTD`, флаги `FeatureFlags.UOR/UOTD`, `ClientFlags` для UO:TD и записи таблицы `Renaissance` / `Third Dawn`.
+- В `Server/Main.cs` добавлены свойства `Core.UOR` и `Core.UOTD`.
+- `Scripts/Misc/CurrentExpansion.cs` теперь выставляет `Core.Expansion = Expansion.UOTD` (клиент получает `FeatureFlags.ExpansionUOTD`).
+- `Scripts/Misc/MapDefinitions.cs` по-прежнему регистрирует только `Felucca` и `Internal`; карты Trammel/Ilshenar/Malas/Tokuno отсутствуют.
+
 ## [2026-12-29] — Перенос соло-баланса
 
 ### Добавлено

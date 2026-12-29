@@ -154,6 +154,16 @@ namespace Server
 		{
 			get { return m_Expansion >= Expansion.T2A; }
 		}
+
+		public static bool UOR
+		{
+			get { return m_Expansion >= Expansion.UOR; }
+		}
+
+		public static bool UOTD
+		{
+			get { return m_Expansion >= Expansion.UOTD; }
+		}
 		#endregion
 
 		public static string ExePath
