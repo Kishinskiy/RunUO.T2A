@@ -93,13 +93,14 @@ namespace Server.Custom.KarmaVirtueSystem
             }
         }
 
+        public const int MinAbsKarmaForShrine = 1000;
+
         private static void ProcessShrineActivation(Mobile from, ShrineData shrine, bool isDark)
         {
-            int virtuePoints = (int)VirtueHelper.GetLevel(from, shrine.Virtue);
-            if (virtuePoints < 3)
+            if (Math.Abs(from.Karma) < MinAbsKarmaForShrine)
             {
                 from.PlaySound(0x5C3);
-                from.SendMessage(0x22, $"Алтарь безмолвен. Чтобы подчинить силу {shrine.Virtue}, вы должны достичь максимального уровня (Knight)!");
+                from.SendMessage(0x22, $"Алтарь безмолвен. Ваша карма слишком слаба: требуется карма не менее {MinAbsKarmaForShrine} по модулю.");
                 return;
             }
 
