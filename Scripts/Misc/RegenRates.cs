@@ -2,6 +2,7 @@ using System;
 using Server.Items;
 using Server.Spells;
 using Server.Mobiles;
+using Server.Custom.KarmaVirtueSystem;
 
 namespace Server.Misc
 {
@@ -36,6 +37,16 @@ namespace Server.Misc
 			return TransformationSpellHelper.UnderTransformation( m, type );
 		}
 
+		private static TimeSpan ApplyKarmaVirtueRegenBonus( Mobile from, TimeSpan rate, AosAttribute attribute, int pendantBonus )
+		{
+			int bonus = KarmaVirtueManager.GetAosAttributeBonus( from, attribute ) + pendantBonus;
+
+			if ( bonus > 0 )
+				return TimeSpan.FromSeconds( Math.Max( 0.5, rate.TotalSeconds / ( 1.0 + ( bonus * 0.5 ) ) ) );
+
+			return rate;
+		}
+
 		private static TimeSpan Mobile_HitsRegenRate( Mobile from )
 		{
 			int points = 0;
@@ -49,7 +60,8 @@ namespace Server.Misc
 			if ( points < 0 )
 				points = 0;
 
-			return TimeSpan.FromSeconds( 1.0 / (0.1 * (1 + points)) );
+			TimeSpan rate = TimeSpan.FromSeconds( 1.0 / (0.1 * (1 + points)) );
+			return ApplyKarmaVirtueRegenBonus( from, rate, AosAttribute.RegenHits, KarmaVirtueManager.GetPendantRegenHitsBonus( from ) );
 		}
 
 		private static TimeSpan Mobile_StamRegenRate( Mobile from )
@@ -65,7 +77,8 @@ namespace Server.Misc
 			if ( points < -1 )
 				points = -1;
 
-			return TimeSpan.FromSeconds( 1.0 / (0.1 * (2 + points)) );
+			TimeSpan rate = TimeSpan.FromSeconds( 1.0 / (0.1 * (2 + points)) );
+			return ApplyKarmaVirtueRegenBonus( from, rate, AosAttribute.RegenStam, KarmaVirtueManager.GetPendantRegenStamBonus( from ) );
 		}
 
 		// При нулевой жажде мана восстанавливается медленнее (интервал в 2 раза больше).
@@ -102,10 +115,8 @@ namespace Server.Misc
 			else if ( rate > 7.0 )
 				rate = 7.0;
 
-			if ( from.Player && from.Thirst <= 0 )
-				return TimeSpan.FromSeconds( rate * ThirstManaRegenMultiplier );
-
-			return TimeSpan.FromSeconds( rate );
+			TimeSpan result = TimeSpan.FromSeconds( ( from.Player && from.Thirst <= 0 ) ? rate * ThirstManaRegenMultiplier : rate );
+			return ApplyKarmaVirtueRegenBonus( from, result, AosAttribute.RegenMana, KarmaVirtueManager.GetPendantRegenManaBonus( from ) );
 		}
 
 		public static double GetArmorOffset( Mobile from )

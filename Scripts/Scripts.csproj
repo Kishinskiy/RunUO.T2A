@@ -1731,6 +1731,15 @@
     <Compile Include=".\Targets\BladedItemTarget.cs" />
     <Compile Include=".\Targets\MoveTarget.cs" />
     <Compile Include=".\Targets\PickMoveTarget.cs" />
+    <Compile Include=".\Custom\KarmaVirtueSystem\AnkhPendant.cs" />
+    <Compile Include=".\Custom\KarmaVirtueSystem\AnkhPendantExtension.cs" />
+    <Compile Include=".\Custom\KarmaVirtueSystem\BaseShrineBuff.cs" />
+    <Compile Include=".\Custom\KarmaVirtueSystem\DungeonShrineInfluence.cs" />
+    <Compile Include=".\Custom\KarmaVirtueSystem\KarmaVirtueConfig.cs" />
+    <Compile Include=".\Custom\KarmaVirtueSystem\KarmaVirtueCompat.cs" />
+    <Compile Include=".\Custom\KarmaVirtueSystem\KarmaVirtueManager.cs" />
+    <Compile Include=".\Custom\KarmaVirtueSystem\VirtueDungeonModifier.cs" />
+    <Compile Include=".\Custom\KarmaVirtueSystem\VirtueHelper.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Server\Server.csproj">

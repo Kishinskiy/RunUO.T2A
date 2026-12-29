@@ -3,6 +3,7 @@ using Server.Items;
 using Server.Network;
 using Server.Targeting;
 using Server.Mobiles;
+using Server.Custom.KarmaVirtueSystem;
 using Server.Spells.Second;
 using System.Collections.Generic;
 
@@ -248,6 +249,11 @@ namespace Server.Spells
 				((BaseCreature)m_Caster).AlterDamageScalarTo( target, ref scalar );
 
 			target.Region.SpellDamageScalar( m_Caster, target, ref scalar );
+
+			int virtueSpellBonus = KarmaVirtueManager.GetSpellDamageBonus( m_Caster ) + KarmaVirtueManager.GetPendantSpellDamageBonus( m_Caster );
+
+			if ( virtueSpellBonus != 0 )
+				scalar *= ( 100.0 + virtueSpellBonus ) / 100.0;
 
 			return scalar;
 		}

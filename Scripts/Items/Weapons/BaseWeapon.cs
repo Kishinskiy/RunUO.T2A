@@ -3,6 +3,7 @@ using Server.Network;
 using Server.Mobiles;
 using Server.Spells;
 using Server.Engines.Craft;
+using Server.Custom.KarmaVirtueSystem;
 using System.Collections.Generic;
 
 namespace Server.Items
@@ -581,6 +582,19 @@ namespace Server.Items
 
 			double chance = ourValue / (theirValue * 2.0);
 
+			double attackBonus = KarmaVirtueManager.GetAosAttributeBonus( attacker, AosAttribute.AttackChance ) + KarmaVirtueManager.GetPendantAttackChanceBonus( attacker );
+			double defendBonus = KarmaVirtueManager.GetAosAttributeBonus( defender, AosAttribute.DefendChance ) + KarmaVirtueManager.GetPendantDefendChanceBonus( defender );
+
+			if ( attackBonus != 0.0 || defendBonus != 0.0 )
+			{
+				chance *= ( 100.0 + attackBonus ) / Math.Max( 1.0, 100.0 + defendBonus );
+
+				if ( chance < 0.01 )
+					chance = 0.01;
+				else if ( chance > 0.99 )
+					chance = 0.99;
+			}
+
 			return attacker.CheckSkill( atkSkill.SkillName, chance );
 		}
 
@@ -682,7 +696,8 @@ namespace Server.Items
 			if ( armor != null )
 				damage = armor.OnHit( this, damage );
 
-			int virtualArmor = defender.VirtualArmor + defender.VirtualArmorMod;
+			int virtualArmor = defender.VirtualArmor + defender.VirtualArmorMod
+				+ KarmaVirtueManager.GetResistanceBonus( defender ) + KarmaVirtueManager.GetPendantPhysicalResistBonus( defender );
 
 			if ( virtualArmor > 0 )
 			{
@@ -826,6 +841,15 @@ namespace Server.Items
 			if ( defender is BaseCreature )
 				((BaseCreature)defender).AlterMeleeDamageFrom( attacker, ref damage );
 
+            /// KARMA / VIRTUE BONUSES
+            //////////////////////////////////////////////////////////////////////////////////////////////////////
+            int virtueWeaponBonus = KarmaVirtueManager.GetWeaponDamageBonus( attacker, defender ) + KarmaVirtueManager.GetPendantWeaponDamageBonus( attacker );
+
+            if ( virtueWeaponBonus != 0 )
+                damage = (int)Math.Round( damage * ( 100.0 + virtueWeaponBonus ) / 100.0 );
+
+            damage = KarmaVirtueManager.ModifyIncomingDamage( defender, damage );
+
             /// ABSORB DAMAGE
             //////////////////////////////////////////////////////////////////////////////////////////////////////
             damage = AbsorbDamage( attacker, defender, damage );
@@ -837,6 +861,13 @@ namespace Server.Items
             //////////////////////////////////////////////////////////////////////////////////////////////////////
             AddBlood( attacker, defender, damage );
             defender.Damage( damage, attacker );
+
+            KarmaVirtueManager.OnDamageDealt( attacker, defender, damage );
+
+            int reflected = KarmaVirtueManager.GetDamageReflection( defender, attacker, damage );
+
+            if ( reflected > 0 )
+                KarmaVirtueManager.ApplyReflectedDamage( defender, attacker, reflected );
 
             /// Slime Damage to Weapons
             //////////////////////////////////////////////////////////////////////////////////////////////////////

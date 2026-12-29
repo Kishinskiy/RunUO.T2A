@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Server.Gumps;
 using Server.Mobiles;
 using Server.Targeting;
+using Server.Custom.KarmaVirtueSystem;
 
 namespace Server.Items
 {
@@ -346,7 +347,7 @@ namespace Server.Items
 						healerNumber = 500968; // You apply the bandages, but they barely help.
 					}
 
-					m_Patient.Heal( (int) toHeal, m_Healer, false );
+					KarmaVirtueManager.HealByBandage( m_Patient, m_Healer, (int) toHeal );
 				}
 				else
 				{

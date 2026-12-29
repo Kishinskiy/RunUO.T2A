@@ -15,6 +15,7 @@ using Server.Targeting;
 using Server.Regions;
 using Server.Accounting;
 using Server.Engines.Craft;
+using Server.Custom.KarmaVirtueSystem;
 
 
 namespace Server.Mobiles
@@ -70,6 +71,7 @@ namespace Server.Mobiles
 
 	public partial class PlayerMobile : Mobile
 	{
+
 		private class CountAndTimeStamp
 		{
 			private int m_Count;
@@ -1073,7 +1075,7 @@ namespace Server.Mobiles
 
 				strBase = this.RawStr;
 
-				return (strBase / 2) + 50 + strOffs;
+				return (strBase / 2) + 50 + strOffs + KarmaVirtueManager.GetPendantBonusHits( this );
 			}
 		}
 		#endregion

@@ -7,6 +7,7 @@ using Server.Multis;
 using Server.Spells;
 using Server.Misc;
 using Server.Items;
+using Server.Custom.KarmaVirtueSystem;
 using Server.ContextMenus;
 using Server.Engines.PartySystem;
 using Server.SkillHandlers;
@@ -4200,6 +4201,7 @@ namespace Server.Mobiles
             }
 
             AvatarRitualLootHook.OnCreatureDeath( this, c );
+            KarmaVirtueManager.HandleMonsterLoot( this, c );
 		}
 
 		/* To save on cpu usage, RunUO creatures only reacquire creatures under the following circumstances:

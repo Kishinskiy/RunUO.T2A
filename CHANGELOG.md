@@ -2,6 +2,21 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-29] — Перенос KarmaVirtueSystem
+
+### Добавлено
+
+- Перенесён мод `KarmaVirtueSystem` в `Scripts/Custom/KarmaVirtueSystem/` для T2A: `KarmaVirtueManager`, `AnkhPendantExtension`, `DungeonShrineInfluence`, `VirtueDungeonModifier`, `BaseShrineBuff`.
+- Добавлен предмет `AnkhPendant` с совместимыми свойствами заряда, атрибутами, сопротивлениями и `ItemPower`, а также сохранением в `Saves/Custom/AnkhPendantData.bin` и в сериализации предмета.
+- Добавлена совместимая реализация `VirtueHelper`/`VirtueName` поверх `Mobile.Virtues` T2A с запасным расчётом от кармы для активации алтарей.
+- Добавлен необязательный конфиг `Config/KarmaVirtue.cfg` для таймеров и множителей мода.
+
+### Интеграция с T2A
+
+- Бонусы алтарей и `AnkhPendant` подключены к T2A-механикам: шанс попадания/защиты и урон оружием в `BaseWeapon`, урон заклинаний в `Spell`, лечение бинтами в `Bandage`, регенерация в `RegenRates`, максимальные HP в `PlayerMobile`, золото в добыче в `BaseCreature`.
+- `DungeonShrineInfluence` адаптирован под `Spawner` T2A (`Count`, `MinDelay`, `MaxDelay`) вместо `SpawnObjects`/`MaxCount`.
+- Удалены ссылки на Trammel и `AOS`-сопротивления/`ResistanceMod`, отсутствующие в T2A; `ShrineData.IsAvailableOn` работает только с Felucca.
+
 ## [2026-12-29] — Bulk Order Deeds для всех ремёсел T2A
 
 ### Добавлено
