@@ -281,7 +281,7 @@ namespace Server.Custom.ChampionLore
 
         [Constructable]
         public ChampionLoreTrapDoor()
-            : base(0x07A3)
+            : base(0x3E65)
         {
             Movable = false;
 
@@ -292,7 +292,7 @@ namespace Server.Custom.ChampionLore
         }
 
         public ChampionLoreTrapDoor(string siteKey, string keyword, Point3D destination, Map destinationMap)
-            : base(0x07A3)
+            : base(0x3E65)
         {
             Movable = false;
             m_SiteKey = siteKey;
@@ -345,7 +345,7 @@ namespace Server.Custom.ChampionLore
 
         private void UpdateAppearance()
         {
-            ItemID = 0x07A3;
+            ItemID = 0x3E65;
             bool shouldShow = m_HintRevealed || m_HasBeenExamined;
 
             if (m_HasBeenExamined)
@@ -1470,7 +1470,7 @@ namespace Server.Custom.ChampionLore
         [Constructable]
         public ChampionLoreExit()
         {
-            ItemID = 0x07A3;
+            ItemID = 0x08A5;
             Visible = true;
             Name = "верёвочная лестница наверх";
 
@@ -1482,7 +1482,7 @@ namespace Server.Custom.ChampionLore
             : base(destination, destinationMap)
         {
             m_SiteKey = siteKey;
-            ItemID = 0x07A3;
+            ItemID = 0x08A5;
             Visible = true;
             Name = "верёвочная лестница наверх";
 
@@ -1580,6 +1580,10 @@ namespace Server.Custom.ChampionLore
             base.Deserialize(reader);
             reader.ReadInt();
             m_SiteKey = reader.ReadString();
+
+            ItemID = 0x08A5;
+            Visible = true;
+            Name = "верёвочная лестница наверх";
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
