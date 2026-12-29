@@ -208,6 +208,23 @@ namespace Server.Custom.KarmaVirtueSystem
             pendant.InvalidateProperties();
         }
 
+        public static bool FlipPath(this AnkhPendant pendant)
+        {
+            if (pendant == null || pendant.Deleted)
+                return false;
+
+            AnkhChargeData state = GetData(pendant);
+
+            if (state == null || state.ChargedShrines != ActivatedShrines.All)
+                return false;
+
+            state.IsAwakened = true;
+            state.IsDarkPath = !state.IsDarkPath;
+            ApplyStateToPendant(pendant, state);
+            Save();
+            return true;
+        }
+
         public static void ChargeFromShrine(this AnkhPendant pendant, Mobile from, VirtueName virtue, bool isDark)
         {
             if (pendant == null || pendant.Deleted || from == null)

@@ -14,6 +14,8 @@ namespace Server.Custom.KarmaVirtueSystem
             KarmaVirtueConfig.Get("KarmaVirtue.PlayerBuffDuration", TimeSpan.FromHours(2.0));
         private static readonly TimeSpan ShrineEffectDuration =
             KarmaVirtueConfig.Get("KarmaVirtue.ShrineEffectDuration", TimeSpan.FromHours(2.0));
+        private static readonly TimeSpan ChaosCooldown =
+            KarmaVirtueConfig.Get("KarmaVirtue.ChaosCooldown", TimeSpan.FromDays(3.0));
         public static readonly double TownDevelopmentLightMultiplier =
             KarmaVirtueConfig.Get("KarmaVirtue.TownDevelopmentLightMultiplier", 1.25);
         public static readonly double TownDevelopmentDarkMultiplier =
@@ -35,6 +37,7 @@ namespace Server.Custom.KarmaVirtueSystem
         private static readonly Dictionary<Mobile, Dictionary<int, ShrineBuffState>> _activeBuffs = new Dictionary<Mobile, Dictionary<int, ShrineBuffState>>();
         private static readonly Dictionary<int, int> _shrineWorldStates = new Dictionary<int, int>();
         private static readonly Dictionary<int, DateTime> _shrineWorldStateExpirations = new Dictionary<int, DateTime>();
+        private static readonly Dictionary<Mobile, DateTime> _chaosCooldowns = new Dictionary<Mobile, DateTime>();
         private static bool _applyingReflectedDamage;
         private static int _bandageHealDepth;
 
@@ -76,6 +79,14 @@ namespace Server.Custom.KarmaVirtueSystem
 
             string speech = e.Speech.Trim().ToUpper();
 
+            if (speech == ChaosShrineMantra && from.Map == Map.Felucca &&
+                from.InRange(new Point2D(ChaosShrineX, ChaosShrineY), ChaosShrineRange))
+            {
+                e.Handled = true;
+                ProcessChaosShrineActivation(from);
+                return;
+            }
+
             foreach (ShrineData shrine in Shrines)
             {
                 bool isLightMantra = speech == shrine.Mantra;
@@ -94,6 +105,74 @@ namespace Server.Custom.KarmaVirtueSystem
         }
 
         public const int MinAbsKarmaForShrine = 1000;
+        public const string ChaosShrineMantra = "CHAOS";
+        public const int ChaosShrineX = 1456;
+        public const int ChaosShrineY = 843;
+        private const int ChaosShrineRange = 4;
+
+        private static void ProcessChaosShrineActivation(Mobile from)
+        {
+            if (Math.Abs(from.Karma) < MinAbsKarmaForShrine)
+            {
+                from.PlaySound(0x5C3);
+                from.SendMessage(0x22, $"Алтарь Хаоса безмолвен. Ваша карма слишком слаба: требуется карма не менее {MinAbsKarmaForShrine} по модулю.");
+                return;
+            }
+
+            if (_chaosCooldowns.TryGetValue(from, out DateTime nextUse) && DateTime.UtcNow < nextUse)
+            {
+                TimeSpan rem = nextUse - DateTime.UtcNow;
+                from.SendMessage(0x22, $"Алтарь Хаоса ещё не восстановил силы. Следующее изменение возможно через {rem.Days} д. {rem.Hours} ч. {rem.Minutes} мин.");
+                return;
+            }
+
+            AnkhPendant pendant = from.FindItemOnLayer(Layer.Neck) as AnkhPendant;
+
+            if (pendant == null)
+            {
+                from.PlaySound(0x5C3);
+                from.SendMessage(0x22, "Для изменения пути нужен полностью заряженный Кулон Анкха, надетый на шею (8/8).");
+                return;
+            }
+
+            int chargedCount = pendant.GetChargedCount();
+
+            if (chargedCount < 8 || !pendant.IsAwakened())
+            {
+                from.PlaySound(0x5C3);
+                from.SendMessage(0x22, $"Кулон Анкха должен быть полностью заряжен всеми 8 святилищами ({chargedCount}/8).");
+                return;
+            }
+
+            if (!pendant.FlipPath())
+            {
+                from.PlaySound(0x5C3);
+                from.SendMessage(0x22, "Алтарь Хаоса не смог изменить путь Кулона Анкха.");
+                return;
+            }
+
+            _chaosCooldowns[from] = DateTime.UtcNow + ChaosCooldown;
+            Save();
+
+            if (pendant.IsDarkPath())
+            {
+                from.PlaySound(0x5A1);
+                from.BoltEffect(0);
+                Effects.SendLocationEffect(from.Location, from.Map, 0x3709, 30, 10, 0x497, 0);
+
+                from.SendMessage(0x22, "Алтарь Хаоса перевернул путь вашего Кулона Анкха: теперь это Оскверненный Анкх Бездны!");
+            }
+            else
+            {
+                from.PlaySound(0xF7);
+                from.BoltEffect(0);
+                Effects.SendLocationEffect(from.Location, from.Map, 0x375A, 9, 20, 0x5D, 0);
+
+                from.SendMessage(0x5D, "Алтарь Хаоса перевернул путь вашего Кулона Анкха: теперь это Освященный Анкх Аватара!");
+            }
+
+            from.SendMessage(0x3B2, $"Следующее изменение пути будет доступно через {ChaosCooldown.TotalDays:0.#} дн.");
+        }
 
         private static void ProcessShrineActivation(Mobile from, ShrineData shrine, bool isDark)
         {
@@ -638,7 +717,7 @@ namespace Server.Custom.KarmaVirtueSystem
                 string folder = Path.GetDirectoryName(_savePath);
                 if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
                 writer = new BinaryFileWriter(_savePath, false);
-                writer.Write((int)4);
+                writer.Write((int)5);
                 writer.Write(_shrineWorldStates.Count);
                 foreach (var shrineKvp in _shrineWorldStates)
                 {
@@ -647,6 +726,20 @@ namespace Server.Custom.KarmaVirtueSystem
                     writer.Write(_shrineWorldStateExpirations.TryGetValue(shrineKvp.Key, out DateTime expiresAt)
                     ? expiresAt
                     : DateTime.UtcNow);
+                }
+
+                List<KeyValuePair<Mobile, DateTime>> activeChaosCooldowns = new List<KeyValuePair<Mobile, DateTime>>();
+                foreach (var chaosKvp in _chaosCooldowns)
+                {
+                    if (chaosKvp.Key != null && !chaosKvp.Key.Deleted && chaosKvp.Value > DateTime.UtcNow)
+                        activeChaosCooldowns.Add(chaosKvp);
+                }
+
+                writer.Write(activeChaosCooldowns.Count);
+                foreach (var chaosKvp in activeChaosCooldowns)
+                {
+                    writer.Write(chaosKvp.Key);
+                    writer.Write(chaosKvp.Value);
                 }
             }
             catch (Exception ex)
@@ -666,7 +759,7 @@ namespace Server.Custom.KarmaVirtueSystem
                     {
                         GenericReader reader = new BinaryFileReader(binReader);
                         int version = reader.ReadInt();
-                        if (version < 1 || version > 4)
+                        if (version < 1 || version > 5)
                             throw new InvalidDataException($"Unsupported shrine data version: {version}");
                         DateTime legacyExpiration = DateTime.UtcNow + ShrineEffectDuration;
                         if (version <= 3)
@@ -698,6 +791,17 @@ namespace Server.Custom.KarmaVirtueSystem
                                 _shrineWorldStateExpirations[shrineID] = version >= 3
                                 ? reader.ReadDateTime()
                                 : legacyExpiration;
+                            }
+                        }
+                        if (version >= 5)
+                        {
+                            int chaosCount = reader.ReadInt();
+                            for (int i = 0; i < chaosCount; i++)
+                            {
+                                Mobile m = reader.ReadMobile();
+                                DateTime expiresAt = reader.ReadDateTime();
+                                if (m != null && !m.Deleted && expiresAt > DateTime.UtcNow)
+                                    _chaosCooldowns[m] = expiresAt;
                             }
                         }
                     }
