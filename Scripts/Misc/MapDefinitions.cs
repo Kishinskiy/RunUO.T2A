@@ -1,10 +1,12 @@
+using System;
+
 namespace Server.Misc
 {
     public class MapDefinitions
 	{
+		[CallPriority( Int32.MinValue + 2 )]
 		public static void Configure()
 		{
-			// Несмотря на эпоху Third Dawn (UO:TD), регистрируем только Felucca и Internal.
 			/* Here we configure all maps. Some notes:
 			 * 
 			 * 1) The first 32 maps are reserved for core use.
@@ -13,7 +15,13 @@ namespace Server.Misc
 			 * 4) Changing or removing any predefined maps may cause server instability.
 			 */
 
-			RegisterMap( 0, 0, 0, 7168, 4096, 0, "Felucca",		MapRules.FeluccaRules );
+			RegisterMap( 0, 0, 0, 7168, 4096, 0, "Felucca", MapRules.FeluccaRules );
+
+			if ( Core.UOR )
+				RegisterFacetIfAvailable( 1, 1, 1, 7168, 4096, 0, "Trammel", MapRules.TrammelRules );
+
+			if ( Core.UOTD )
+				RegisterFacetIfAvailable( 2, 2, 2, 2304, 1600, 1, "Ilshenar", MapRules.TrammelRules );
 
 			RegisterMap( 0x7F, 0x7F, 0x7F, Map.SectorSize, Map.SectorSize, 1, "Internal", MapRules.Internal );
 
@@ -34,6 +42,35 @@ namespace Server.Misc
 			TileMatrixPatch.Enabled = true; // OSI Client Patch 6.0.0.0
 
 			MultiComponentList.PostHSFormat = false; // OSI Client Patch 7.0.9.0
+		}
+
+		private static void RegisterFacetIfAvailable( int mapIndex, int mapID, int fileIndex, int width, int height, int season, string name, MapRules rules )
+		{
+			if ( HasMapData( fileIndex ) )
+			{
+				RegisterMap( mapIndex, mapID, fileIndex, width, height, season, name, rules );
+				Console.WriteLine( "MapDefinitions: registered {0} (map {1}, files {2})", name, mapIndex, fileIndex );
+			}
+			else
+			{
+				Console.WriteLine( "MapDefinitions: skipping {0} for era {1}: client files map{2}.mul/map{2}LegacyMUL.uop, staidx{2}.mul and statics{2}.mul are missing", name, ExpansionInfo.CurrentExpansion.Name, fileIndex );
+			}
+		}
+
+		private static bool HasMapData( int fileIndex )
+		{
+			try
+			{
+				bool hasMap = Core.FindDataFile( "map{0}.mul", fileIndex ) != null || Core.FindDataFile( "map{0}LegacyMUL.uop", fileIndex ) != null;
+				bool hasIndex = Core.FindDataFile( "staidx{0}.mul", fileIndex ) != null;
+				bool hasStatics = Core.FindDataFile( "statics{0}.mul", fileIndex ) != null;
+
+				return hasMap && hasIndex && hasStatics;
+			}
+			catch
+			{
+				return false;
+			}
 		}
 
 		public static void RegisterMap( int mapIndex, int mapID, int fileIndex, int width, int height, int season, string name, MapRules rules )

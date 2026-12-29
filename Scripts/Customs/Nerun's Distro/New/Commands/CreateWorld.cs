@@ -19,7 +19,7 @@ namespace Server.Commands
 		}
 
 		[Usage( "Createworld" )]
-		[Description( "Create a Third Dawn Felucca world with a menu." )]
+		[Description( "Create a world for the configured era with a menu." )]
 		private static void Create_OnCommand( CommandEventArgs e )
 		{
 			e.Mobile.SendGump( new CreateWorldGump( e ) );
@@ -50,7 +50,7 @@ namespace Server.Gumps
 			AddPage( 1 );
 
 			AddBackground( 0, 0, 250, 270, 5054 );
-			AddLabel( 25, 2, 200, "CREATE WORLD GUMP (Third Dawn / Felucca)" );
+			AddLabel( 25, 2, 200, String.Format( "CREATE WORLD GUMP ({0})", ExpansionInfo.CurrentExpansion.Name ) );
 			AddImageTiled( 10, 20, 230, 205, 3004 );
 
 			for( int i = 0; i < Options.Length; ++i )

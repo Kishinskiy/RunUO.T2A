@@ -21,6 +21,7 @@ namespace Server
 	{
 		private static int m_Count;
 		private static Hashtable m_WarnedTypes = new Hashtable();
+		private static Hashtable m_WarnedMaps = new Hashtable();
 		private static int m_MapOverride = -1;
 		private static int m_IDOverride = -1;
 		private static double m_MinTimeOverride = -1;
@@ -759,24 +760,52 @@ namespace Server
 			if ( m_IDOverride != -1 )
 				spawnid = m_IDOverride;
 
+			Map targetMap = null;
+
 			switch ( map )
 			{
 				case 0://Felucca (map 0 alias)
 				case 1://Felucca
-					MakeSpawner( types, fakespawnsA, fakespawnsB, fakespawnsC, fakespawnsD, fakespawnsE, x, y, z, Map.Felucca, mintime, maxtime, homerange, spawnrange, spawnid, npccount, fakecountA, fakecountB, fakecountC, fakecountD, fakecountE );
+					targetMap = Map.Felucca;
 					break;
 				case 2://Trammel
+					targetMap = Map.Trammel;
+					break;
 				case 3://Ilshenar
+					targetMap = Map.Ilshenar;
+					break;
 				case 4://Malas
+					targetMap = Map.Malas;
+					break;
 				case 5://Tokuno
+					targetMap = Map.Tokuno;
+					break;
 				case 6://TerMur
-					Console.WriteLine( "Spawn Parser: Warning, map {0} is not registered on this Felucca-only shard", map );
+					targetMap = Map.TerMur;
 					break;
 
 				default:
-					Console.WriteLine( "Spawn Parser: Warning, unknown map {0}", map );
+					WarnMapOnce( map );
 					break;
 			}
+
+			if ( targetMap == null )
+			{
+				WarnMapOnce( map );
+				return;
+			}
+
+			MakeSpawner( types, fakespawnsA, fakespawnsB, fakespawnsC, fakespawnsD, fakespawnsE, x, y, z, targetMap, mintime, maxtime, homerange, spawnrange, spawnid, npccount, fakecountA, fakecountB, fakecountC, fakecountD, fakecountE );
+		}
+
+		private static void WarnMapOnce( int map )
+		{
+			if ( m_WarnedMaps.ContainsKey( map ) )
+				return;
+
+			m_WarnedMaps[map] = true;
+
+			Console.WriteLine( "Spawn Parser: Warning, map {0} is not available in era {1} (map is not registered or its client files are missing)", map, ExpansionInfo.CurrentExpansion.Name );
 		}
 
 		private static string[] FilterValidTypes( string[] names )
@@ -798,7 +827,7 @@ namespace Server
 					if ( !m_WarnedTypes.ContainsKey( name ) )
 					{
 						m_WarnedTypes[name] = true;
-						Console.WriteLine( "Spawn Parser: skipping unknown creature '{0}' in Third Dawn world", name );
+						Console.WriteLine( "Spawn Parser: skipping unknown creature '{0}' in {1} world", name, ExpansionInfo.CurrentExpansion.Name );
 					}
 
 					continue;

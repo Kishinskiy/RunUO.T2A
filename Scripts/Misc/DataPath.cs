@@ -30,6 +30,7 @@ namespace Server.Misc
 		 * StaDifI*.mul
 		 */
 
+        [CallPriority( Int32.MinValue + 1 )]
         public static void Configure()
         {
             string cfgPath = ReadCustomPathFromConfig(Path.Combine(Core.BaseDirectory, "Config", "DataPath.cfg"));

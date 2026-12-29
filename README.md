@@ -1,10 +1,8 @@
 # RunUO.T2A
 
-Сервер Ultima Online с эпохой **Third Dawn (UO:TD)** на базе RunUO и датапака Nerun's Distro.
+Сервер Ultima Online на базе RunUO и датапака Nerun's Distro с настраиваемой эпохой **T2A / Renaissance (UOR) / Third Dawn (UOTD)**.
 
-Эпоха поднята до `Expansion.UOTD` (`Core.Expansion = Expansion.UOTD`, клиент получает флаги Third Dawn), но карта по-прежнему оставлена только одна — **Felucca** (плюс служебная карта `Internal`). Карты Trammel, Ilshenar, Malas и Tokuno не регистрируются, поэтому все механики и перемещения работают в пределах Felucca.
-
-Эпоха настраивается в `Scripts/Misc/CurrentExpansion.cs`, а список карт — в `Scripts/Misc/MapDefinitions.cs` (сейчас только Felucca и Internal). В `Server/ExpansionInfo.cs` добавлены записи `Renaissance` и `Third Dawn`, а в `Core` — свойства `UOR` и `UOTD`.
+Эпоха задаётся в `Config/Expansion.cfg` (`Expansion=T2A`, `Expansion=UOR` или `Expansion=UOTD`; по умолчанию `UOTD`). `Scripts/Misc/CurrentExpansion.cs` читает настройку и выставляет `Core.Expansion`. `Scripts/Misc/MapDefinitions.cs` регистрирует `Felucca` всегда, `Trammel` — для UOR/UOTD, `Ilshenar` — для UOTD, а также служебную карту `Internal`. Если клиентские файлы фасета (`mapN.mul`/`mapNLegacyMUL.uop`, `staidxN.mul`, `staticsN.mul`) отсутствуют, карта пропускается с предупреждением в консоли. В `Server/ExpansionInfo.cs` есть записи `Renaissance` и `Third Dawn`, а в `Core` — свойства `UOR` и `UOTD`.
 
 ## Сборка и запуск
 
@@ -210,15 +208,15 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - Настройки находятся в `Config/SoloBalance.cfg` (поддерживаются ключи как с префиксом `SoloBalance.`, так и без него). Отключается через `SoloBalance.Enabled=false`.
 - Состояние скейлинга сохраняется в `BaseCreature` (версия сериализации 19); для старых сохранений повторное масштабирование не применяется.
 
-## Nerun's Distro (Third Dawn / Felucca) и алтари чемпионов
+## Nerun's Distro, спавны по эпохам и алтари чемпионов
 
-Датапак Nerun's Distro приведён к эпохе **Third Dawn** в мире с единственной игровой картой **Felucca**:
+Спавнеры и меню Nerun's Distro работают на фасетах, доступных в выбранной эпохе:
 
-- `[SpawnFelucca` открывает меню только с 22 картами спавнов Felucca эпохи T2A/Third Dawn: Britain Sewer, Covetous, Deceit, Despise, Destard, Fire, Graveyards, Hythloth, Ice, Khaldun, Lost Lands, Orc Caves, Outdoors, Sea Life, Shame, Terathan Keep, Towns Life, Towns People, Trinsic Passage, Vendors, Wild Life и Wrong.
-- `[UnloadFelucca` выгружает спавнеры этих карт по их SpawnID (201–228).
-- Карты поздних дополнений (Blighted Grove, Painted Caves, Palace of Paroxysmus, Prism of Light, Sanctuary, Solen Hive) убраны из меню и перенесены в `Disabled/Nerun's Distro/ML/Monsters/Felucca/`.
-- `SpawnGen` при чтении `Data/Monsters/felucca/*.map` автоматически пропускает существ, отсутствующих в текущем мире (например, AOS/ML-монстров), поэтому не создаёт «битые» спавнеры.
-- `[Createworld` и `[PremiumSpawner` (`[Spawner`) содержат только рабочие пункты для Felucca: `MoonGen`, `DoorGen`, `Decorate`, `SignGen`, `TelGen`, `GenChampions`, `SpawnFelucca` и `UnloadFelucca`. Команды отсутствующих фасетов (Trammel/Ilshenar/Malas/Tokuno) не регистрируются.
+- `Expansion=T2A` — `Felucca`; `Expansion=UOR` — `Felucca` и `Trammel`; `Expansion=UOTD` — `Felucca`, `Trammel` и `Ilshenar`. Фасет добавляется только при наличии клиентских файлов карты; отсутствующие файлы пропускаются с предупреждением.
+- Восстановлены команды и меню `[SpawnFelucca`/`[UnloadFelucca`, `[SpawnTrammel`/`[UnloadTrammel`, `[SpawnIlshenar`/`[UnloadIlshenar`, `[SpawnMalas`/`[UnloadMalas` и `[SpawnTokuno`/`[UnloadTokuno`. Команда фасета, недоступного в текущей эпохе или без карты, сообщает об этом и не открывает меню. `[PremiumSpawner` (`[Spawner`) динамически показывает кнопки только доступных фасетов.
+- В `Data/Monsters/felucca/` возвращены шесть карт спавнов поздних дополнений: Blighted Grove (201), Painted Caves (214), Palace of Paroxysmus (215), Prism of Light (216), Sanctuary (217) и Solen Hive (220). Меню `[SpawnFelucca` содержит все 28 карт Felucca (включая Khaldun с ID 228), а также пункт «Champion Lore & Dungeons».
+- `SpawnGen` выбирает целевую карту по номеру из `.map` только если она зарегистрирована для текущей эпохи; спавнеры для недоступной карты пропускаются с предупреждением. Отсутствующие в мире типы существ также пропускаются с предупреждением, поэтому не создаются «битые» спавнеры.
+- `[Createworld` содержит рабочие пункты генерации мира: `MoonGen`, `DoorGen`, `Decorate`, `SignGen`, `TelGen`, `GenChampions` и `GenChampionLore`; `[PremiumSpawner` дополнительно показывает кнопки спавна/выгрузки доступных фасетов и генерации алтарей/лоры.
 
 ### Алтари чемпионов
 
@@ -286,7 +284,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
   - 30% — случайная точка из XML `Data/Custom/CustomRuneSpots.xml` (входы в подземелья, алтари добродетелей, опасные места Felucca и глубины подземелий; разброс 10/25 клеток);
   - 70% — процедурная точка в диких землях Felucca (вне городов, домов и охраняемых регионов).
 - **Дроп с монстров**: шанс зависит от силы существа — чемпионы и монстры с `Fame >= 24000` — 25%, `Fame >= 15000` — 8%, `Fame >= 7000` — 2.5%, парагоны добавляют +5%. Призванные и приручённые существа игнорируются. В T2A нет `EventSink.CreatureDeath`, поэтому хук вызывается из `BaseCreature.OnDeath` (`RandomMarkedRuneSystem.HandleCreatureDeath(this, c)`).
-- **Карты**: в мире зарегистрирована только Felucca; все точки XML загружаются на Felucca (старые координаты Trammel/других карт также маппятся на Felucca). Если точка из XML недоступна для спавна, используется процедурная точка.
+- **Карты**: система рассчитана на Felucca; все точки XML загружаются на Felucca (старые координаты Trammel/других карт также маппятся на Felucca). Если точка из XML недоступна для спавна, используется процедурная точка.
 - **Команды**:
   - `[ReloadRuneSpots` (Administrator) — перечитать `Data/Custom/CustomRuneSpots.xml`;
   - `[GiveRandomRunes` (GameMaster) — выдать 5 случайных рун тайников в рюкзак.
@@ -297,7 +295,9 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Scripts/Items/Misc/PublicMoongate.cs` — врата, кольцо T2A, расписание и команды `[MoonGen`, `[MoonTime`, `[MoonStep`.
 - `Scripts/Items/Skill Items/Tinkering/Clocks.cs` — расчёт UO-времени и фаз лун.
 - `Scripts/Items/Skill Items/Tinkering/Spyglass.cs` — отображение фаз обеих лун.
-- `Scripts/Misc/MapDefinitions.cs` — регистрация только Felucca и Internal.
+- `Scripts/Misc/MapDefinitions.cs` — регистрация Felucca/Trammel/Ilshenar по выбранной эпохе и Internal.
+- `Config/Expansion.cfg` — выбор эпохи сервера (`T2A`, `UOR` или `UOTD`).
+- `Scripts/Misc/CurrentExpansion.cs` — загрузка эпохи из `Config/Expansion.cfg` и настройка `Core.Expansion`.
 - `Config/DataPath.cfg` — путь к клиентским данным.
 - `Scripts/Engines/BulkOrders/` — система Bulk Order Deeds: малые и большие заказы, награды, книги, gump-интерфейсы.
 - `Data/Bulk Orders/` — конфигурации заказов по профессиям.
@@ -322,4 +322,5 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Scripts/Engines/CannedEvil/` — система алтарей чемпионов: `ChampionSpawn`, `ChampionAltar`, `ChampionPlatform`, черепа, Harrower и порталы.
 - `Scripts/Items/Champion Artifacts/` — награды-артефакты чемпионов.
 - `Scripts/Mobiles/Special/` — боссы чемпионов (`Barracoon`, `Neira`, `Semidar`, `Mephitis`, `Rikktor`, `LordOaks`, `Harrower` и другие).
-- `Scripts/Customs/Nerun's Distro/New/Commands/` — команды и меню Nerun's Distro, включая `GenChampion.cs`, `ChampionSpawnController/`, `CreateWorld.cs`, `SpawnMaps.cs`, `UnloadMaps.cs`, `SpawnGen.cs`.
+- `Scripts/Customs/Nerun's Distro/New/Commands/` — команды и меню Nerun's Distro для доступных фасетов, включая `GenChampion.cs`, `ChampionSpawnController/`, `CreateWorld.cs`, `SpawnMaps.cs`, `UnloadMaps.cs`, `SpawnGen.cs`.
+- `Data/Monsters/` — карты спавнов по фасетам (`felucca`, `trammel`, `ilshenar`, `malas`, `tokuno`).

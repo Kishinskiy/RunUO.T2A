@@ -2,6 +2,23 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Настраиваемая эпоха и возврат спавнеров Nerun's Distro
+
+### Добавлено
+
+- Добавлен `Config/Expansion.cfg` с параметром `Expansion=T2A|UOR|UOTD` (по умолчанию `UOTD`); `CurrentExpansion.Configure` читает файл, поддерживает названия эпох и их числовые значения, предупреждает о неизвестном значении и использует `UOTD` как запасной вариант.
+- `MapDefinitions` регистрирует карты по выбранной эпохе: `Felucca` всегда, `Trammel` для UOR/UOTD, `Ilshenar` для UOTD, `Internal` всегда. Перед регистрацией проверяется наличие `mapN.mul`/`mapNLegacyMUL.uop`, `staidxN.mul` и `staticsN.mul`; неполный фасет пропускается с предупреждением.
+- В `Server/Map.cs` восстановлены свойства `Map.Ilshenar`, `Map.Malas`, `Map.Tokuno` и `Map.TerMur`.
+- В Nerun's Distro восстановлены команды и меню `[SpawnTrammel`, `[SpawnIlshenar`, `[SpawnMalas`, `[SpawnTokuno` и соответствующие `[Unload...`; меню `[PremiumSpawner` (`[Spawner`) динамически показывает только доступные фасеты.
+- Шесть карт спавнов поздних дополнений (`BlightedGrove`, `PaintedCaves`, `PalaceOfParoxysmus`, `PrismOfLight`, `Sanctuary`, `SolenHive`) возвращены из `Disabled/Nerun's Distro/ML/Monsters/Felucca/` в `Data/Monsters/felucca/` и добавлены в меню `[SpawnFelucca`/`[UnloadFelucca`.
+
+### Изменено
+
+- `SpawnGen` выбирает карту по номеру из `.map` среди зарегистрированных карт текущей эпохи и пропускает спавнеры недоступных карт с однократным предупреждением; сообщения об эпохе обновлены.
+- Задан порядок инициализации `CurrentExpansion` → `DataPath` → `MapDefinitions`, чтобы проверка клиентских файлов карт выполнялась после загрузки `Config/DataPath.cfg`.
+- `[Createworld` показывает название выбранной эпохи в заголовке; `[SpawnFelucca` включает все 28 карт Felucca и пункт `Champion Lore & Dungeons`.
+- Обновлена документация в `README.md` по настройке эпохи, регистрации карт и спавнерам Nerun's Distro.
+
 ## [2026-12-30] — ChampionLore: персональная видимость скрытого люка
 
 ### Исправлено

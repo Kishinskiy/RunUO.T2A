@@ -15,62 +15,80 @@ namespace Server.Commands
 
 		public static void Initialize()
 		{
+			CommandSystem.Register( "UnloadTrammel", AccessLevel.Administrator, new CommandEventHandler( UnloadTrammel_OnCommand ) );
+			CommandSystem.Register( "UnloadMalas", AccessLevel.Administrator, new CommandEventHandler( UnloadMalas_OnCommand ) );
+			CommandSystem.Register( "UnloadIlshenar", AccessLevel.Administrator, new CommandEventHandler( UnloadIlshenar_OnCommand ) );
+			CommandSystem.Register( "UnloadTokuno", AccessLevel.Administrator, new CommandEventHandler( UnloadTokuno_OnCommand ) );
 			CommandSystem.Register( "UnloadFelucca", AccessLevel.Administrator, new CommandEventHandler( UnloadFelucca_OnCommand ) );
 		}
 
+		[Usage( "UnloadTrammel" )]
+		[Description( "Unload Trammel spawns with a menu (requires Renaissance era and Trammel map files)." )]
+		private static void UnloadTrammel_OnCommand( CommandEventArgs e )
+		{
+			UnloadFacet( e, SpawnMapCatalog.Trammel );
+		}
+
 		[Usage( "UnloadFelucca" )]
-		[Description( "Unload Third Dawn era Felucca spawns with a menu." )]
+		[Description( "Unload Felucca spawns with a menu." )]
 		private static void UnloadFelucca_OnCommand( CommandEventArgs e )
 		{
-			e.Mobile.SendGump( new UnloadFeluccaGump( e ) );
+			UnloadFacet( e, SpawnMapCatalog.Felucca );
+		}
+
+		[Usage( "UnloadMalas" )]
+		[Description( "Unload Malas spawns with a menu (requires Malas/Age of Shadows map)." )]
+		private static void UnloadMalas_OnCommand( CommandEventArgs e )
+		{
+			UnloadFacet( e, SpawnMapCatalog.Malas );
+		}
+
+		[Usage( "UnloadIlshenar" )]
+		[Description( "Unload Ilshenar spawns with a menu (requires Third Dawn era and Ilshenar map files)." )]
+		private static void UnloadIlshenar_OnCommand( CommandEventArgs e )
+		{
+			UnloadFacet( e, SpawnMapCatalog.Ilshenar );
+		}
+
+		[Usage( "UnloadTokuno" )]
+		[Description( "Unload Tokuno spawns with a menu (requires Samurai Empire map)." )]
+		private static void UnloadTokuno_OnCommand( CommandEventArgs e )
+		{
+			UnloadFacet( e, SpawnMapCatalog.Tokuno );
+		}
+
+		private static void UnloadFacet( CommandEventArgs e, SpawnMapFacet facet )
+		{
+			if ( !SpawnMapCatalog.CheckFacetAvailable( e.Mobile, facet ) )
+				return;
+
+			e.Mobile.SendGump( new FacetUnloadGump( e, facet ) );
 		}
 	}
 }
 
 namespace Server.Gumps
 {
-	public class UnloadFeluccaGump : Gump
+	public class FacetUnloadGump : Gump
 	{
-		// Format: { display name, spawner ID }
-		private static readonly string[][] Maps = new string[][]
-		{
-			new string[] { "Britain Sewer",   "202" },
-			new string[] { "Covetous",        "203" },
-			new string[] { "Deceit",          "204" },
-			new string[] { "Despise",         "205" },
-			new string[] { "Destard",         "206" },
-			new string[] { "Fire",            "207" },
-			new string[] { "Graveyards",      "208" },
-			new string[] { "Hythloth",        "209" },
-			new string[] { "Ice",             "210" },
-			new string[] { "Khaldun",         "228" },
-			new string[] { "Lost Lands",      "211" },
-			new string[] { "Orc Caves",       "212" },
-			new string[] { "Outdoors",        "213" },
-			new string[] { "Sea Life",        "218" },
-			new string[] { "Shame",           "219" },
-			new string[] { "Terathan Keep",   "221" },
-			new string[] { "Towns Life",      "222" },
-			new string[] { "Towns People",    "223" },
-			new string[] { "Trinsic Passage", "224" },
-			new string[] { "Vendors",         "225" },
-			new string[] { "Wild Life",       "226" },
-			new string[] { "Wrong",           "227" }
-		};
+		private readonly SpawnMapFacet m_Facet;
+		private readonly SpawnMapEntry[] m_Entries;
 
-		public UnloadFeluccaGump( CommandEventArgs e ) : base( 50, 50 )
+		public FacetUnloadGump( CommandEventArgs e, SpawnMapFacet facet ) : base( 50, 50 )
 		{
+			m_Facet = facet;
+			m_Entries = GetUnloadEntries( facet );
 			Closable = true;
 			Dragable = true;
 
-			int pages = ( Maps.Length + 7 ) / 8;
+			int pages = ( m_Entries.Length + 7 ) / 8;
 
 			for( int page = 0; page < pages; ++page )
 			{
 				AddPage( page + 1 );
 
 				AddBackground( 0, 0, 240, 310, 5054 );
-				AddLabel( 75, 2, 200, "UNLOAD FELUCCA (THIRD DAWN)" );
+				AddLabel( 45, 2, 200, String.Format( "UNLOAD {0} ({1})", facet.Name.ToUpperInvariant(), ExpansionInfo.CurrentExpansion.Name.ToUpperInvariant() ) );
 				AddImageTiled( 10, 20, 220, 232, 3004 );
 
 				AddLabel( 30, 27, 200, "Map name" );
@@ -87,12 +105,12 @@ namespace Server.Gumps
 				{
 					int index = ( page * 8 ) + row;
 
-					if( index >= Maps.Length )
+					if( index >= m_Entries.Length )
 						break;
 
 					int y = 51 + ( row * 25 );
 
-					AddLabel( 35, y, 200, Maps[index][0] );
+					AddLabel( 35, y, 200, m_Entries[index].Name );
 					AddCheck( 182, y - 3, 210, 211, false, 101 + index );
 				}
 
@@ -109,6 +127,19 @@ namespace Server.Gumps
 			}
 		}
 
+		private static SpawnMapEntry[] GetUnloadEntries( SpawnMapFacet facet )
+		{
+			ArrayList entries = new ArrayList();
+
+			for( int i = 0; i < facet.Entries.Length; ++i )
+			{
+				if( facet.Entries[i].SpawnId != null )
+					entries.Add( facet.Entries[i] );
+			}
+
+			return (SpawnMapEntry[])entries.ToArray( typeof( SpawnMapEntry ) );
+		}
+
 		public override void OnResponse( NetState state, RelayInfo info )
 		{
 			Mobile from = state.Mobile;
@@ -119,12 +150,12 @@ namespace Server.Gumps
 			ArrayList selections = new ArrayList( info.Switches );
 			string prefix = Server.Commands.CommandSystem.Prefix;
 
-			from.Say( "UNLOADING FELUCCA SPAWNS..." );
+			from.Say( String.Format( "UNLOADING {0} SPAWNS...", m_Facet.Name.ToUpperInvariant() ) );
 
-			for( int i = 0; i < Maps.Length; ++i )
+			for( int i = 0; i < m_Entries.Length; ++i )
 			{
 				if( selections.Contains( 101 + i ) )
-					CommandSystem.Handle( from, String.Format( "{0}Spawngen unload {1}", prefix, Maps[i][1] ) );
+					CommandSystem.Handle( from, String.Format( "{0}Spawngen unload {1}", prefix, m_Entries[i].SpawnId ) );
 			}
 
 			from.Say( "Spawn unload completed!" );
