@@ -1754,6 +1754,9 @@
     <Compile Include=".\Custom\Bestiary\BestiarySystem.cs" />
     <Compile Include=".\Custom\Paragon\Paragon.cs" />
     <Compile Include=".\Custom\Paragon\ParagonConfig.cs" />
+    <Compile Include=".\Custom\SoloBalance\SoloBalanceBaseCreature.cs" />
+    <Compile Include=".\Custom\SoloBalance\SoloBalanceConfig.cs" />
+    <Compile Include=".\Custom\SoloBalance\SoloBalanceHealth.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Server\Server.csproj">

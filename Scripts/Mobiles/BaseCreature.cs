@@ -1169,6 +1169,13 @@ namespace Server.Mobiles
 			}
 		}
 
+		public override void OnHeal( ref int amount, Mobile from )
+		{
+			base.OnHeal( ref amount, from );
+
+			Server.Custom.SoloBalanceHealth.ScalePassiveHeal( this, from, ref amount );
+		}
+
 		public virtual void OnHarmfulSpell( Mobile from )
 		{
 		}
@@ -1189,6 +1196,7 @@ namespace Server.Mobiles
 
 		public virtual void AlterSpellDamageTo( Mobile to, ref int damage )
 		{
+			Server.Custom.SoloBalanceHealth.ScaleOutgoingDamage( this, to, ref damage );
 		}
 
 		public virtual void AlterMeleeDamageFrom( Mobile from, ref int damage )
@@ -1197,6 +1205,7 @@ namespace Server.Mobiles
 
 		public virtual void AlterMeleeDamageTo( Mobile to, ref int damage )
 		{
+			Server.Custom.SoloBalanceHealth.ScaleOutgoingDamage( this, to, ref damage );
 		}
 
 		#endregion
@@ -1377,7 +1386,7 @@ namespace Server.Mobiles
 		{
 			base.Serialize( writer );
 
-			writer.Write( (int) 18 ); // version
+			writer.Write( (int) 19 ); // version
 
 			writer.Write( (int)m_CurrentAI );
 			writer.Write( (int)m_DefaultAI );
@@ -1480,6 +1489,16 @@ namespace Server.Mobiles
 
 			// Version 18
 			writer.Write( m_CorpseNameOverride );
+
+			// Version 19 (SoloBalance)
+			writer.Write( SoloBalanceScaled );
+			writer.Write( SoloBalanceIsBoss.HasValue );
+
+			if ( SoloBalanceIsBoss.HasValue )
+				writer.Write( SoloBalanceIsBoss.Value );
+
+			writer.Write( SoloBalanceBaseHitsMax );
+			writer.Write( SoloBalanceBaseManaMax );
 		}
 
 		private static double[] m_StandardActiveSpeeds = new double[]
@@ -1685,6 +1704,25 @@ namespace Server.Mobiles
 
 			if ( version >= 18 )
 				m_CorpseNameOverride = reader.ReadString();
+
+			if ( version >= 19 )
+			{
+				SoloBalanceScaled = reader.ReadBool();
+
+				if ( reader.ReadBool() )
+					SoloBalanceIsBoss = reader.ReadBool();
+				else
+					SoloBalanceIsBoss = null;
+
+				SoloBalanceBaseHitsMax = reader.ReadInt();
+				SoloBalanceBaseManaMax = reader.ReadInt();
+			}
+			else
+			{
+				// Старые сохранения уже могли содержать уменьшенные SoloBalance
+				// характеристики, но без флага. Не масштабируем их повторно.
+				SoloBalanceScaled = true;
+			}
 
 			CheckStatTimers();
 
@@ -3128,6 +3166,9 @@ namespace Server.Mobiles
 
 		protected override void OnMapChange( Map oldMap )
 		{
+			if ( Map != null && Map != Map.Internal )
+				Server.Custom.SoloBalanceHealth.ApplySpawnScaling( this );
+
 			CheckAIActive();
 
 			base.OnMapChange( oldMap );
@@ -3135,6 +3176,8 @@ namespace Server.Mobiles
 
 		protected override void OnLocationChange( Point3D oldLocation )
 		{
+			Server.Custom.SoloBalanceHealth.ApplySpawnScaling( this );
+
 			CheckAIActive();
 
 			base.OnLocationChange( oldLocation );
@@ -3910,6 +3953,9 @@ namespace Server.Mobiles
 				IsParagon = true;
 
 			base.OnBeforeSpawn( location, m );
+
+			// Соло-баланс: здоровье и запас маны применяются после конвертации в парагона
+			Server.Custom.SoloBalanceHealth.ApplySpawnScaling( this );
 		}
 
 		public override bool OnBeforeDeath()
@@ -4351,6 +4397,9 @@ namespace Server.Mobiles
 					m.SendLocalizedMessage( 1049607 ); // You have too many followers to control that creature.
 					return false;
 				}
+
+				// Приручённое существо не должно оставаться ослабленным балансом одиночной игры.
+				Server.Custom.SoloBalanceHealth.RestoreOnTame( this );
 
 				CurrentWayPoint = null;//so tamed animals don't try to go back
 
