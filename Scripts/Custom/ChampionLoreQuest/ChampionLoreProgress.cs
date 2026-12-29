@@ -10,17 +10,36 @@ namespace Server.Custom.ChampionLore
         private readonly HashSet<string> m_Clues = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> m_Fragments = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        public bool HasClue(string entryKey)
+        public bool HasClue(string siteKey)
         {
-            return !string.IsNullOrEmpty(entryKey) && m_Clues.Contains(entryKey);
+            return !string.IsNullOrEmpty(siteKey) && m_Clues.Contains(siteKey);
         }
 
-        public bool AddClue(string entryKey)
+        public bool HasEntryClue(string entryKey)
         {
-            if (string.IsNullOrEmpty(entryKey))
+            ChampionLoreEntry entry = ChampionLoreData.GetEntry(entryKey);
+            return entry != null && HasClue(entry.SiteKey);
+        }
+
+        public bool AddClue(string siteOrEntryKey)
+        {
+            if (string.IsNullOrEmpty(siteOrEntryKey))
                 return false;
 
-            return m_Clues.Add(entryKey);
+            ChampionLoreSite site = ChampionLoreData.GetSite(siteOrEntryKey);
+            string siteKey = site != null ? site.Key : null;
+
+            if (siteKey == null)
+            {
+                ChampionLoreEntry entry = ChampionLoreData.GetEntry(siteOrEntryKey);
+                if (entry != null)
+                    siteKey = entry.SiteKey;
+            }
+
+            if (string.IsNullOrEmpty(siteKey))
+                return false;
+
+            return m_Clues.Add(siteKey);
         }
 
         public bool HasFragment(string entryKey, int partIndex)
@@ -136,7 +155,7 @@ namespace Server.Custom.ChampionLore
 
         public static bool AddClue(Mobile m, string clueId)
         {
-            if (m == null || !ChampionLoreData.IsValidClueId(clueId))
+            if (m == null || (!ChampionLoreData.IsValidSiteKey(clueId) && !ChampionLoreData.IsValidClueId(clueId)))
                 return false;
 
             ChampionLoreProgress progress = GetProgress(m.Serial, true);
@@ -252,7 +271,7 @@ namespace Server.Custom.ChampionLore
                         {
                             string clueId = reader.ReadString();
 
-                            if (ChampionLoreData.IsValidClueId(clueId))
+                            if (ChampionLoreData.IsValidSiteKey(clueId) || ChampionLoreData.IsValidClueId(clueId))
                                 progress.AddClue(clueId);
                         }
 

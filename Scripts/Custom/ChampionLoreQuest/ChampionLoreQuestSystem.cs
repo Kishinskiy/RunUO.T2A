@@ -8,7 +8,44 @@ namespace Server.Custom.ChampionLore
 {
     public static class ChampionLoreQuestSystem
     {
-        private static ChampionLoreVaultAddon m_Vault;
+        private static KhaldunDecorationAddon m_Dungeon;
+
+        private sealed class EvidenceDefinition
+        {
+            public string Id;
+            public string Name;
+            public int ItemID;
+            public string Text;
+        }
+
+        private static readonly EvidenceDefinition[] EvidenceDefinitions = new EvidenceDefinition[]
+        {
+            new EvidenceDefinition
+            {
+                Id = "bottles", Name = "бутылки вина", ItemID = 0x09C5,
+                Text = "На бутылках сохранились отпечатки пальцев и засохшие капли вина. Кто-то долго сидел в этом хранилище, дожидаясь ночи и прислушиваясь к шагам наверху."
+            },
+            new EvidenceDefinition
+            {
+                Id = "deed", Name = "старая долговая расписка", ItemID = 0x14EF,
+                Text = "Бумага скреплена королевской печатью. В тексте упоминаются старые шахты и подземелья, где когда-то искали следы первых алтарей, но имена вымараны чернилами."
+            },
+            new EvidenceDefinition
+            {
+                Id = "rope", Name = "моток верёвки", ItemID = 0x14FA,
+                Text = "Верёвка ещё пахнет сыростью и землёй. Похоже, по ней спускались в колодец или тайный лаз, а затем обрезали конец, чтобы никто не нашёл обратного пути."
+            },
+            new EvidenceDefinition
+            {
+                Id = "map", Name = "старая карта", ItemID = 0x14EB,
+                Text = "На карте отмечены кладбища Британии, Мунглоу, Веспера и Йева, а между ними — едва заметные линии, сходящиеся к четырём скрытым тайникам. На полях приписано: «Слова спят в камне»."
+            },
+            new EvidenceDefinition
+            {
+                Id = "tools", Name = "воровской инструмент", ItemID = 0x1EBB,
+                Text = "Набор тонких отмычек и щупов покрыт пылью. Лезвия слишком малы для замков городских домов — такими вскрывают хитрые механизмы старых каменных плит."
+            }
+        };
 
         public static void Configure()
         {
@@ -47,38 +84,43 @@ namespace Server.Custom.ChampionLore
         {
             EnsureWorld();
 
-            int clues = 0;
+            int headstones = 0;
+            int trapdoors = 0;
             int fragments = 0;
-            int portals = 0;
+            int exits = 0;
+            int dust = 0;
+            int books = 0;
+            int evidence = 0;
             int archives = 0;
 
-            for (int i = 0; i < ChampionClueSite.Instances.Count; i++)
-            {
-                if (ChampionClueSite.Instances[i] != null && !ChampionClueSite.Instances[i].Deleted)
-                    clues++;
-            }
+            for (int i = 0; i < ChampionLoreHeadstone.Instances.Count; i++)
+                if (ChampionLoreHeadstone.Instances[i] != null && !ChampionLoreHeadstone.Instances[i].Deleted) headstones++;
+
+            for (int i = 0; i < ChampionLoreTrapDoor.Instances.Count; i++)
+                if (ChampionLoreTrapDoor.Instances[i] != null && !ChampionLoreTrapDoor.Instances[i].Deleted) trapdoors++;
 
             for (int i = 0; i < ChampionLoreFragment.Instances.Count; i++)
-            {
-                if (ChampionLoreFragment.Instances[i] != null && !ChampionLoreFragment.Instances[i].Deleted)
-                    fragments++;
-            }
+                if (ChampionLoreFragment.Instances[i] != null && !ChampionLoreFragment.Instances[i].Deleted) fragments++;
 
-            for (int i = 0; i < ChampionLorePortal.Instances.Count; i++)
-            {
-                if (ChampionLorePortal.Instances[i] != null && !ChampionLorePortal.Instances[i].Deleted)
-                    portals++;
-            }
+            for (int i = 0; i < ChampionLoreExit.Instances.Count; i++)
+                if (ChampionLoreExit.Instances[i] != null && !ChampionLoreExit.Instances[i].Deleted) exits++;
+
+            for (int i = 0; i < ChampionLoreDustPile.Instances.Count; i++)
+                if (ChampionLoreDustPile.Instances[i] != null && !ChampionLoreDustPile.Instances[i].Deleted) dust++;
+
+            for (int i = 0; i < ChampionLoreMysteriousBook.Instances.Count; i++)
+                if (ChampionLoreMysteriousBook.Instances[i] != null && !ChampionLoreMysteriousBook.Instances[i].Deleted) books++;
+
+            for (int i = 0; i < ChampionLoreEvidenceItem.Instances.Count; i++)
+                if (ChampionLoreEvidenceItem.Instances[i] != null && !ChampionLoreEvidenceItem.Instances[i].Deleted) evidence++;
 
             foreach (Item item in World.Items.Values)
-            {
-                if (item is ChampionLoreArchiveBook && !item.Deleted)
-                    archives++;
-            }
+                if (item is ChampionLoreArchiveBook && !item.Deleted) archives++;
 
             e.Mobile.SendMessage(0x35, string.Format(
-                "[ChampionLore] Улики: {0}/6, осколки: {1}/18, порталы: {2}, хроники: {3}, хранилище: {4}.",
-                clues, fragments, portals, archives, m_Vault != null && !m_Vault.Deleted ? m_Vault.Location.ToString() : "нет"));
+                "[ChampionLore] Надгробия: {0}/4, люки: {1}/4, осколки: {2}/18, выходы: {3}/4, пыль: {4}/4, книги: {5}/4, улики: {6}/20, хроники: {7}/2, подземелье: {8}.",
+                headstones, trapdoors, fragments, exits, dust, books, evidence, archives,
+                m_Dungeon != null && !m_Dungeon.Deleted ? m_Dungeon.Location.ToString() : "нет"));
         }
 
         public static void EnsureWorld()
@@ -86,84 +128,251 @@ namespace Server.Custom.ChampionLore
             if (!ChampionLoreConfig.Enabled)
                 return;
 
-            if (m_Vault == null || m_Vault.Deleted)
-                m_Vault = FindVaultAddon();
+            EnsureDungeon();
 
-            if (m_Vault == null || m_Vault.Deleted)
-            {
-                m_Vault = new ChampionLoreVaultAddon();
-                m_Vault.MoveToWorld(ChampionLoreVaultAddon.Anchor, Map.Felucca);
-            }
-
-            Point3D vaultLocation = m_Vault.Location;
             double clueSkill = ChampionLoreConfig.ClueRequiredSkill;
             double fragmentSkill = ChampionLoreConfig.FragmentRequiredEvalInt;
+
+            for (int i = 0; i < ChampionLoreData.Sites.Length; i++)
+            {
+                ChampionLoreSite site = ChampionLoreData.Sites[i];
+
+                EnsureHeadstone(site, clueSkill);
+                EnsureTrapDoor(site);
+                EnsureExit(site);
+                EnsureDustPile(site);
+                EnsureMysteriousBook(site);
+                EnsureEvidence(site);
+            }
 
             for (int i = 0; i < ChampionLoreData.Entries.Length; i++)
             {
                 ChampionLoreEntry entry = ChampionLoreData.Entries[i];
 
-                EnsureClueSite(entry, clueSkill);
-
                 for (int part = 1; part <= 3; part++)
-                    EnsureFragment(entry, part, fragmentSkill, vaultLocation);
-
-                EnsureReturnPortal(entry, vaultLocation);
+                    EnsureFragment(entry, part, fragmentSkill);
             }
 
             for (int i = 0; i < ChampionLoreData.ArchiveSites.Length; i++)
                 EnsureArchiveBook(ChampionLoreData.ArchiveSites[i]);
         }
 
-        private static ChampionLoreVaultAddon FindVaultAddon()
+        private static void EnsureDungeon()
         {
-            foreach (Item item in World.Items.Values)
+            if (m_Dungeon == null || m_Dungeon.Deleted)
             {
-                ChampionLoreVaultAddon addon = item as ChampionLoreVaultAddon;
+                if (KhaldunDecorationAddon.Instance != null && !KhaldunDecorationAddon.Instance.Deleted)
+                {
+                    m_Dungeon = KhaldunDecorationAddon.Instance;
+                }
+                else
+                {
+                    foreach (Item item in World.Items.Values)
+                    {
+                        KhaldunDecorationAddon addon = item as KhaldunDecorationAddon;
 
-                if (addon != null && !addon.Deleted)
-                    return addon;
+                        if (addon != null && !addon.Deleted)
+                        {
+                            m_Dungeon = addon;
+                            break;
+                        }
+                    }
+                }
             }
 
-            return null;
+            if (m_Dungeon == null || m_Dungeon.Deleted)
+            {
+                m_Dungeon = new KhaldunDecorationAddon();
+                m_Dungeon.MoveToWorld(new Point3D(6232, 2887, -1), Map.Felucca);
+            }
         }
 
-        private static void EnsureClueSite(ChampionLoreEntry entry, double requiredSkill)
+        private static void EnsureHeadstone(ChampionLoreSite site, double requiredSkill)
         {
-            ChampionClueSite site = null;
+            ChampionLoreHeadstone headstone = null;
 
-            for (int i = 0; i < ChampionClueSite.Instances.Count; i++)
+            for (int i = 0; i < ChampionLoreHeadstone.Instances.Count; i++)
             {
-                ChampionClueSite candidate = ChampionClueSite.Instances[i];
+                ChampionLoreHeadstone candidate = ChampionLoreHeadstone.Instances[i];
 
                 if (candidate == null || candidate.Deleted)
                     continue;
 
-                if (string.Equals(candidate.ClueId, entry.Key, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(candidate.SiteKey, site.Key, StringComparison.OrdinalIgnoreCase))
                 {
-                    site = candidate;
+                    headstone = candidate;
                     break;
                 }
             }
 
-            if (site == null)
+            if (headstone == null)
             {
-                site = new ChampionClueSite(entry.Key, entry.ClueItemID, entry.ClueHue, entry.ClueName, entry.PortalLocation, requiredSkill);
-                site.MoveToWorld(entry.ClueLocation, Map.Felucca);
+                headstone = new ChampionLoreHeadstone(site.Key, site.HeadstoneItemID, site.HeadstoneName, requiredSkill);
+                headstone.MoveToWorld(site.HeadstoneLocation, Map.Felucca);
                 return;
             }
 
-            site.ItemID = entry.ClueItemID;
-            site.Hue = entry.ClueHue;
-            site.Name = entry.ClueName;
-            site.RequiredSkill = requiredSkill;
-            site.PortalLocation = entry.PortalLocation;
+            headstone.ItemID = site.HeadstoneItemID;
+            headstone.Name = site.HeadstoneName;
+            headstone.RequiredSkill = requiredSkill;
 
-            if (site.Map != Map.Felucca || site.X != entry.ClueLocation.X || site.Y != entry.ClueLocation.Y || site.Z != entry.ClueLocation.Z)
-                site.MoveToWorld(entry.ClueLocation, Map.Felucca);
+            if (headstone.Map != Map.Felucca || headstone.X != site.HeadstoneLocation.X || headstone.Y != site.HeadstoneLocation.Y || headstone.Z != site.HeadstoneLocation.Z)
+                headstone.MoveToWorld(site.HeadstoneLocation, Map.Felucca);
         }
 
-        private static void EnsureFragment(ChampionLoreEntry entry, int partIndex, double requiredSkill, Point3D vaultLocation)
+        private static void EnsureTrapDoor(ChampionLoreSite site)
+        {
+            ChampionLoreTrapDoor door = ChampionLoreTrapDoor.Find(site.Key);
+
+            if (door == null)
+            {
+                door = new ChampionLoreTrapDoor(site.Key, site.Keyword, site.BasementArrival, Map.Felucca);
+                door.MoveToWorld(site.TrapDoorLocation, Map.Felucca);
+                return;
+            }
+
+            door.Keyword = site.Keyword;
+            door.Destination = site.BasementArrival;
+            door.DestinationMap = Map.Felucca;
+
+            if (door.Map != Map.Felucca || door.X != site.TrapDoorLocation.X || door.Y != site.TrapDoorLocation.Y || door.Z != site.TrapDoorLocation.Z)
+                door.MoveToWorld(site.TrapDoorLocation, Map.Felucca);
+        }
+
+        private static void EnsureExit(ChampionLoreSite site)
+        {
+            ChampionLoreExit exit = ChampionLoreExit.Find(site.Key);
+            Point3D location = GetExitLocation(site.Key);
+
+            if (exit == null)
+            {
+                exit = new ChampionLoreExit(site.Key, site.TrapDoorLocation, Map.Felucca);
+                exit.MoveToWorld(location, Map.Felucca);
+                return;
+            }
+
+            exit.PointDest = site.TrapDoorLocation;
+            exit.MapDest = Map.Felucca;
+
+            if (exit.Map != Map.Felucca || exit.X != location.X || exit.Y != location.Y || exit.Z != location.Z)
+                exit.MoveToWorld(location, Map.Felucca);
+        }
+
+        private static Point3D GetExitLocation(string siteKey)
+        {
+            switch (siteKey)
+            {
+                case "britain": return new Point3D(6242, 2893, 0);
+                case "moonglow": return new Point3D(6198, 2892, 0);
+                case "vesper": return new Point3D(6154, 2899, 0);
+                case "yew": return new Point3D(6294, 2890, 0);
+                default: return new Point3D(6242, 2893, 0);
+            }
+        }
+
+        private static void EnsureDustPile(ChampionLoreSite site)
+        {
+            ChampionLoreDustPile pile = null;
+
+            for (int i = 0; i < ChampionLoreDustPile.Instances.Count; i++)
+            {
+                ChampionLoreDustPile candidate = ChampionLoreDustPile.Instances[i];
+
+                if (candidate == null || candidate.Deleted)
+                    continue;
+
+                if (string.Equals(candidate.SiteKey, site.Key, StringComparison.OrdinalIgnoreCase))
+                {
+                    pile = candidate;
+                    break;
+                }
+            }
+
+            Point3D location = GetDustLocation(site.Key);
+
+            if (pile == null)
+            {
+                pile = new ChampionLoreDustPile(site.Key);
+                pile.MoveToWorld(location, Map.Felucca);
+                return;
+            }
+
+            if (pile.Map != Map.Felucca || pile.X != location.X || pile.Y != location.Y || pile.Z != location.Z)
+                pile.MoveToWorld(location, Map.Felucca);
+        }
+
+        private static void EnsureMysteriousBook(ChampionLoreSite site)
+        {
+            ChampionLoreMysteriousBook book = null;
+
+            for (int i = 0; i < ChampionLoreMysteriousBook.Instances.Count; i++)
+            {
+                ChampionLoreMysteriousBook candidate = ChampionLoreMysteriousBook.Instances[i];
+
+                if (candidate == null || candidate.Deleted)
+                    continue;
+
+                if (string.Equals(candidate.SiteKey, site.Key, StringComparison.OrdinalIgnoreCase))
+                {
+                    book = candidate;
+                    break;
+                }
+            }
+
+            Point3D location = GetBookLocation(site.Key);
+
+            if (book == null)
+            {
+                book = new ChampionLoreMysteriousBook(site.Key);
+                book.MoveToWorld(location, Map.Felucca);
+                return;
+            }
+
+            if (book.Map != Map.Felucca || book.X != location.X || book.Y != location.Y || book.Z != location.Z)
+                book.MoveToWorld(location, Map.Felucca);
+        }
+
+        private static void EnsureEvidence(ChampionLoreSite site)
+        {
+            Point3D[] locations = GetEvidenceLocations(site.Key);
+
+            for (int i = 0; i < EvidenceDefinitions.Length && i < locations.Length; i++)
+            {
+                EvidenceDefinition def = EvidenceDefinitions[i];
+                ChampionLoreEvidenceItem evidence = null;
+
+                for (int j = 0; j < ChampionLoreEvidenceItem.Instances.Count; j++)
+                {
+                    ChampionLoreEvidenceItem candidate = ChampionLoreEvidenceItem.Instances[j];
+
+                    if (candidate == null || candidate.Deleted)
+                        continue;
+
+                    if (string.Equals(candidate.SiteKey, site.Key, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(candidate.EvidenceId, def.Id, StringComparison.OrdinalIgnoreCase))
+                    {
+                        evidence = candidate;
+                        break;
+                    }
+                }
+
+                if (evidence == null)
+                {
+                    evidence = new ChampionLoreEvidenceItem(site.Key, def.Id, def.Name, def.ItemID, def.Text);
+                    evidence.MoveToWorld(locations[i], Map.Felucca);
+                    continue;
+                }
+
+                evidence.ItemID = def.ItemID;
+                evidence.Name = def.Name;
+                evidence.Text = def.Text;
+
+                if (evidence.Map != Map.Felucca || evidence.X != locations[i].X || evidence.Y != locations[i].Y || evidence.Z != locations[i].Z)
+                    evidence.MoveToWorld(locations[i], Map.Felucca);
+            }
+        }
+
+        private static void EnsureFragment(ChampionLoreEntry entry, int partIndex, double requiredSkill)
         {
             ChampionLoreFragment fragment = null;
 
@@ -181,7 +390,7 @@ namespace Server.Custom.ChampionLore
                 }
             }
 
-            Point3D location = ChampionLoreVaultAddon.GetFragmentLocation(vaultLocation, entry.VaultRoom, partIndex);
+            Point3D location = GetFragmentLocation(entry.Key, partIndex);
 
             if (fragment == null)
             {
@@ -200,16 +409,68 @@ namespace Server.Custom.ChampionLore
                 fragment.MoveToWorld(location, Map.Felucca);
         }
 
-        private static void EnsureReturnPortal(ChampionLoreEntry entry, Point3D vaultLocation)
+        private static Point3D GetFragmentLocation(string entryKey, int partIndex)
         {
-            Point3D location = ChampionLoreVaultAddon.GetReturnPortalLocation(vaultLocation, entry.VaultRoom);
-            ChampionLorePortal.CreateOrRefresh(
-                "return_" + entry.Key,
-                location,
-                entry.PortalLocation,
-                Map.Felucca,
-                TimeSpan.MaxValue,
-                true);
+            int index = Math.Max(1, Math.Min(3, partIndex)) - 1;
+
+            switch (entryKey)
+            {
+                case "unholy_terror":
+                    return new Point3D[] { new Point3D(6242, 2888, 0), new Point3D(6243, 2888, 0), new Point3D(6244, 2888, 0) }[index];
+                case "vermin_horde":
+                    return new Point3D[] { new Point3D(6245, 2888, 0), new Point3D(6246, 2888, 0), new Point3D(6246, 2889, 0) }[index];
+                case "cold_blood":
+                    return new Point3D[] { new Point3D(6198, 2894, 0), new Point3D(6199, 2894, 0), new Point3D(6200, 2894, 0) }[index];
+                case "abyss":
+                    return new Point3D[] { new Point3D(6201, 2894, 0), new Point3D(6202, 2894, 0), new Point3D(6202, 2895, 0) }[index];
+                case "arachnid":
+                    return new Point3D[] { new Point3D(6155, 2898, 0), new Point3D(6156, 2898, 0), new Point3D(6157, 2898, 0) }[index];
+                case "forest_lord":
+                    return new Point3D[] { new Point3D(6295, 2891, 0), new Point3D(6296, 2891, 0), new Point3D(6297, 2891, 0) }[index];
+                default:
+                    return new Point3D(6242, 2888, 0);
+            }
+        }
+
+        private static Point3D GetDustLocation(string siteKey)
+        {
+            switch (siteKey)
+            {
+                case "britain": return new Point3D(6244, 2894, 0);
+                case "moonglow": return new Point3D(6200, 2896, 0);
+                case "vesper": return new Point3D(6158, 2898, 0);
+                case "yew": return new Point3D(6298, 2891, 0);
+                default: return new Point3D(6244, 2894, 0);
+            }
+        }
+
+        private static Point3D GetBookLocation(string siteKey)
+        {
+            switch (siteKey)
+            {
+                case "britain": return new Point3D(6243, 2895, 0);
+                case "moonglow": return new Point3D(6199, 2896, 0);
+                case "vesper": return new Point3D(6159, 2898, 0);
+                case "yew": return new Point3D(6299, 2891, 0);
+                default: return new Point3D(6243, 2895, 0);
+            }
+        }
+
+        private static Point3D[] GetEvidenceLocations(string siteKey)
+        {
+            switch (siteKey)
+            {
+                case "britain":
+                    return new Point3D[] { new Point3D(6242, 2896, 0), new Point3D(6243, 2896, 0), new Point3D(6244, 2896, 0), new Point3D(6245, 2896, 0), new Point3D(6246, 2896, 0) };
+                case "moonglow":
+                    return new Point3D[] { new Point3D(6198, 2897, 0), new Point3D(6199, 2897, 0), new Point3D(6200, 2897, 0), new Point3D(6201, 2897, 0), new Point3D(6202, 2897, 0) };
+                case "vesper":
+                    return new Point3D[] { new Point3D(6160, 2898, 0), new Point3D(6154, 2896, 0), new Point3D(6155, 2896, 0), new Point3D(6156, 2896, 0), new Point3D(6157, 2896, 0) };
+                case "yew":
+                    return new Point3D[] { new Point3D(6295, 2890, 0), new Point3D(6296, 2890, 0), new Point3D(6297, 2890, 0), new Point3D(6298, 2890, 0), new Point3D(6299, 2890, 0) };
+                default:
+                    return new Point3D[0];
+            }
         }
 
         private static ChampionLoreArchiveBook FindArchiveBook(string archiveId)
@@ -271,10 +532,7 @@ namespace Server.Custom.ChampionLore
 
         public static void OpenJournal(Mobile from)
         {
-            if (from == null)
-                return;
-
-            if (from.Backpack == null)
+            if (from == null || from.Backpack == null)
                 return;
 
             if (from.Backpack.FindItemByType<ChampionLoreJournal>() == null)
@@ -297,42 +555,45 @@ namespace Server.Custom.ChampionLore
             from.PlaySound(0x55);
         }
 
-        public static void OpenPortal(ChampionLoreEntry entry, Mobile from)
-        {
-            if (entry == null)
-                return;
-
-            if (m_Vault == null || m_Vault.Deleted)
-                EnsureWorld();
-
-            if (m_Vault == null || m_Vault.Deleted)
-                return;
-
-            Point3D arrival = ChampionLoreVaultAddon.GetArrivalLocation(m_Vault.Location, entry.VaultRoom);
-            TimeSpan duration = ChampionLoreConfig.PortalDuration;
-
-            ChampionLorePortal.CreateOrRefresh(
-                "clue_" + entry.Key,
-                entry.PortalLocation,
-                arrival,
-                Map.Felucca,
-                duration,
-                false);
-
-            Effects.SendLocationEffect(entry.PortalLocation, Map.Felucca, 0x3709, 30, 10, 1153, 0);
-            Effects.PlaySound(entry.PortalLocation, Map.Felucca, 0x1F8);
-
-            if (from != null)
-                from.SendMessage(0x35, string.Format("Рядом с находкой раскрывается мерцающий порог в тайное хранилище (открыт ещё {0:F0} мин., затем растает).", duration.TotalMinutes));
-        }
-
         public static bool TryForensicInvestigate(Mobile from, object targeted)
         {
-            ChampionClueSite site = targeted as ChampionClueSite;
+            ChampionLoreHeadstone headstone = targeted as ChampionLoreHeadstone;
 
-            if (site != null)
+            if (headstone != null)
             {
-                site.Investigate(from);
+                headstone.Investigate(from);
+                return true;
+            }
+
+            ChampionLoreTrapDoor trapDoor = targeted as ChampionLoreTrapDoor;
+
+            if (trapDoor != null)
+            {
+                trapDoor.OnForensicEval(from);
+                return true;
+            }
+
+            ChampionLoreDustPile dust = targeted as ChampionLoreDustPile;
+
+            if (dust != null)
+            {
+                dust.OnForensicEval(from);
+                return true;
+            }
+
+            ChampionLoreMysteriousBook book = targeted as ChampionLoreMysteriousBook;
+
+            if (book != null)
+            {
+                book.OnForensicEval(from);
+                return true;
+            }
+
+            ChampionLoreEvidenceItem evidence = targeted as ChampionLoreEvidenceItem;
+
+            if (evidence != null)
+            {
+                evidence.OnForensicEval(from);
                 return true;
             }
 
@@ -380,7 +641,63 @@ namespace Server.Custom.ChampionLore
                 return true;
             }
 
+            ChampionLoreMysteriousBook book = targeted as ChampionLoreMysteriousBook;
+
+            if (book != null)
+            {
+                book.OnForensicEval(from);
+                return true;
+            }
+
+            ChampionLoreParchment parchment = targeted as ChampionLoreParchment;
+
+            if (parchment != null)
+            {
+                if (from != null && parchment.IsChildOf(from.Backpack))
+                {
+                    from.CloseGump(typeof(ChampionLoreTextGump));
+                    from.SendGump(new ChampionLoreTextGump("Свиток с копией страниц", parchment.Text ?? string.Empty));
+                }
+
+                return true;
+            }
+
             return false;
+        }
+
+        public static bool TryInscribe(Mobile from, object targeted)
+        {
+            ChampionLoreMysteriousBook book = targeted as ChampionLoreMysteriousBook;
+
+            if (book == null)
+                return false;
+
+            book.OnInscribeTarget(from);
+            return true;
+        }
+
+        public static void TryRevealHiddenItems(Mobile src, Point3D p, int range, out bool found)
+        {
+            found = false;
+
+            if (src == null || src.Deleted || src.Map == null)
+                return;
+
+            int searchRange = Math.Max(2, range);
+            IPooledEnumerable eable = src.Map.GetItemsInRange(p, searchRange);
+
+            foreach (Item item in eable)
+            {
+                ChampionLoreTrapDoor door = item as ChampionLoreTrapDoor;
+
+                if (door != null && !door.Deleted && !door.Visible && door.CheckReveal(src))
+                {
+                    door.OnRevealed(src);
+                    found = true;
+                }
+            }
+
+            eable.Free();
         }
     }
 }

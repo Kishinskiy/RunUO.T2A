@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using Server.Targeting;
 using Server.Items;
+using Server.Custom.ChampionLore;
 
 namespace Server.SkillHandlers
 {
@@ -80,6 +81,9 @@ namespace Server.SkillHandlers
 
 			protected override void OnTarget( Mobile from, object targeted )
 			{
+				if ( ChampionLoreQuestSystem.TryInscribe( from, targeted ) )
+					return;
+
 				BaseBook book = targeted as BaseBook;
 				if ( book == null )
 					from.SendLocalizedMessage( 1046296 ); // That is not a book

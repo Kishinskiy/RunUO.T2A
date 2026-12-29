@@ -122,10 +122,5 @@ namespace Server.Custom.ChampionLore
         {
             get { return Math.Max(0.0, Get("ChampionLoreQuest.FragmentRequiredEvalInt", 40.0)); }
         }
-
-        public static TimeSpan PortalDuration
-        {
-            get { return TimeSpan.FromMinutes(Math.Max(1.0, Get("ChampionLoreQuest.PortalDurationMinutes", 10.0))); }
-        }
     }
 }

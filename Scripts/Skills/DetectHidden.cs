@@ -2,6 +2,7 @@ using System;
 using Server.Mobiles;
 using Server.Multis;
 using Server.Targeting;
+using Server.Custom.ChampionLore;
 
 namespace Server.SkillHandlers
 {
@@ -74,6 +75,12 @@ namespace Server.SkillHandlers
 					}
 
 					inRange.Free();
+
+					bool foundTrapDoor;
+					ChampionLoreQuestSystem.TryRevealHiddenItems( src, p, range, out foundTrapDoor );
+
+					if ( foundTrapDoor )
+						foundAnyone = true;
 				}
 
 				if ( !foundAnyone )

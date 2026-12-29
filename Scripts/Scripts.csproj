@@ -1889,12 +1889,12 @@
     <Compile Include=".\Mobiles\Special\ServantOfSemidar.cs" />
     <Compile Include=".\Mobiles\Special\Silvani.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreConfig.cs" />
+    <Compile Include=".\Custom\ChampionLoreQuest\KhaldunDecorationAddon.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreData.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreGumps.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreItems.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreProgress.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreQuestSystem.cs" />
-    <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreVaultAddon.cs" />
   </ItemGroup>
   <ItemGroup>
     <BootstrapperPackage Include="Microsoft.Net.Client.3.5">

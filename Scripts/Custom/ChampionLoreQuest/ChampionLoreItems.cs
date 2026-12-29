@@ -4,22 +4,26 @@ using Server;
 using Server.Items;
 using Server.Mobiles;
 using Server.Network;
+using Server.Prompts;
 
 namespace Server.Custom.ChampionLore
 {
-    public class ChampionClueSite : Item
+    /// <summary>
+    /// Повреждённое надгробие в стиле Going Gumshoe (Treasures of Khaldun).
+    /// Осматривается навыком Forensics и открывает кодовое слово и тайный люк.
+    /// </summary>
+    public class ChampionLoreHeadstone : Item
     {
-        public static readonly List<ChampionClueSite> Instances = new List<ChampionClueSite>();
+        public static readonly List<ChampionLoreHeadstone> Instances = new List<ChampionLoreHeadstone>();
 
-        private string m_ClueId;
+        private string m_SiteKey;
         private double m_RequiredSkill;
-        private Point3D m_PortalLocation;
 
         [CommandProperty(AccessLevel.GameMaster)]
-        public string ClueId
+        public string SiteKey
         {
-            get { return m_ClueId; }
-            set { m_ClueId = value; }
+            get { return m_SiteKey; }
+            set { m_SiteKey = value; }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -29,21 +33,14 @@ namespace Server.Custom.ChampionLore
             set { m_RequiredSkill = value; }
         }
 
-        [CommandProperty(AccessLevel.GameMaster)]
-        public Point3D PortalLocation
+        public ChampionLoreSite Site
         {
-            get { return m_PortalLocation; }
-            set { m_PortalLocation = value; }
-        }
-
-        public ChampionLoreEntry Entry
-        {
-            get { return ChampionLoreData.GetEntry(m_ClueId); }
+            get { return ChampionLoreData.GetSite(m_SiteKey); }
         }
 
         [Constructable]
-        public ChampionClueSite()
-            : base(0x1165)
+        public ChampionLoreHeadstone()
+            : base(0x1180)
         {
             Movable = false;
             m_RequiredSkill = ChampionLoreConfig.ClueRequiredSkill;
@@ -52,15 +49,13 @@ namespace Server.Custom.ChampionLore
                 Instances.Add(this);
         }
 
-        public ChampionClueSite(string clueId, int itemId, int hue, string name, Point3D portalLocation, double requiredSkill)
+        public ChampionLoreHeadstone(string siteKey, int itemId, string name, double requiredSkill)
             : base(itemId)
         {
             Movable = false;
-            m_ClueId = clueId;
+            m_SiteKey = siteKey;
             m_RequiredSkill = requiredSkill;
-            m_PortalLocation = portalLocation;
             Name = name;
-            Hue = hue;
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
@@ -77,17 +72,17 @@ namespace Server.Custom.ChampionLore
                 return;
             }
 
-            ChampionLoreEntry entry = Entry;
+            ChampionLoreSite site = Site;
 
-            if (entry == null)
+            if (site == null)
             {
-                from.SendMessage(0x22, "Древние знаки на этом предмете стёрты временем.");
+                from.SendMessage(0x22, "Надпись на камне стёрта временем.");
                 return;
             }
 
             ChampionLoreQuestSystem.EnsureJournal(from);
             ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, true);
-            bool alreadyFound = progress.HasClue(entry.Key);
+            bool alreadyFound = progress.HasClue(site.Key);
 
             if (!alreadyFound)
             {
@@ -101,11 +96,11 @@ namespace Server.Custom.ChampionLore
 
                 if (!from.CheckTargetSkill(SkillName.Forensics, this, m_RequiredSkill - 15.0, m_RequiredSkill + 15.0))
                 {
-                    from.SendMessage(0x3B2, "Вы тщательно осматриваете находку, но скрытые знаки ускользают от вас. Попробуйте ещё раз.");
+                    from.SendMessage(0x3B2, "Вы тщательно осматриваете повреждённый камень, но скрытые строки ускользают от вас. Попробуйте ещё раз.");
                     return;
                 }
 
-                ChampionLoreProgressManager.AddClue(from, entry.Key);
+                ChampionLoreProgressManager.AddClue(from, site.Key);
 
                 from.PlaySound(0x249);
                 from.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
@@ -113,13 +108,16 @@ namespace Server.Custom.ChampionLore
             }
             else
             {
-                from.SendMessage(0x3B2, "Эти знаки уже занесены в ваш полевой дневник. Камень снова отзывается на прикосновение.");
+                from.SendMessage(0x3B2, "Тайные строки уже занесены в ваш дневник. Камень снова отзывается на прикосновение.");
             }
 
-            ChampionLoreQuestSystem.OpenPortal(entry, from);
+            ChampionLoreTrapDoor trapDoor = ChampionLoreTrapDoor.Find(site.Key);
+
+            if (trapDoor != null && !trapDoor.Deleted)
+                trapDoor.RevealHint();
 
             from.CloseGump(typeof(ChampionLoreTextGump));
-            from.SendGump(new ChampionLoreTextGump(entry.Title + " — внешняя улика", entry.ClueText));
+            from.SendGump(new ChampionLoreTextGump(site.DisplayName + " — повреждённое надгробие", site.HeadstoneText));
         }
 
         public override void OnDoubleClick(Mobile from)
@@ -133,7 +131,7 @@ namespace Server.Custom.ChampionLore
                 return;
             }
 
-            from.SendMessage(0x3B2, string.Format("{0} хранит следы древних знаков. Используйте навык Forensics (Расследование), чтобы осмотреть находку.", Name));
+            from.SendMessage(0x3B2, string.Format("{0} выглядит повреждённым. Используйте навык Forensics (Расследование), чтобы прочитать скрытые строки.", Name));
         }
 
         public override void OnDelete()
@@ -147,19 +145,795 @@ namespace Server.Custom.ChampionLore
             base.Serialize(writer);
             writer.Write((int)0);
 
-            writer.Write(m_ClueId ?? string.Empty);
+            writer.Write(m_SiteKey ?? string.Empty);
             writer.Write(m_RequiredSkill);
-            writer.Write(m_PortalLocation);
         }
 
         public override void Deserialize(GenericReader reader)
         {
             base.Deserialize(reader);
-            int version = reader.ReadInt();
+            reader.ReadInt();
 
-            m_ClueId = reader.ReadString();
+            m_SiteKey = reader.ReadString();
             m_RequiredSkill = reader.ReadDouble();
-            m_PortalLocation = reader.ReadPoint3D();
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+    }
+
+    /// <summary>
+    /// Скрытый люк в стиле Going Gumshoe: открывается Forensics после надгробия,
+    /// затем принимает кодовое слово через Prompt и переносит в тайное хранилище.
+    /// </summary>
+    public class ChampionLoreTrapDoor : Item
+    {
+        public static readonly List<ChampionLoreTrapDoor> Instances = new List<ChampionLoreTrapDoor>();
+
+        private string m_SiteKey;
+        private string m_Keyword;
+        private Point3D m_Destination;
+        private Map m_DestinationMap;
+        private bool m_HintRevealed;
+        private bool m_HasBeenExamined;
+        private Timer m_HideTimer;
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string SiteKey
+        {
+            get { return m_SiteKey; }
+            set { m_SiteKey = value; UpdateAppearance(); }
+        }
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string Keyword
+        {
+            get { return m_Keyword; }
+            set { m_Keyword = value; }
+        }
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public Point3D Destination
+        {
+            get { return m_Destination; }
+            set { m_Destination = value; }
+        }
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public Map DestinationMap
+        {
+            get { return m_DestinationMap; }
+            set { m_DestinationMap = value; }
+        }
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public bool HintRevealed
+        {
+            get { return m_HintRevealed; }
+            set { m_HintRevealed = value; UpdateAppearance(); }
+        }
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public bool HasBeenExamined
+        {
+            get { return m_HasBeenExamined; }
+            set
+            {
+                bool current = m_HasBeenExamined;
+                m_HasBeenExamined = value;
+
+                if (!current && value)
+                    StartHideTimer();
+                else if (!value)
+                    StopHideTimer();
+
+                UpdateAppearance();
+            }
+        }
+
+        public ChampionLoreSite Site
+        {
+            get { return ChampionLoreData.GetSite(m_SiteKey); }
+        }
+
+        [Constructable]
+        public ChampionLoreTrapDoor()
+            : base(0x07A3)
+        {
+            Movable = false;
+            Visible = false;
+            Name = "старая каменная плита";
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public ChampionLoreTrapDoor(string siteKey, string keyword, Point3D destination, Map destinationMap)
+            : base(0x07A3)
+        {
+            Movable = false;
+            Visible = false;
+            m_SiteKey = siteKey;
+            m_Keyword = keyword;
+            m_Destination = destination;
+            m_DestinationMap = destinationMap;
+            Name = "старая каменная плита";
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public static ChampionLoreTrapDoor Find(string siteKey)
+        {
+            if (string.IsNullOrEmpty(siteKey))
+                return null;
+
+            for (int i = Instances.Count - 1; i >= 0; i--)
+            {
+                ChampionLoreTrapDoor door = Instances[i];
+
+                if (door == null || door.Deleted)
+                {
+                    Instances.RemoveAt(i);
+                    continue;
+                }
+
+                if (string.Equals(door.SiteKey, siteKey, StringComparison.OrdinalIgnoreCase))
+                    return door;
+            }
+
+            return null;
+        }
+
+        private void UpdateAppearance()
+        {
+            ItemID = 0x07A3;
+
+            if (m_HasBeenExamined)
+            {
+                Visible = true;
+                Name = "скрытый люк в подземелье";
+            }
+            else if (m_HintRevealed)
+            {
+                Visible = true;
+                Name = "замаскированная каменная плита";
+            }
+            else
+            {
+                Visible = false;
+                Name = "старая каменная плита";
+            }
+        }
+
+        public void RevealHint()
+        {
+            if (Deleted)
+                return;
+
+            m_HintRevealed = true;
+            UpdateAppearance();
+        }
+
+        public bool CheckReveal(Mobile m)
+        {
+            return true;
+        }
+
+        public void OnRevealed(Mobile m)
+        {
+            if (Deleted || m == null)
+                return;
+
+            bool wasHidden = !Visible;
+
+            m_HintRevealed = true;
+            UpdateAppearance();
+
+            if (wasHidden)
+                m.SendMessage(0x3B2, "Ваше чутьё подсказывает, что под старыми плитами что-то скрыто. Осмотрите плиту навыком Forensics.");
+        }
+
+        public void OnForensicEval(Mobile from)
+        {
+            if (from == null || from.Deleted || Deleted)
+                return;
+
+            if (from.Map != Map || !from.InRange(GetWorldLocation(), 2))
+            {
+                from.SendLocalizedMessage(500446); // That is too far away.
+                return;
+            }
+
+            ChampionLoreSite site = Site;
+
+            if (site == null)
+                return;
+
+            ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, false);
+
+            if (progress == null || !progress.HasClue(site.Key))
+            {
+                from.SendMessage(0x22, "Под слоем пыли вы видите лишь старую каменную плиту. Сначала найдите и осмотрите повреждённое надгробие на кладбище.");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(m_Keyword) || m_Destination == Point3D.Zero || m_DestinationMap == null || m_DestinationMap == Map.Internal)
+                return;
+
+            double skillValue = from.Skills[SkillName.Forensics].Value;
+
+            if (skillValue < ChampionLoreConfig.ClueRequiredSkill)
+            {
+                from.SendMessage(0x22, string.Format("Вам не хватает знаний Forensics, чтобы разобрать устройство замка (требуется {0:F1}).", ChampionLoreConfig.ClueRequiredSkill));
+                return;
+            }
+
+            ChampionLoreQuestSystem.EnsureJournal(from);
+
+            bool first = !m_HasBeenExamined;
+            HasBeenExamined = true;
+
+            if (first)
+            {
+                from.PlaySound(0x249);
+                from.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
+                from.SendMessage(0x58, "Вы обнаружили скрытый люк! Каменная плита замаскирована, а замок ждёт кодового слова.");
+            }
+
+            from.CloseGump(typeof(ChampionLoreTextGump));
+            from.SendGump(new ChampionLoreTextGump(site.DisplayName + " — скрытый люк", site.TrapDoorText));
+        }
+
+        public override void OnDoubleClick(Mobile from)
+        {
+            if (from == null || from.Deleted || Deleted)
+                return;
+
+            if (from.Map != Map || !from.InRange(GetWorldLocation(), 2))
+            {
+                from.SendLocalizedMessage(500446); // That is too far away.
+                return;
+            }
+
+            if (m_Destination == Point3D.Zero || m_DestinationMap == null || m_DestinationMap == Map.Internal || string.IsNullOrEmpty(m_Keyword))
+                return;
+
+            if (!m_HasBeenExamined)
+            {
+                from.SendMessage(0x3B2, Visible
+                    ? "Перед вами старая каменная плита. Осмотрите её навыком Forensics, чтобы найти скрытый механизм."
+                    : "Здесь ничего не видно. Поищите скрытый люк навыком Detect Hidden или осмотрите повреждённое надгробие.");
+
+                return;
+            }
+
+            from.SendMessage(0x3B2, "Каменный замок ждёт кодовое слово. Введите его в поле ввода:");
+            from.Prompt = new ChampionLoreTrapDoorPrompt(this);
+        }
+
+        public bool TryPasscode(Mobile from, string text)
+        {
+            if (from == null || from.Deleted || Deleted || !m_HasBeenExamined)
+                return false;
+
+            if (string.IsNullOrEmpty(text) || !string.Equals(text.Trim(), m_Keyword, StringComparison.OrdinalIgnoreCase))
+            {
+                from.SendMessage(0x22, "Замок не поддаётся. Похоже, кодовое слово неверное.");
+                return false;
+            }
+
+            if (m_Destination == Point3D.Zero || m_DestinationMap == null || m_DestinationMap == Map.Internal)
+                return false;
+
+            Map sourceMap = from.Map == null ? Map.Felucca : from.Map;
+            Effects.SendLocationEffect(from.Location, sourceMap, 0x3728, 10, 10);
+            from.MoveToWorld(m_Destination, m_DestinationMap);
+            Effects.SendLocationEffect(from.Location, from.Map, 0x3728, 10, 10);
+            from.PlaySound(0x1FE);
+            from.SendMessage(0x35, "Замок щёлкнул, и каменная плита ушла вниз. У точки прибытия видна лестница наверх: дважды щёлкните по ней или сойдите с неё и наступите снова, чтобы вернуться.");
+
+            return true;
+        }
+
+        private void StartHideTimer()
+        {
+            StopHideTimer();
+            m_HideTimer = Timer.DelayCall(TimeSpan.FromMinutes(20.0), new TimerCallback(Hide));
+        }
+
+        private void StopHideTimer()
+        {
+            if (m_HideTimer != null)
+            {
+                m_HideTimer.Stop();
+                m_HideTimer = null;
+            }
+        }
+
+        private void Hide()
+        {
+            StopHideTimer();
+            m_HasBeenExamined = false;
+            m_HintRevealed = false;
+            UpdateAppearance();
+        }
+
+        public override void OnDelete()
+        {
+            StopHideTimer();
+            Instances.Remove(this);
+            base.OnDelete();
+        }
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+
+            writer.Write(m_SiteKey ?? string.Empty);
+            writer.Write(m_Keyword ?? string.Empty);
+            writer.Write(m_Destination);
+            writer.Write(m_DestinationMap);
+            writer.Write(m_HintRevealed);
+            writer.Write(m_HasBeenExamined);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            reader.ReadInt();
+
+            m_SiteKey = reader.ReadString();
+            m_Keyword = reader.ReadString();
+            m_Destination = reader.ReadPoint3D();
+            m_DestinationMap = reader.ReadMap();
+            m_HintRevealed = reader.ReadBool();
+            m_HasBeenExamined = reader.ReadBool();
+
+            UpdateAppearance();
+
+            if (m_HasBeenExamined)
+                StartHideTimer();
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        private class ChampionLoreTrapDoorPrompt : Prompt
+        {
+            private readonly ChampionLoreTrapDoor m_Door;
+
+            public ChampionLoreTrapDoorPrompt(ChampionLoreTrapDoor door)
+            {
+                m_Door = door;
+            }
+
+            public override void OnResponse(Mobile from, string text)
+            {
+                if (m_Door != null)
+                    m_Door.TryPasscode(from, text);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Пыль в тайном хранилище — осматривается Forensics, как в Going Gumshoe.
+    /// </summary>
+    public class ChampionLoreDustPile : Item
+    {
+        public static readonly List<ChampionLoreDustPile> Instances = new List<ChampionLoreDustPile>();
+
+        private string m_SiteKey;
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string SiteKey
+        {
+            get { return m_SiteKey; }
+            set { m_SiteKey = value; }
+        }
+
+        public ChampionLoreSite Site
+        {
+            get { return ChampionLoreData.GetSite(m_SiteKey); }
+        }
+
+        [Constructable]
+        public ChampionLoreDustPile()
+            : base(0x0913)
+        {
+            Movable = false;
+            Name = "куча вековой пыли";
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public ChampionLoreDustPile(string siteKey)
+            : base(0x0913)
+        {
+            Movable = false;
+            m_SiteKey = siteKey;
+            Name = "куча вековой пыли";
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public void OnForensicEval(Mobile from)
+        {
+            if (from == null || from.Deleted || Deleted)
+                return;
+
+            if (from.Map != Map || !from.InRange(GetWorldLocation(), 2))
+            {
+                from.SendLocalizedMessage(500446); // That is too far away.
+                return;
+            }
+
+            ChampionLoreSite site = Site;
+
+            if (site == null)
+                return;
+
+            from.PlaySound(0x249);
+            from.CloseGump(typeof(ChampionLoreTextGump));
+            from.SendGump(new ChampionLoreTextGump(site.DisplayName + " — пыль в хранилище", site.DustText));
+        }
+
+        public override void OnDoubleClick(Mobile from)
+        {
+            if (from == null || Deleted)
+                return;
+
+            if (from.Map != Map || !from.InRange(GetWorldLocation(), 2))
+            {
+                from.SendLocalizedMessage(500446);
+                return;
+            }
+
+            from.SendMessage(0x3B2, "На полу лежит слой вековой пыли. Осмотрите его навыком Forensics.");
+        }
+
+        public override void OnDelete()
+        {
+            Instances.Remove(this);
+            base.OnDelete();
+        }
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+            writer.Write(m_SiteKey ?? string.Empty);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            reader.ReadInt();
+            m_SiteKey = reader.ReadString();
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+    }
+
+    /// <summary>
+    /// Старая книга в тайнике: Forensics раскрывает записи, Inscription копирует их на свиток.
+    /// </summary>
+    public class ChampionLoreMysteriousBook : Item
+    {
+        public static readonly List<ChampionLoreMysteriousBook> Instances = new List<ChampionLoreMysteriousBook>();
+
+        private string m_SiteKey;
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string SiteKey
+        {
+            get { return m_SiteKey; }
+            set { m_SiteKey = value; }
+        }
+
+        public ChampionLoreSite Site
+        {
+            get { return ChampionLoreData.GetSite(m_SiteKey); }
+        }
+
+        [Constructable]
+        public ChampionLoreMysteriousBook()
+            : base(0x0FEF)
+        {
+            Movable = false;
+            Name = "старая книга в пыльном переплёте";
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public ChampionLoreMysteriousBook(string siteKey)
+            : base(0x0FEF)
+        {
+            Movable = false;
+            m_SiteKey = siteKey;
+            Name = "старая книга в пыльном переплёте";
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public void OnForensicEval(Mobile from)
+        {
+            if (from == null || from.Deleted || Deleted)
+                return;
+
+            if (from.Map != Map || !from.InRange(GetWorldLocation(), 2))
+            {
+                from.SendLocalizedMessage(500446); // That is too far away.
+                return;
+            }
+
+            ChampionLoreSite site = Site;
+
+            if (site == null)
+                return;
+
+            from.PlaySound(0x249);
+            from.CloseGump(typeof(ChampionLoreTextGump));
+            from.SendGump(new ChampionLoreTextGump(site.DisplayName + " — старая книга", site.BookText));
+        }
+
+        public void OnInscribeTarget(Mobile from)
+        {
+            if (from == null || from.Deleted || Deleted)
+                return;
+
+            if (from.Map != Map || !from.InRange(GetWorldLocation(), 3))
+            {
+                from.SendLocalizedMessage(500446); // That is too far away.
+                return;
+            }
+
+            ChampionLoreSite site = Site;
+
+            if (site == null || from.Backpack == null)
+                return;
+
+            ChampionLoreParchment parchment = new ChampionLoreParchment(site.Key, site.BookText);
+
+            if (!from.Backpack.TryDropItem(from, parchment, false))
+            {
+                parchment.Delete();
+                from.SendMessage(0x22, "В вашем рюкзаке недостаточно места для копии страниц.");
+                return;
+            }
+
+            from.PlaySound(0x249);
+            from.SendMessage(0x58, "Вы переписали страницы старой книги на отдельный свиток.");
+        }
+
+        public override void OnDoubleClick(Mobile from)
+        {
+            if (from == null || Deleted)
+                return;
+
+            if (from.Map != Map || !from.InRange(GetWorldLocation(), 2))
+            {
+                from.SendLocalizedMessage(500446);
+                return;
+            }
+
+            from.SendMessage(0x3B2, "Книга выглядит старой и пыльной. Осмотрите её навыком Forensics, а затем перепишите содержимое навыком Inscription.");
+        }
+
+        public override void OnDelete()
+        {
+            Instances.Remove(this);
+            base.OnDelete();
+        }
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+            writer.Write(m_SiteKey ?? string.Empty);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            reader.ReadInt();
+            m_SiteKey = reader.ReadString();
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+    }
+
+    public class ChampionLoreParchment : Item
+    {
+        private string m_SiteKey;
+        private string m_Text;
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string SiteKey
+        {
+            get { return m_SiteKey; }
+            set { m_SiteKey = value; }
+        }
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string Text
+        {
+            get { return m_Text; }
+            set { m_Text = value; }
+        }
+
+        [Constructable]
+        public ChampionLoreParchment()
+            : base(0x2831)
+        {
+            Name = "свиток с копией страницы";
+            Hue = 0x481;
+            Weight = 0.1;
+        }
+
+        public ChampionLoreParchment(string siteKey, string text)
+            : base(0x2831)
+        {
+            Name = "свиток с копией страницы";
+            Hue = 0x481;
+            Weight = 0.1;
+            m_SiteKey = siteKey;
+            m_Text = text;
+        }
+
+        public override void OnDoubleClick(Mobile from)
+        {
+            if (from == null || Deleted)
+                return;
+
+            if (!IsChildOf(from.Backpack))
+            {
+                from.SendLocalizedMessage(1042001); // That must be in your pack for you to use it.
+                return;
+            }
+
+            from.CloseGump(typeof(ChampionLoreTextGump));
+            from.SendGump(new ChampionLoreTextGump("Свиток с копией страниц", m_Text ?? string.Empty));
+            from.PlaySound(0x55);
+        }
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+            writer.Write(m_SiteKey ?? string.Empty);
+            writer.Write(m_Text ?? string.Empty);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            reader.ReadInt();
+            m_SiteKey = reader.ReadString();
+            m_Text = reader.ReadString();
+        }
+    }
+
+    /// <summary>
+    /// Мелкие улики из тайника (бутылки, расписка, верёвка, карта, инструменты),
+    /// аналогичные предметам Going Gumshoe.
+    /// </summary>
+    public class ChampionLoreEvidenceItem : Item
+    {
+        public static readonly List<ChampionLoreEvidenceItem> Instances = new List<ChampionLoreEvidenceItem>();
+
+        private string m_SiteKey;
+        private string m_EvidenceId;
+        private string m_DisplayName;
+        private string m_Text;
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string SiteKey
+        {
+            get { return m_SiteKey; }
+            set { m_SiteKey = value; }
+        }
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string EvidenceId
+        {
+            get { return m_EvidenceId; }
+            set { m_EvidenceId = value; }
+        }
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string Text
+        {
+            get { return m_Text; }
+            set { m_Text = value; }
+        }
+
+        [Constructable]
+        public ChampionLoreEvidenceItem()
+            : base(0x14EB)
+        {
+            Movable = false;
+            Name = "улика в тайнике";
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public ChampionLoreEvidenceItem(string siteKey, string evidenceId, string name, int itemId, string text)
+            : base(itemId)
+        {
+            Movable = false;
+            m_SiteKey = siteKey;
+            m_EvidenceId = evidenceId;
+            m_DisplayName = name;
+            m_Text = text;
+            Name = name;
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public void OnForensicEval(Mobile from)
+        {
+            if (from == null || from.Deleted || Deleted)
+                return;
+
+            if (from.Map != Map || !from.InRange(GetWorldLocation(), 2))
+            {
+                from.SendLocalizedMessage(500446); // That is too far away.
+                return;
+            }
+
+            from.PlaySound(0x249);
+            from.CloseGump(typeof(ChampionLoreTextGump));
+            from.SendGump(new ChampionLoreTextGump(string.IsNullOrEmpty(m_DisplayName) ? Name : m_DisplayName, m_Text ?? string.Empty));
+        }
+
+        public override void OnDoubleClick(Mobile from)
+        {
+            if (from == null || Deleted)
+                return;
+
+            if (from.Map != Map || !from.InRange(GetWorldLocation(), 2))
+            {
+                from.SendLocalizedMessage(500446);
+                return;
+            }
+
+            from.SendMessage(0x3B2, "Предмет покрыт пылью и следами чужих рук. Осмотрите его навыком Forensics.");
+        }
+
+        public override void OnDelete()
+        {
+            Instances.Remove(this);
+            base.OnDelete();
+        }
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+            writer.Write(m_SiteKey ?? string.Empty);
+            writer.Write(m_EvidenceId ?? string.Empty);
+            writer.Write(m_DisplayName ?? string.Empty);
+            writer.Write(m_Text ?? string.Empty);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            reader.ReadInt();
+            m_SiteKey = reader.ReadString();
+            m_EvidenceId = reader.ReadString();
+            m_DisplayName = reader.ReadString();
+            m_Text = reader.ReadString();
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
@@ -332,7 +1106,7 @@ namespace Server.Custom.ChampionLore
         public override void Deserialize(GenericReader reader)
         {
             base.Deserialize(reader);
-            int version = reader.ReadInt();
+            reader.ReadInt();
 
             m_EntryKey = reader.ReadString();
             m_PartIndex = reader.ReadInt();
@@ -457,235 +1231,84 @@ namespace Server.Custom.ChampionLore
         }
     }
 
-    public class ChampionLorePortal : Item
+    /// <summary>
+    /// Невидимый обратный телепортер в точке прибытия тайного хранилища —
+    /// так же, как в Going Gumshoe. Двойной щелчок тоже возвращает наверх.
+    /// </summary>
+    public class ChampionLoreExit : Teleporter
     {
-        public static readonly List<ChampionLorePortal> Instances = new List<ChampionLorePortal>();
+        public static readonly List<ChampionLoreExit> Instances = new List<ChampionLoreExit>();
 
-        private string m_Key;
-        private Point3D m_Destination;
-        private Map m_DestinationMap;
-        private DateTime m_Expires;
-        private bool m_Persistent;
-        private Timer m_ExpireTimer;
+        private string m_SiteKey;
 
         [CommandProperty(AccessLevel.GameMaster)]
-        public string Key
+        public string SiteKey
         {
-            get { return m_Key; }
-            set { m_Key = value; }
-        }
-
-        [CommandProperty(AccessLevel.GameMaster)]
-        public Point3D Destination
-        {
-            get { return m_Destination; }
-            set { m_Destination = value; }
-        }
-
-        [CommandProperty(AccessLevel.GameMaster)]
-        public Map DestinationMap
-        {
-            get { return m_DestinationMap; }
-            set { m_DestinationMap = value; }
-        }
-
-        [CommandProperty(AccessLevel.GameMaster)]
-        public DateTime Expires
-        {
-            get { return m_Expires; }
-        }
-
-        [CommandProperty(AccessLevel.GameMaster)]
-        public bool Persistent
-        {
-            get { return m_Persistent; }
+            get { return m_SiteKey; }
+            set { m_SiteKey = value; }
         }
 
         [Constructable]
-        public ChampionLorePortal()
-            : base(0x0F6C)
+        public ChampionLoreExit()
         {
-            Movable = false;
-            Light = LightType.Circle300;
-            m_Expires = DateTime.MaxValue;
-            UpdateAppearance();
+            ItemID = 0x07A3;
+            Visible = true;
+            Name = "верёвочная лестница наверх";
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
         }
 
-        public ChampionLorePortal(string key, Point3D destination, Map destinationMap, TimeSpan duration, bool persistent)
-            : base(0x0F6C)
+        public ChampionLoreExit(string siteKey, Point3D destination, Map destinationMap)
+            : base(destination, destinationMap)
         {
-            Movable = false;
-            Light = LightType.Circle300;
-            m_Key = key;
-            m_Destination = destination;
-            m_DestinationMap = destinationMap;
-            m_Persistent = persistent;
-            m_Expires = persistent ? DateTime.MaxValue : DateTime.UtcNow + duration;
-            UpdateAppearance();
+            m_SiteKey = siteKey;
+            ItemID = 0x07A3;
+            Visible = true;
+            Name = "верёвочная лестница наверх";
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
-
-            ScheduleExpiry();
-        }
-
-        private void UpdateAppearance()
-        {
-            if (m_Persistent)
-            {
-                Name = "Обратный порог тайного хранилища";
-                Hue = 0x481;
-            }
-            else
-            {
-                Name = "Мерцающий порог тайного хранилища";
-                Hue = 1153;
-            }
-        }
-
-        public void Refresh(TimeSpan duration)
-        {
-            if (m_Persistent || Deleted)
-                return;
-
-            m_Expires = DateTime.UtcNow + duration;
-            ScheduleExpiry();
-        }
-
-        private void ScheduleExpiry()
-        {
-            if (m_ExpireTimer != null)
-            {
-                m_ExpireTimer.Stop();
-                m_ExpireTimer = null;
-            }
-
-            if (m_Persistent || m_Expires == DateTime.MaxValue)
-                return;
-
-            TimeSpan left = m_Expires - DateTime.UtcNow;
-
-            if (left <= TimeSpan.Zero)
-            {
-                m_ExpireTimer = Timer.DelayCall(TimeSpan.Zero, new TimerCallback(Expire));
-                return;
-            }
-
-            m_ExpireTimer = Timer.DelayCall(left, new TimerCallback(Expire));
-        }
-
-        private void Expire()
-        {
-            if (Deleted)
-                return;
-
-            Effects.PlaySound(GetWorldLocation(), Map, 0x1FE);
-            PublicOverheadMessage(MessageType.Regular, 0x3B2, false, "*Мерцающий порог растворяется в воздухе*");
-            Delete();
         }
 
         public override void OnDoubleClick(Mobile from)
         {
-            if (from == null || !from.Player || Deleted)
+            if (from == null || from.Deleted || Deleted)
                 return;
 
             if (from.Map != Map || !from.InRange(GetWorldLocation(), 2))
             {
-                from.SendLocalizedMessage(500446); // That is too far away.
+                from.SendLocalizedMessage(500446);
                 return;
             }
 
-            Teleport(from);
+            StartTeleport(from);
         }
 
-        public override bool OnMoveOver(Mobile m)
+        public static ChampionLoreExit Find(string siteKey)
         {
-            if (m != null && m.Player && !Deleted && m.Map == Map)
-            {
-                Teleport(m);
-                return false;
-            }
-
-            return true;
-        }
-
-        private void Teleport(Mobile from)
-        {
-            if (from == null || from.Deleted)
-                return;
-
-            if (m_Destination == Point3D.Zero || m_DestinationMap == null || m_DestinationMap == Map.Internal)
-            {
-                from.SendMessage(0x22, "Порог мутнеет и не имеет выхода.");
-                return;
-            }
-
-            Map sourceMap = from.Map == null ? Map.Felucca : from.Map;
-            Point3D sourceLocation = from.Location;
-
-            Effects.SendLocationEffect(sourceLocation, sourceMap, 0x3728, 10, 10, 0, 0);
-            BaseCreature.TeleportPets(from, m_Destination, m_DestinationMap);
-            from.MoveToWorld(m_Destination, m_DestinationMap);
-            Effects.SendLocationEffect(from.Location, from.Map, 0x3728, 10, 10, 0, 0);
-            from.PlaySound(0x1FE);
-        }
-
-        public static ChampionLorePortal Find(string key)
-        {
-            if (string.IsNullOrEmpty(key))
+            if (string.IsNullOrEmpty(siteKey))
                 return null;
 
             for (int i = Instances.Count - 1; i >= 0; i--)
             {
-                ChampionLorePortal portal = Instances[i];
+                ChampionLoreExit exit = Instances[i];
 
-                if (portal == null || portal.Deleted)
+                if (exit == null || exit.Deleted)
                 {
                     Instances.RemoveAt(i);
                     continue;
                 }
 
-                if (string.Equals(portal.Key, key, StringComparison.OrdinalIgnoreCase))
-                    return portal;
+                if (string.Equals(exit.SiteKey, siteKey, StringComparison.OrdinalIgnoreCase))
+                    return exit;
             }
 
             return null;
         }
 
-        public static ChampionLorePortal CreateOrRefresh(string key, Point3D location, Point3D destination, Map destinationMap, TimeSpan duration, bool persistent)
-        {
-            ChampionLorePortal portal = Find(key);
-
-            if (portal != null)
-            {
-                portal.Destination = destination;
-                portal.DestinationMap = destinationMap;
-
-                if (!portal.Persistent)
-                    portal.Refresh(duration);
-
-                if (portal.Map != Map.Felucca || portal.X != location.X || portal.Y != location.Y || portal.Z != location.Z)
-                    portal.MoveToWorld(location, Map.Felucca);
-
-                return portal;
-            }
-
-            portal = new ChampionLorePortal(key, destination, destinationMap, duration, persistent);
-            portal.MoveToWorld(location, Map.Felucca);
-            return portal;
-        }
-
         public override void OnDelete()
         {
-            if (m_ExpireTimer != null)
-            {
-                m_ExpireTimer.Stop();
-                m_ExpireTimer = null;
-            }
-
             Instances.Remove(this);
             base.OnDelete();
         }
@@ -694,36 +1317,17 @@ namespace Server.Custom.ChampionLore
         {
             base.Serialize(writer);
             writer.Write((int)0);
-
-            writer.Write(m_Key ?? string.Empty);
-            writer.Write(m_Destination);
-            writer.Write(m_DestinationMap);
-            writer.Write(m_Expires);
-            writer.Write(m_Persistent);
+            writer.Write(m_SiteKey ?? string.Empty);
         }
 
         public override void Deserialize(GenericReader reader)
         {
             base.Deserialize(reader);
-            int version = reader.ReadInt();
-
-            m_Key = reader.ReadString();
-            m_Destination = reader.ReadPoint3D();
-            m_DestinationMap = reader.ReadMap();
-            m_Expires = reader.ReadDateTime();
-            m_Persistent = reader.ReadBool();
-            UpdateAppearance();
+            reader.ReadInt();
+            m_SiteKey = reader.ReadString();
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
-
-            if (!m_Persistent)
-            {
-                if (m_Expires <= DateTime.UtcNow)
-                    Timer.DelayCall(TimeSpan.Zero, new TimerCallback(Expire));
-                else
-                    ScheduleExpiry();
-            }
         }
     }
 }

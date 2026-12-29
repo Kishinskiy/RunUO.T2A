@@ -64,7 +64,7 @@ namespace Server.Custom.ChampionLore
             AddImageTiled(25, 52, 590, 2, 0x2424);
 
             string summary = string.Format(
-                "Найдено внешних улик: <B>{0}/6</B><br>Расшифровано осколков: <B>{1}/18</B><br>Полных записей собрано: <B>{2}/6</B>",
+                "Найдено внешних улик: <B>{0}/4</B><br>Расшифровано осколков: <B>{1}/18</B><br>Полных записей собрано: <B>{2}/6</B>",
                 progress.TotalClues, progress.TotalFragments, progress.CompletedEntries);
 
             AddHtml(35, 62, 570, 48, summary, false, false);
@@ -74,7 +74,7 @@ namespace Server.Custom.ChampionLore
             for (int i = 0; i < ChampionLoreData.Entries.Length; i++)
             {
                 ChampionLoreEntry entry = ChampionLoreData.Entries[i];
-                bool hasClue = progress.HasClue(entry.Key);
+                bool hasClue = progress.HasEntryClue(entry.Key);
                 int fragments = progress.GetFragmentCount(entry.Key);
                 bool complete = fragments >= 3;
 
@@ -90,8 +90,8 @@ namespace Server.Custom.ChampionLore
             }
 
             string instructions = string.Format(
-                "Внешние улики осматриваются навыком <B>Forensics</B> (требуется {0:F1}+), а осколки свитков расшифровываются навыком <B>Evaluating Intelligence</B> (требуется {1:F1}+).<br>" +
-                "Каждая найденная улика открывает портал в тайное хранилище. В хранилище находятся три осколка свитка: место алтаря, слово пробуждения и печать ритуала.<br>" +
+                "Повреждённые надгробия на кладбищах Британии, Мунглоу, Веспера и Йева осматриваются навыком <B>Forensics</B> (требуется {0:F1}+). Эпитафия укажет кодовое слово и тайный люк; осмотрите люк тем же навыком и введите слово.<br>" +
+                "Люк ведёт в то же тайное хранилище Going Gumshoe. Осколки свитков внутри расшифровываются навыком <B>Evaluating Intelligence</B> (требуется {1:F1}+): место алтаря, слово пробуждения и печать ритуала.<br>" +
                 "Команда <B>[ChampionLore</B> всегда открывает этот дневник.",
                 ChampionLoreConfig.ClueRequiredSkill, ChampionLoreConfig.FragmentRequiredEvalInt);
 
@@ -115,20 +115,26 @@ namespace Server.Custom.ChampionLore
                 false, false);
             AddImageTiled(25, 54, 590, 2, 0x2424);
 
+            ChampionLoreSite site = ChampionLoreData.GetSite(entry.SiteKey);
             StringBuilder sb = new StringBuilder();
-            bool hasClue = progress.HasClue(entry.Key);
+            bool hasClue = progress.HasEntryClue(entry.Key);
 
-            sb.Append("<BASEFONT COLOR=#FFD700><B>ВНЕШНЯЯ УЛИКА</B></BASEFONT><br>");
+            sb.Append("<BASEFONT COLOR=#FFD700><B>ВНЕШНЯЯ УЛИКА");
 
-            if (hasClue)
+            if (site != null)
+                sb.Append(" — ").Append(ChampionLoreHtml.Escape(site.DisplayName));
+
+            sb.Append("</B></BASEFONT><br>");
+
+            if (hasClue && site != null)
             {
-                sb.Append("<BASEFONT COLOR=#99FF99>Улика найдена и занесена в дневник.</BASEFONT><br>");
-                sb.Append("<BASEFONT COLOR=#E8E0D0>").Append(ChampionLoreHtml.ToHtml(entry.ClueText)).Append("</BASEFONT><br><br>");
+                sb.Append("<BASEFONT COLOR=#99FF99>Надгробие осмотрено, тайные строки занесены в дневник.</BASEFONT><br>");
+                sb.Append("<BASEFONT COLOR=#E8E0D0>").Append(ChampionLoreHtml.ToHtml(site.HeadstoneText)).Append("</BASEFONT><br><br>");
             }
-            else
+            else if (site != null)
             {
                 sb.Append("<BASEFONT COLOR=#FF9999>Улика ещё не найдена.</BASEFONT><br>");
-                sb.Append("<BASEFONT COLOR=#E8E0D0>").Append(ChampionLoreHtml.ToHtml(entry.RegionHint)).Append("</BASEFONT><br>");
+                sb.Append("<BASEFONT COLOR=#E8E0D0>").Append(ChampionLoreHtml.ToHtml(site.RegionHint)).Append("</BASEFONT><br>");
                 sb.Append("<BASEFONT COLOR=#AAAAAA>Требуется Forensics ").Append(ChampionLoreConfig.ClueRequiredSkill.ToString("F1")).Append("+.</BASEFONT><br><br>");
             }
 
