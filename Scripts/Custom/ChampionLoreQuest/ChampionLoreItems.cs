@@ -119,7 +119,10 @@ namespace Server.Custom.ChampionLore
             ChampionLoreTrapDoor trapDoor = ChampionLoreTrapDoor.Find(site.Key);
 
             if (trapDoor != null && !trapDoor.Deleted)
+            {
                 trapDoor.RevealHint();
+                from.SendMessage(0x35, string.Format("Неподалёку видна замаскированная каменная плита люка: {0}, {1}, {2}. Осмотрите её навыком Forensics.", trapDoor.X, trapDoor.Y, trapDoor.Z));
+            }
 
             from.CloseGump(typeof(ChampionLoreTextGump));
             from.SendGump(new ChampionLoreTextGump(site.DisplayName + " — повреждённое надгробие", site.HeadstoneText));
@@ -390,6 +393,8 @@ namespace Server.Custom.ChampionLore
                 from.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
                 from.SendMessage(0x58, "Вы обнаружили скрытый люк! Каменная плита замаскирована, а замок ждёт кодового слова.");
             }
+
+            from.SendMessage(0x35, "Люк осмотрен. Теперь дважды щёлкните по нему и введите кодовое слово из эпитафии.");
 
             from.CloseGump(typeof(ChampionLoreTextGump));
             from.SendGump(new ChampionLoreTextGump(site.DisplayName + " — скрытый люк", site.TrapDoorText));
