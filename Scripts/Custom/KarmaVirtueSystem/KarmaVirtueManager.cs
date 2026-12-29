@@ -117,12 +117,7 @@ namespace Server.Custom.KarmaVirtueSystem
                 }
             }
 
-            AnkhPendant pendant = from.FindItemOnLayer(Layer.Neck) as AnkhPendant;
-
-            if (pendant == null && from.Backpack != null)
-                pendant = from.Backpack.FindItemByType<AnkhPendant>();
-
-            if (pendant != null)
+            if (from.FindItemOnLayer(Layer.Neck) is AnkhPendant pendant)
                 pendant.ChargeFromShrine(from, shrine.Virtue, isDark);
 
             if (isDark)
