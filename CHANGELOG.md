@@ -2,6 +2,21 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-29] — Перенос Bestiary
+
+### Добавлено
+
+- Перенесён бестиарий в `Scripts/Custom/Bestiary/`: `BestiarySystem`, `BestiaryMechanics`, `BestiaryBook`, `BestiaryResearchScroll`, `BestiaryConfig`.
+- Знания о монстрах (`0.0–100.0%`) и убийства сохраняются в `Saves/Custom/BestiaryData.bin`; настройки — в `Config/Bestiary.cfg`.
+- Бонусы за изучение вида: до +25% урона (хук в `BaseWeapon.OnHit`), до +30% золота в добыче и до 15% шанса дополнительного трофея (обработка в `BaseCreature.OnDeath`).
+- Книги бестиария и научные трактаты, команда `[bestiary`, переписывание знаний на свиток за чистый свиток/ману/Inscription.
+
+### Адаптация под T2A
+
+- `Config.Get` заменён локальным `BestiaryConfig`; `Persistence` — на `BinaryFileWriter`/`BinaryFileReader`.
+- `EventSink.CreatureDeath` заменён хуком `BaseCreature.OnDeath`, а тест агрессивности монстра — проверкой `FightMode.Aggressor`.
+- `ScrollOfTranscendence` заменён на редкие алмазы; панель сопротивлений использует `VirtualArmor`, так как в T2A нет элементарных сопротивлений.
+
 ## [2026-12-29] — Перенос SmartNpcSystem
 
 ### Добавлено

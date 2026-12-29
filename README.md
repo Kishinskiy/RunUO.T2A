@@ -174,6 +174,18 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - Команда `[MyTask` открывает текущее поручение; `[ReloadRandomQuests` (Administrator) перезагружает XML. Прогресс убийств и крафта отслеживается через `BaseCreature.OnDeath` и `CraftItem.CompleteCraft`; активные поручения сохраняются в `Saves/Custom/RandomNpcQuests.bin`.
 - Адаптация под T2A: убраны зависимости от отсутствующих `CityLoyaltySystem`, `TradeMinister`, `Shipbuilding`/`SeaTradeGump`, `MercenaryCaptain`, `GuildRankSystem`, `SkillCapScroll` и `CustomPowerScroll`. Ранг поручений рассчитывается от суммы навыков (11 — новичок, 1 — мастер). Босс `Barracoon` заменён на `LichLord`; награды отсутствующих свитков заменены золотом. XML читается через `System.Xml`, сохранение — через `BinaryFileWriter`/`BinaryFileReader`.
 
+## Bestiary (бестиарий)
+
+В `Scripts/Custom/Bestiary` перенесён бестиарий, адаптированный под T2A:
+
+- Знания о каждом виде монстров хранятся отдельно для персонажа (`Saves/Custom/BestiaryData.bin`): количество убийств, изученность `0.0–100.0%`.
+- Убийство агрессивных монстров повышает знания (шанс зависит от сложности монстра и навыков Anatomy/Forensics); с ростом знаний растут бонусы.
+- Бонусы при 100% изученности: до `+25%` урона по виду (подключено в `BaseWeapon.OnHit`), до `+30%` золота в трупе и до `15%` шанса дополнительного трофея (кожа/самоцветы/алмазы для сильных существ). Обработка смерти — в `BaseCreature.OnDeath`.
+- С монстров выпадают книги бестиария (`BestiaryBook`) и научные трактаты (`BestiaryResearchScroll`); первое прочтение книги даёт знания и открывает окно бестиария. Книги можно передавать и продавать.
+- Команда `[bestiary` открывает окно изученных существ с прогрессом, бонусами и известной защитой. С 25% знаний и навыком Inscription 50+ можно переписать наблюдения на свиток-трактат (`+5%` знаний) за 15 маны и чистый свиток; при 100% Inscription успех гарантирован.
+- Настройки вынесены в `Config/Bestiary.cfg`.
+- Адаптация под T2A: вместо отсутствующего `Config.Get` используется `BestiaryConfig`, сохранение переведено на `BinaryFileWriter`/`BinaryFileReader`, `EventSink.CreatureDeath` заменён хуком `BaseCreature.OnDeath`, `ScrollOfTranscendence` заменён на редкие алмазы, а панель сопротивлений показывает `VirtualArmor` (в T2A нет элементарных сопротивлений).
+
 ## Основные файлы
 
 - `Scripts/Items/Misc/PublicMoongate.cs` — врата, кольцо T2A, расписание и команды `[MoonGen`, `[MoonTime`, `[MoonStep`.
@@ -189,3 +201,5 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Config/WeaponLeveling.cfg` — настройки Weapon Leveling.
 - `Scripts/Custom/SmartNpcSystem/` — живые NPC, реплики, торговля/обучение/сопровождение и случайные поручения.
 - `Data/RandomNpcQuests.xml` — шаблоны случайных поручений для `SmartNpcSystem`.
+- `Scripts/Custom/Bestiary/` — бестиарий: знания о монстрах, бонусы урона/добычи, книги и свитки-трактаты.
+- `Config/Bestiary.cfg` — настройки Bestiary.

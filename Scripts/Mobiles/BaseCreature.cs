@@ -14,6 +14,7 @@ using Server.Engines.PartySystem;
 using Server.SkillHandlers;
 using Server.Custom.AvatarRitual;
 using Server.Custom.SmartNPCs;
+using Server.Custom.Bestiary;
 
 namespace Server.Mobiles
 {
@@ -4221,6 +4222,7 @@ namespace Server.Mobiles
             AvatarRitualLootHook.OnCreatureDeath( this, c );
             KarmaVirtueManager.HandleMonsterLoot( this, c );
             RandomNpcQuestSystem.HandleCreatureDeath( this, LastKiller );
+            BestiaryMechanics.HandleCreatureDeath( this, LastKiller, c );
             WeaponLevelSystem.HandleCreatureDeath( this, LastKiller );
             WeaponScrollLoot.HandleCreatureDeath( this, c );
 		}

@@ -5,6 +5,7 @@ using Server.Spells;
 using Server.Engines.Craft;
 using Server.Custom.KarmaVirtueSystem;
 using Server.Custom.WeaponLeveling;
+using Server.Custom.Bestiary;
 using System.Collections.Generic;
 
 namespace Server.Items
@@ -853,6 +854,14 @@ namespace Server.Items
 
             if ( virtueWeaponBonus != 0 )
                 damage = (int)Math.Round( damage * ( 100.0 + virtueWeaponBonus ) / 100.0 );
+
+            if ( attacker != null && defender is BaseCreature )
+            {
+                BaseCreature bestiaryTarget = (BaseCreature)defender;
+
+                if ( !bestiaryTarget.Deleted )
+                    damage = Math.Max( 1, (int)Math.Ceiling( damage * BestiarySystem.GetDamageBonusMultiplier( attacker, bestiaryTarget ) ) );
+            }
 
             damage = KarmaVirtueManager.ModifyIncomingDamage( defender, damage );
 
