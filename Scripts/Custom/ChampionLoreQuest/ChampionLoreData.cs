@@ -39,6 +39,9 @@ namespace Server.Custom.ChampionLore
 
         public string GetFragmentText(int partIndex)
         {
+            if (partIndex == 4)
+                return ChampionLoreData.GetPartFourText(this);
+
             if (FragmentTexts == null || partIndex < 1 || partIndex > FragmentTexts.Length)
                 return string.Empty;
 
@@ -46,7 +49,7 @@ namespace Server.Custom.ChampionLore
         }
     }
 
-    public sealed class ChampionLoreSite
+    public sealed class ChampionLoreRoom
     {
         public string Key;
         public string DisplayName;
@@ -62,6 +65,21 @@ namespace Server.Custom.ChampionLore
         public string TrapDoorText;
         public string DustText;
         public string BookText;
+    }
+
+    public sealed class ChampionLoreSite
+    {
+        public string Key;
+        public string EntryKey;
+        public int PartIndex;
+        public SkillName Skill;
+        public int ItemID;
+        public int Hue;
+        public string Name;
+        public Point3D Location;
+        public Point3D TrapDoorLocation;
+        public string RegionHint;
+        public string ClueText;
     }
 
     public sealed class ChampionLoreArchiveSite
@@ -82,7 +100,8 @@ namespace Server.Custom.ChampionLore
         {
             "Где искать алтарь",
             "Слово пробуждения",
-            "Печать и предостережение"
+            "Печать и предостережение",
+            "Блуждающие алтари"
         };
 
         public static readonly ChampionLoreArchiveSite[] ArchiveSites = new ChampionLoreArchiveSite[]
@@ -96,12 +115,12 @@ namespace Server.Custom.ChampionLore
             return string.Join("\n", lines);
         }
 
-        public static readonly ChampionLoreSite[] Sites = new ChampionLoreSite[]
+        public static readonly ChampionLoreRoom[] Rooms = new ChampionLoreRoom[]
         {
-            new ChampionLoreSite
+            new ChampionLoreRoom
             {
                 Key = "britain",
-                DisplayName = "Британское кладбище",
+                DisplayName = "Британское хранилище",
                 Keyword = "boreas",
                 HeadstoneItemID = 0x1180,
                 HeadstoneName = "повреждённое надгробие на старом кладбище Британии",
@@ -128,10 +147,10 @@ namespace Server.Custom.ChampionLore
                     "Дальше автор переходит к каменному гнезду Despise, где Барракун (Barracoon) собирает крысиные полчища. Он предупреждает: алтари не пробуждаются сами — их будит только верно произнесённое слово, а после гибели чемпиона они уходят в перезарядку."
                 )
             },
-            new ChampionLoreSite
+            new ChampionLoreRoom
             {
                 Key = "moonglow",
-                DisplayName = "Кладбище Мунглоу",
+                DisplayName = "Хранилище Мунглоу",
                 Keyword = "carthax",
                 HeadstoneItemID = 0x1180,
                 HeadstoneName = "обугленное надгробие на кладбище Мунглоу",
@@ -158,10 +177,10 @@ namespace Server.Custom.ChampionLore
                     "Ниже автор рассказывает о подземелье Fire и алтаре Бездны, куда ведёт путь через вулканические пустоши Земель Потерянных. Он отмечает, что оба алтаря спят до тех пор, пока рядом не прозвучит нужная мантра."
                 )
             },
-            new ChampionLoreSite
+            new ChampionLoreRoom
             {
                 Key = "vesper",
-                DisplayName = "Кладбище Веспера",
+                DisplayName = "Хранилище Веспера",
                 Keyword = "moriens",
                 HeadstoneItemID = 4477,
                 HeadstoneName = "покрытое паутиной надгробие на кладбище Веспера",
@@ -188,10 +207,10 @@ namespace Server.Custom.ChampionLore
                     "На последней странице нарисовано кольцо паутины, а рядом приписано: «Слово усмиряет яд и связывает волю роя с волей говорящего. Не произноси его, если не готов встретить Мефитис»."
                 )
             },
-            new ChampionLoreSite
+            new ChampionLoreRoom
             {
                 Key = "yew",
-                DisplayName = "Йевское кладбище",
+                DisplayName = "Йевское хранилище",
                 Keyword = "tenebrae",
                 HeadstoneItemID = 0x1180,
                 HeadstoneName = "замшелое надгробие на кладбище Йева",
@@ -245,6 +264,8 @@ namespace Server.Custom.ChampionLore
         }
 
         public static readonly ChampionLoreEntry[] Entries = BuildEntries();
+
+        public static readonly ChampionLoreSite[] Sites = BuildSites();
 
         private static ChampionLoreEntry[] BuildEntries()
         {
@@ -603,6 +624,116 @@ namespace Server.Custom.ChampionLore
             return null;
         }
 
+        public static ChampionLoreSite GetSite(string entryKey, int partIndex)
+        {
+            return GetSite(GetFragmentKey(entryKey, partIndex));
+        }
+
+        public static ChampionLoreRoom GetRoom(string key)
+        {
+            if (string.IsNullOrEmpty(key))
+                return null;
+
+            for (int i = 0; i < Rooms.Length; i++)
+            {
+                if (string.Equals(Rooms[i].Key, key, StringComparison.OrdinalIgnoreCase))
+                    return Rooms[i];
+            }
+
+            return null;
+        }
+
+        public static ChampionLoreRoom GetRoomForPart(int partIndex)
+        {
+            int index = Math.Max(1, Math.Min(4, partIndex)) - 1;
+            return Rooms[index];
+        }
+
+        public static string GetPartFourText(ChampionLoreEntry entry)
+        {
+            if (entry == null)
+                return string.Empty;
+
+            if (entry.Type == ChampionSpawnType.ForestLord)
+            {
+                return L(
+                    "БЛУЖДАЮЩИЕ АЛТАРИ ЗЕМЕЛЬ ПОТЕРЯННЫХ:",
+                    "Лесной Владыка — единственный облик, который не выбирают одиннадцать блуждающих алтарей. Его постоянный алтарь стоит в дикой чаще Lord Oaks у 5559, 3757, 21 и принадлежит только Лорду Дубову (Lord Oaks).",
+                    LostLandsAltarsList()
+                );
+            }
+
+            return L(
+                "БЛУЖДАЮЩИЕ АЛТАРИ ЗЕМЕЛЬ ПОТЕРЯННЫХ:",
+                "Кроме постоянного алтаря в подземелье, тот же облик может спать на одном из одиннадцати блуждающих алтарей Земель Потерянных (Lost Lands). При рождении мира они выбирают один из пяти обликов: Нечестивый Ужас, Чумная Орда, Холодная Кровь, Бездна или Паук.",
+                LostLandsAltarsList()
+            );
+        }
+
+        private static ChampionLoreSite MakeSite(string entryKey, int part, SkillName skill, int itemId, string name, Point3D location, Point3D trapDoorLocation, string regionHint)
+        {
+            return new ChampionLoreSite
+            {
+                Key = entryKey + "_" + part,
+                EntryKey = entryKey,
+                PartIndex = part,
+                Skill = skill,
+                ItemID = itemId,
+                Name = name,
+                Location = location,
+                TrapDoorLocation = trapDoorLocation,
+                RegionHint = regionHint
+            };
+        }
+
+        private static string BuildSiteClueText(ChampionLoreSite site, ChampionLoreEntry entry, ChampionLoreRoom room)
+        {
+            return L(
+                string.Format("Вы внимательно осматриваете {0}. Под слоем пыли, мха и времени проступают знаки, оставленные теми, кто первым искал спящие алтари Британии.", site.Name),
+                string.Format("«Это лишь одна из четырёх подсказок об алтаре {0}. Часть {1} — {2} — спрятана в тайном хранилище «{3}». Рядом с находкой открылся скрытый лаз; введи слово-ключ {4} и спустись во тьму. Внутри используй Detect Hidden, чтобы отыскать спрятанный свиток. Он откроется только тому, кто уже нашёл эту улику».", entry.Title, GetRomanPart(site.PartIndex), PartTitles[site.PartIndex - 1], room.DisplayName, room.Keyword),
+                "Знаки обрываются, оставляя лишь направление поиска. Остальные три подсказки об этом алтаре сокрыты в других местах Британии."
+            );
+        }
+
+        private static ChampionLoreSite[] BuildSites()
+        {
+            ChampionLoreSite[] sites = new ChampionLoreSite[]
+            {
+                MakeSite("unholy_terror", 1, SkillName.Forensics, 0x1180, "расколотое надгробие на Британском кладбище", new Point3D(1371, 1482, 10), new Point3D(1371, 1481, 10), "Британское кладбище к югу от города: старое надгробие у центральной аллеи, которого стараются избегать могильщики."),
+                MakeSite("unholy_terror", 2, SkillName.EvalInt, 0x1166, "чёрный камень с рунами у входа в Deceit", new Point3D(4111, 432, 5), new Point3D(4111, 431, 5), "Скалы у входа в Deceit к северо-востоку от Британии: тёмный камень с рунами у самой тропы."),
+                MakeSite("unholy_terror", 3, SkillName.Forensics, 0x1180, "старый могильный камень в Коуве", new Point3D(2263, 1237, 0), new Point3D(2263, 1236, 0), "Коув, старое кладбище у дороги: наклонённый могильный камень с осыпавшейся надписью."),
+                MakeSite("unholy_terror", 4, SkillName.EvalInt, 0x0C14, "пыльный стеллаж в Бухте Контрабандистов", new Point3D(2720, 2110, 0), new Point3D(2720, 2109, 0), "Бухта Контрабандистов: старый книжный стеллаж в одном из тёмных складов."),
+                MakeSite("vermin_horde", 1, SkillName.Forensics, 0x0E43, "изрытый крысами ларь у Британской канализации", new Point3D(1492, 1637, 20), new Point3D(1492, 1636, 20), "Британия, вход в старую канализацию: каменный ларь, изгрызенный крысами."),
+                MakeSite("vermin_horde", 2, SkillName.Forensics, 0x1165, "покрытый царапинами камень у входа в Despise", new Point3D(1298, 1080, 0), new Point3D(1298, 1079, 0), "Горы к северо-западу от Британии, у входа в Despise: камень со следами крысиных когтей."),
+                MakeSite("vermin_horde", 3, SkillName.EvalInt, 0x0FEF, "заплесневелая книга в Миносе", new Point3D(2471, 439, 15), new Point3D(2471, 438, 15), "Минос, старый архив у плавилен: книга, покрытая зелёной плесенью."),
+                MakeSite("vermin_horde", 4, SkillName.Forensics, 0x0E43, "крысиный ларь на складе Веспера", new Point3D(2982, 818, 0), new Point3D(2982, 817, 0), "Веспер, прибрежные склады: ларь, из которого пахнет сыростью и гнилым зерном."),
+                MakeSite("cold_blood", 1, SkillName.Forensics, 0x1166, "змеиный камень в Тринице", new Point3D(1914, 2717, 20), new Point3D(1914, 2716, 20), "Триниц, городская стена у болот: обелиск с высеченной змеиной спиралью."),
+                MakeSite("cold_blood", 2, SkillName.EvalInt, 0x1165, "обсидиановый обелиск у входа в Destard", new Point3D(1176, 2637, 0), new Point3D(1176, 2636, 0), "Топи к западу от Тринича, у входа в Destard: чёрный обелиск, пахнущий серой."),
+                MakeSite("cold_blood", 3, SkillName.Forensics, 0x0E43, "чешуйчатый ларец в Скара-Брей", new Point3D(595, 2263, 0), new Point3D(595, 2262, 0), "Скара-Брей, старый портовый склад: ларец, окованный змеиной чешуёй."),
+                MakeSite("cold_blood", 4, SkillName.EvalInt, 0x0FEF, "старый бестиарий в Маджинции", new Point3D(3735, 2200, 20), new Point3D(3735, 2199, 20), "Маджинция, разрушенная библиотека: бестиарий с описаниями драконов и змеев."),
+                MakeSite("abyss", 1, SkillName.EvalInt, 0x0FEF, "обугленная книга в Лицее", new Point3D(4305, 985, 0), new Point3D(4305, 984, 0), "Луна, Лицей: обугленная книга на нижней полке старого шкафа."),
+                MakeSite("abyss", 2, SkillName.Forensics, 0x1180, "оплавленное надгробие на кладбище Йева", new Point3D(723, 1117, 0), new Point3D(722, 1118, 0), "Йевское кладбище: надгробие, оплавленное по краям, будто от невидимого пламени."),
+                MakeSite("abyss", 3, SkillName.EvalInt, 0x1166, "раскалённый камень в Джхелоне", new Point3D(1359, 3671, 0), new Point3D(1358, 3671, 0), "Джхелон, площадь у кузниц: камень, от которого даже в тени исходит жар."),
+                MakeSite("abyss", 4, SkillName.Forensics, 0x0E43, "пепельный ларец в Оазисе", new Point3D(5548, 2642, -2), new Point3D(5549, 2643, -2), "Оазис в Землях Потерянных: ларец, засыпанный пеплом среди песков."),
+                MakeSite("arachnid", 1, SkillName.EvalInt, 0x0E57, "замшелый пень у Эмпат-Аббатства", new Point3D(635, 851, 0), new Point3D(635, 850, 0), "Лес у Эмпат-Аббатства: старый пень, увитый живыми побегами и паутиной."),
+                MakeSite("arachnid", 2, SkillName.Forensics, 0x0C14, "оплетённый паутиной стеллаж у Тератан-Кипа", new Point3D(5435, 3127, -60), new Point3D(5435, 3126, -60), "Земли Потерянных, вход в Тератан-Кип: каменный стеллаж, плотно затянутый паутиной."),
+                MakeSite("arachnid", 3, SkillName.Forensics, 0x1166, "покрытый паутиной камень в Дэлюсии", new Point3D(5200, 3943, 37), new Point3D(5201, 3943, 37), "Дэлюсия, западная окраина: камень с вырезанным кольцом паутины."),
+                MakeSite("arachnid", 4, SkillName.EvalInt, 0x0FEF, "древняя книга у входа в Халдун", new Point3D(6009, 3775, 19), new Point3D(6010, 3775, 19), "Земли Потерянных, вход в Халдун: истлевшая книга, оплетённая тонкими нитями."),
+                MakeSite("forest_lord", 1, SkillName.EvalInt, 0x0E57, "старый пень в лесу Йева", new Point3D(548, 979, 0), new Point3D(548, 978, 0), "Йев, лесная тропа у города: старый пень с вырезанными дубовыми листьями."),
+                MakeSite("forest_lord", 2, SkillName.Forensics, 0x0C14, "заросший травой стеллаж в Папуа", new Point3D(5751, 3231, 14), new Point3D(5751, 3232, 14), "Папуа в Землях Потерянных: книжный стеллаж, заросший живой травой."),
+                MakeSite("forest_lord", 3, SkillName.EvalInt, 0x1165, "дубовый камень у Дикого леса", new Point3D(5559, 3752, 2), new Point3D(5560, 3753, 2), "Земли Потерянных, опушка Дикого леса у алтаря Lord Oaks: замшелый камень с дубовым листом."),
+                MakeSite("forest_lord", 4, SkillName.Forensics, 0x1180, "замшелое надгробие в Британском парке", new Point3D(1606, 1605, 24), new Point3D(1605, 1606, 24), "Британия, старый парк к востоку от города: замшелое надгробие под вековым деревом.")
+            };
+
+            for (int i = 0; i < sites.Length; i++)
+            {
+                ChampionLoreSite site = sites[i];
+                site.ClueText = BuildSiteClueText(site, GetEntry(site.EntryKey), GetRoomForPart(site.PartIndex));
+            }
+
+            return sites;
+        }
+
         public static bool IsValidSiteKey(string key)
         {
             return GetSite(key) != null;
@@ -629,7 +760,7 @@ namespace Server.Custom.ChampionLore
             if (!int.TryParse(key.Substring(sep + 1), out part))
                 return false;
 
-            return GetEntry(entryKey) != null && part >= 1 && part <= 3;
+            return GetEntry(entryKey) != null && part >= 1 && part <= 4;
         }
 
         public static string GetFragmentKey(string entryKey, int partIndex)
@@ -644,17 +775,18 @@ namespace Server.Custom.ChampionLore
                 case 1: return "I";
                 case 2: return "II";
                 case 3: return "III";
+                case 4: return "IV";
                 default: return partIndex.ToString();
             }
         }
 
         public const string ArchiveIntroText =
             "Хроника шести спящих алтарей\n\n" +
-            "В этой книге собраны слова тех, кто первым услышал шёпот древних алтарей Фелуччи. Их построили не для жертв и не для молитв: каждый камень хранит древнюю печать, которую способно снять лишь верно произнесённое слово смертного.\n\n" +
-            "Шесть обликов спят в камне: Нечестивый Ужас, Чумная Орда, Холодная Кровь, Бездна, Паук и Лесной Владыка. Пока алтарь спит, он не движется и не зовёт слуг. Но стоит произнести нужную мантру в пределах пяти шагов — и камень ответит, а из тьмы поднимется первая волна.\n\n" +
-            "По Фелучче разбросаны четыре повреждённых надгробия — на кладбищах Британии, Мунглоу, Веспера и Йева. Осмотри их навыком Forensics (Расследование): под слоем мха и гари скрыты эпитафии с кодовыми словами и указаниями на тайные люки.\n\n" +
-            "После осмотра надгробия найдите неподалёку замаскированную каменную плиту, осмотрите её тем же навыком Forensics и дважды щёлкните по открытому люку. Введите кодовое слово из эпитафии — и вы спуститесь в то же тайное хранилище, куда ведёт путь из квеста Going Gumshoe.\n\n" +
-            "В каждом хранилище лежат три осколка свитка на каждый облик. Расшифруй их навыком Evaluating Intelligence (Оценка Интеллекта): первый осколок укажет, где искать алтарь, второй откроет слово пробуждения, третий расскажет о печати и перезарядке. Пыль и старые книги в хранилищах тоже хранят следы древних исследований — осматривайте их навыком Forensics, а книгу можно переписать навыком Inscription.\n\n" +
+            "В этой книге собраны слова тех, кто первым услышал шёпот древних алтарей Фелуччи. Каждый камень хранит древнюю печать, которую способно снять лишь верно произнесённое слово смертного.\n\n" +
+            "Шесть обликов спят в камне: Нечестивый Ужас, Чумная Орда, Холодная Кровь, Бездна, Паук и Лесной Владыка. Знания о каждом из них разделены на четыре подсказки: где искать постоянный алтарь, слово пробуждения, печать и предостережение, а также сведения о блуждающих алтарях Земель Потерянных.\n\n" +
+            "По всей Британии спрятаны двадцать четыре тайных места: расколотые надгробия, замшелые пни, старые книги, изгрызенные ларцы и рунные камни. Часть из них осматривается навыком Forensics (Расследование), часть — навыком Evaluating Intelligence (Оценка Интеллекта). Успешный осмотр открывает одну подсказку и делает видимым скрытый лаз рядом с находкой.\n\n" +
+            "Осмотри появившийся лаз навыком Forensics, дважды щёлкни по нему и введи слово-ключ из найденной записи. Ты попадёшь в одно из четырёх тайных хранилищ, устроенных по образцу Going Gumshoe. Внутри используй Detect Hidden, чтобы отыскать спрятанный свиток именно этой подсказки, а затем расшифруй его навыком Evaluating Intelligence. За один визит можно найти только тот свиток, к которому привела найденная улика.\n\n" +
+            "Пыль и старые книги в хранилищах тоже хранят следы древних исследований — осматривайте их навыком Forensics, а книгу можно переписать навыком Inscription. Когда все четыре свитка одного облика собраны, в дневнике открывается полная запись.\n\n" +
             "Пустой полевой дневник искателя алтарей уже ждёт тебя. Открой его двойным щелчком — он помнит все найденные улики и осколки.";
     }
 }

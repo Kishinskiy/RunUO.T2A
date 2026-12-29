@@ -64,7 +64,7 @@ namespace Server.Custom.ChampionLore
             AddImageTiled(25, 52, 590, 2, 0x2424);
 
             string summary = string.Format(
-                "Найдено внешних улик: <B>{0}/4</B><br>Расшифровано осколков: <B>{1}/18</B><br>Полных записей собрано: <B>{2}/6</B>",
+                "Найдено подсказок: <B>{0}/24</B><br>Расшифровано свитков: <B>{1}/24</B><br>Полных записей собрано: <B>{2}/6</B>",
                 progress.TotalClues, progress.TotalFragments, progress.CompletedEntries);
 
             AddHtml(35, 62, 570, 48, summary, false, false);
@@ -74,14 +74,14 @@ namespace Server.Custom.ChampionLore
             for (int i = 0; i < ChampionLoreData.Entries.Length; i++)
             {
                 ChampionLoreEntry entry = ChampionLoreData.Entries[i];
-                bool hasClue = progress.HasEntryClue(entry.Key);
+                int clues = progress.GetClueCount(entry.Key);
                 int fragments = progress.GetFragmentCount(entry.Key);
-                bool complete = fragments >= 3;
+                bool complete = fragments >= 4;
 
-                int hue = complete ? 0x35 : (hasClue ? 0x59 : 0x481);
+                int hue = complete ? 0x35 : (clues > 0 ? 0x59 : 0x481);
                 string status = complete
-                    ? string.Format("Полная запись собрана ({0}/3)", fragments)
-                    : (hasClue ? string.Format("Улика найдена, осколков: {0}/3", fragments) : "Улика ещё не найдена");
+                    ? string.Format("Полная запись собрана ({0}/4)", fragments)
+                    : string.Format("Подсказок: {0}/4, свитков: {1}/4", clues, fragments);
 
                 AddLabel(45, y, hue, entry.Title);
                 AddLabel(320, y, 0x481, status);
@@ -90,9 +90,9 @@ namespace Server.Custom.ChampionLore
             }
 
             string instructions = string.Format(
-                "Повреждённые надгробия на кладбищах Британии, Мунглоу, Веспера и Йева осматриваются навыком <B>Forensics</B> (требуется {0:F1}+). Эпитафия укажет кодовое слово и тайный люк; осмотрите люк тем же навыком и введите слово.<br>" +
-                "Люк ведёт в то же тайное хранилище Going Gumshoe. Осколки свитков внутри расшифровываются навыком <B>Evaluating Intelligence</B> (требуется {1:F1}+): место алтаря, слово пробуждения и печать ритуала.<br>" +
-                "Команда <B>[ChampionLore</B> всегда открывает этот дневник.",
+                "По всей Британии спрятаны 24 тайных места-подсказки. Часть осматривается навыком <B>Forensics</B> (требуется {0:F1}+), часть — <B>Evaluating Intelligence</B> (требуется {0:F1}+).<br>" +
+                "Каждая подсказка открывает скрытый лаз в одно из четырёх хранилищ и даёт слово-ключ. Внутри используйте <B>Detect Hidden</B>, чтобы найти спрятанный свиток именно этой подсказки, затем расшифруйте его навыком <B>Evaluating Intelligence</B> (требуется {1:F1}+).<br>" +
+                "Для каждого из шести обликов нужно собрать четыре свитка. Команда <B>[ChampionLore</B> открывает дневник.",
                 ChampionLoreConfig.ClueRequiredSkill, ChampionLoreConfig.FragmentRequiredEvalInt);
 
             AddHtml(35, 352, 570, 76, instructions, false, false);
@@ -115,32 +115,14 @@ namespace Server.Custom.ChampionLore
                 false, false);
             AddImageTiled(25, 54, 590, 2, 0x2424);
 
-            ChampionLoreSite site = ChampionLoreData.GetSite(entry.SiteKey);
             StringBuilder sb = new StringBuilder();
-            bool hasClue = progress.HasEntryClue(entry.Key);
 
-            sb.Append("<BASEFONT COLOR=#FFD700><B>ВНЕШНЯЯ УЛИКА");
-
-            if (site != null)
-                sb.Append(" — ").Append(ChampionLoreHtml.Escape(site.DisplayName));
-
-            sb.Append("</B></BASEFONT><br>");
-
-            if (hasClue && site != null)
+            for (int part = 1; part <= 4; part++)
             {
-                sb.Append("<BASEFONT COLOR=#99FF99>Надгробие осмотрено, тайные строки занесены в дневник.</BASEFONT><br>");
-                sb.Append("<BASEFONT COLOR=#E8E0D0>").Append(ChampionLoreHtml.ToHtml(site.HeadstoneText)).Append("</BASEFONT><br><br>");
-            }
-            else if (site != null)
-            {
-                sb.Append("<BASEFONT COLOR=#FF9999>Улика ещё не найдена.</BASEFONT><br>");
-                sb.Append("<BASEFONT COLOR=#E8E0D0>").Append(ChampionLoreHtml.ToHtml(site.RegionHint)).Append("</BASEFONT><br>");
-                sb.Append("<BASEFONT COLOR=#AAAAAA>Требуется Forensics ").Append(ChampionLoreConfig.ClueRequiredSkill.ToString("F1")).Append("+.</BASEFONT><br><br>");
-            }
-
-            for (int part = 1; part <= 3; part++)
-            {
-                bool found = progress.HasFragment(entry.Key, part);
+                ChampionLoreSite site = ChampionLoreData.GetSite(entry.Key, part);
+                bool hasClue = site != null && progress.HasClue(site.Key);
+                bool hasFragment = progress.HasFragment(entry.Key, part);
+                ChampionLoreRoom room = ChampionLoreData.GetRoomForPart(part);
 
                 sb.Append("<BASEFONT COLOR=#FFD700><B>")
                   .Append(ChampionLoreData.GetRomanPart(part))
@@ -148,24 +130,39 @@ namespace Server.Custom.ChampionLore
                   .Append(ChampionLoreHtml.Escape(entry.GetPartTitle(part)))
                   .Append("</B></BASEFONT><br>");
 
-                if (found)
+                if (hasFragment)
                 {
+                    sb.Append("<BASEFONT COLOR=#99FF99>Свиток найден и расшифрован.</BASEFONT><br>");
                     sb.Append("<BASEFONT COLOR=#E8E0D0>")
                       .Append(ChampionLoreHtml.ToHtml(entry.GetFragmentText(part)))
                       .Append("</BASEFONT><br><br>");
                 }
-                else
+                else if (hasClue && site != null)
                 {
-                    if (hasClue)
+                    sb.Append("<BASEFONT COLOR=#FFD700>Подсказка найдена, но свиток ещё не найден.</BASEFONT><br>");
+                    if (room != null)
                     {
-                        sb.Append("<BASEFONT COLOR=#999999>Осколок ещё не расшифрован. Ищите его в тайном хранилище, куда ведёт портал от внешней улики (Evaluating Intelligence ")
-                          .Append(ChampionLoreConfig.FragmentRequiredEvalInt.ToString("F1"))
-                          .Append("+).</BASEFONT><br><br>");
+                        sb.Append("<BASEFONT COLOR=#AAAAAA>Ищите скрытый свиток в хранилище «")
+                          .Append(ChampionLoreHtml.Escape(room.DisplayName))
+                          .Append("» с помощью Detect Hidden (слово-ключ люка: ")
+                          .Append(ChampionLoreHtml.Escape(room.Keyword))
+                          .Append(").</BASEFONT><br>");
                     }
-                    else
-                    {
-                        sb.Append("<BASEFONT COLOR=#999999>Осколок ещё не найден. Сначала отыщите внешнюю улику.</BASEFONT><br><br>");
-                    }
+                    sb.Append("<BASEFONT COLOR=#E8E0D0>")
+                      .Append(ChampionLoreHtml.ToHtml(site.ClueText))
+                      .Append("</BASEFONT><br><br>");
+                }
+                else if (site != null)
+                {
+                    sb.Append("<BASEFONT COLOR=#FF9999>Подсказка ещё не найдена.</BASEFONT><br>");
+                    sb.Append("<BASEFONT COLOR=#E8E0D0>")
+                      .Append(ChampionLoreHtml.ToHtml(site.RegionHint))
+                      .Append("</BASEFONT><br>");
+                    sb.Append("<BASEFONT COLOR=#AAAAAA>Требуется ")
+                      .Append(site.Skill == SkillName.EvalInt ? "Evaluating Intelligence" : "Forensics")
+                      .Append(" ")
+                      .Append(ChampionLoreConfig.ClueRequiredSkill.ToString("F1"))
+                      .Append("+.</BASEFONT><br><br>");
                 }
             }
 

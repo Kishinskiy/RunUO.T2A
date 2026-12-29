@@ -9,8 +9,9 @@ using Server.Prompts;
 namespace Server.Custom.ChampionLore
 {
     /// <summary>
-    /// Повреждённое надгробие в стиле Going Gumshoe (Treasures of Khaldun).
-    /// Осматривается навыком Forensics и открывает кодовое слово и тайный люк.
+    /// Тайное место-подсказка (надгробие, камень, книга, пень, ларец и т.п.).
+    /// Осматривается навыком Forensics или Evaluating Intelligence, открывает
+    /// одну из 24 подсказок об алтарях и скрытый лаз в одно из четырёх хранилищ.
     /// </summary>
     public class ChampionLoreHeadstone : Item
     {
@@ -18,6 +19,7 @@ namespace Server.Custom.ChampionLore
 
         private string m_SiteKey;
         private double m_RequiredSkill;
+        private SkillName m_SkillName;
 
         [CommandProperty(AccessLevel.GameMaster)]
         public string SiteKey
@@ -33,6 +35,13 @@ namespace Server.Custom.ChampionLore
             set { m_RequiredSkill = value; }
         }
 
+        [CommandProperty(AccessLevel.GameMaster)]
+        public SkillName RequiredSkillName
+        {
+            get { return m_SkillName; }
+            set { m_SkillName = value; }
+        }
+
         public ChampionLoreSite Site
         {
             get { return ChampionLoreData.GetSite(m_SiteKey); }
@@ -44,18 +53,21 @@ namespace Server.Custom.ChampionLore
         {
             Movable = false;
             m_RequiredSkill = ChampionLoreConfig.ClueRequiredSkill;
+            m_SkillName = SkillName.Forensics;
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
         }
 
-        public ChampionLoreHeadstone(string siteKey, int itemId, string name, double requiredSkill)
+        public ChampionLoreHeadstone(string siteKey, SkillName skillName, int itemId, int hue, string name, double requiredSkill)
             : base(itemId)
         {
             Movable = false;
             m_SiteKey = siteKey;
+            m_SkillName = skillName;
             m_RequiredSkill = requiredSkill;
             Name = name;
+            Hue = hue;
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
@@ -81,27 +93,28 @@ namespace Server.Custom.ChampionLore
 
             if (site == null)
             {
-                from.SendMessage(0x22, "Надпись на камне стёрта временем.");
+                from.SendMessage(0x22, "Знаки на этой находке стёрты временем.");
                 return;
             }
 
             ChampionLoreQuestSystem.EnsureJournal(from);
             ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, true);
             bool alreadyFound = progress.HasClue(site.Key);
+            string skillDisplay = m_SkillName == SkillName.EvalInt ? "Evaluating Intelligence" : "Forensics";
 
             if (!alreadyFound)
             {
-                double skillValue = from.Skills[SkillName.Forensics].Value;
+                double skillValue = from.Skills[m_SkillName].Value;
 
                 if (skillValue < m_RequiredSkill)
                 {
-                    from.SendMessage(0x22, string.Format("Вы осматриваете {0}, но ваших познаний в Forensics недостаточно (требуется {1:F1}).", Name, m_RequiredSkill));
+                    from.SendMessage(0x22, string.Format("Вы осматриваете {0}, но ваших познаний в {1} недостаточно (требуется {2:F1}).", Name, skillDisplay, m_RequiredSkill));
                     return;
                 }
 
-                if (!from.CheckTargetSkill(SkillName.Forensics, this, m_RequiredSkill - 15.0, m_RequiredSkill + 15.0))
+                if (!from.CheckTargetSkill(m_SkillName, this, m_RequiredSkill - 15.0, m_RequiredSkill + 15.0))
                 {
-                    from.SendMessage(0x3B2, "Вы тщательно осматриваете повреждённый камень, но скрытые строки ускользают от вас. Попробуйте ещё раз.");
+                    from.SendMessage(0x3B2, string.Format("Вы тщательно осматриваете находку, но скрытые знаки ускользают от вас. Попробуйте ещё раз ({0}).", skillDisplay));
                     return;
                 }
 
@@ -109,11 +122,11 @@ namespace Server.Custom.ChampionLore
 
                 from.PlaySound(0x249);
                 from.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
-                from.SendMessage(0x58, string.Format("Вы раскрыли тайну: {0}. Запись добавлена в полевой дневник.", Name));
+                from.SendMessage(0x58, string.Format("Вы раскрыли тайну: {0}. Новая подсказка добавлена в полевой дневник.", Name));
             }
             else
             {
-                from.SendMessage(0x3B2, "Тайные строки уже занесены в ваш дневник. Камень снова отзывается на прикосновение.");
+                from.SendMessage(0x3B2, "Эта подсказка уже занесена в ваш дневник. Знаки снова отзываются на прикосновение.");
             }
 
             ChampionLoreTrapDoor trapDoor = ChampionLoreTrapDoor.Find(site.Key);
@@ -121,11 +134,12 @@ namespace Server.Custom.ChampionLore
             if (trapDoor != null && !trapDoor.Deleted)
             {
                 trapDoor.RevealHint();
-                from.SendMessage(0x35, string.Format("Неподалёку видна замаскированная каменная плита люка: {0}, {1}, {2}. Осмотрите её навыком Forensics.", trapDoor.X, trapDoor.Y, trapDoor.Z));
+                ChampionLoreRoom room = ChampionLoreData.GetRoomForPart(site.PartIndex);
+                from.SendMessage(0x35, string.Format("Рядом открылся скрытый лаз: {0}, {1}, {2}. Осмотрите его навыком Forensics и введите слово-ключ {3}.", trapDoor.X, trapDoor.Y, trapDoor.Z, room != null ? room.Keyword : ""));
             }
 
             from.CloseGump(typeof(ChampionLoreTextGump));
-            from.SendGump(new ChampionLoreTextGump(site.DisplayName + " — повреждённое надгробие", site.HeadstoneText));
+            from.SendGump(new ChampionLoreTextGump(string.Format("{0} — часть {1}", site.Name, ChampionLoreData.GetRomanPart(site.PartIndex)), site.ClueText));
         }
 
         public override void OnDoubleClick(Mobile from)
@@ -139,7 +153,8 @@ namespace Server.Custom.ChampionLore
                 return;
             }
 
-            from.SendMessage(0x3B2, string.Format("{0} выглядит повреждённым. Используйте навык Forensics (Расследование), чтобы прочитать скрытые строки.", Name));
+            string skillDisplay = m_SkillName == SkillName.EvalInt ? "Evaluating Intelligence (Оценка Интеллекта)" : "Forensics (Расследование)";
+            from.SendMessage(0x3B2, string.Format("{0} хранит скрытые знаки. Используйте навык {1}, чтобы их прочитать.", Name, skillDisplay));
         }
 
         public override void OnDelete()
@@ -151,19 +166,21 @@ namespace Server.Custom.ChampionLore
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
-            writer.Write((int)0);
+            writer.Write((int)1);
 
             writer.Write(m_SiteKey ?? string.Empty);
             writer.Write(m_RequiredSkill);
+            writer.Write((int)m_SkillName);
         }
 
         public override void Deserialize(GenericReader reader)
         {
             base.Deserialize(reader);
-            reader.ReadInt();
+            int version = reader.ReadInt();
 
             m_SiteKey = reader.ReadString();
             m_RequiredSkill = reader.ReadDouble();
+            m_SkillName = version >= 1 ? (SkillName)reader.ReadInt() : SkillName.Forensics;
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
@@ -171,8 +188,8 @@ namespace Server.Custom.ChampionLore
     }
 
     /// <summary>
-    /// Скрытый люк в стиле Going Gumshoe: открывается Forensics после надгробия,
-    /// затем принимает кодовое слово через Prompt и переносит в тайное хранилище.
+    /// Скрытый лаз: открывается Forensics после найденной подсказки,
+    /// затем принимает кодовое слово через Prompt и переносит в хранилище.
     /// </summary>
     public class ChampionLoreTrapDoor : Item
     {
@@ -363,11 +380,16 @@ namespace Server.Custom.ChampionLore
             if (site == null)
                 return;
 
+            ChampionLoreRoom room = ChampionLoreData.GetRoomForPart(site.PartIndex);
+
+            if (room == null)
+                return;
+
             ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, false);
 
             if (progress == null || !progress.HasClue(site.Key))
             {
-                from.SendMessage(0x22, "Под слоем пыли вы видите лишь старую каменную плиту. Сначала найдите и осмотрите повреждённое надгробие на кладбище.");
+                from.SendMessage(0x22, "Под слоем пыли вы видите лишь старую каменную плиту. Сначала найдите и осмотрите тайную подсказку, ведущую к этому люку.");
                 return;
             }
 
@@ -391,13 +413,15 @@ namespace Server.Custom.ChampionLore
             {
                 from.PlaySound(0x249);
                 from.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
-                from.SendMessage(0x58, "Вы обнаружили скрытый люк! Каменная плита замаскирована, а замок ждёт кодового слова.");
+                from.SendMessage(0x58, "Вы обнаружили скрытый лаз! Каменная плита замаскирована, а замок ждёт кодового слова.");
             }
 
-            from.SendMessage(0x35, "Люк осмотрен. Теперь дважды щёлкните по нему и введите кодовое слово из эпитафии.");
+            from.SendMessage(0x35, "Лаз осмотрен. Теперь дважды щёлкните по нему и введите кодовое слово из записи.");
+
+            string doorText = room.TrapDoorText + "\n\nКодовое слово для этого люка: " + room.Keyword + ".";
 
             from.CloseGump(typeof(ChampionLoreTextGump));
-            from.SendGump(new ChampionLoreTextGump(site.DisplayName + " — скрытый люк", site.TrapDoorText));
+            from.SendGump(new ChampionLoreTextGump(room.DisplayName + " — скрытый лаз", doorText));
         }
 
         public override void OnDoubleClick(Mobile from)
@@ -418,7 +442,7 @@ namespace Server.Custom.ChampionLore
             {
                 from.SendMessage(0x3B2, Visible
                     ? "Перед вами старая каменная плита. Осмотрите её навыком Forensics, чтобы найти скрытый механизм."
-                    : "Здесь ничего не видно. Поищите скрытый люк навыком Detect Hidden или осмотрите повреждённое надгробие.");
+                    : "Здесь ничего не видно. Поищите скрытый лаз навыком Detect Hidden или осмотрите тайную подсказку.");
 
                 return;
             }
@@ -440,6 +464,8 @@ namespace Server.Custom.ChampionLore
 
             if (m_Destination == Point3D.Zero || m_DestinationMap == null || m_DestinationMap == Map.Internal)
                 return false;
+
+            ChampionLoreProgressManager.SetLastEntrance(from, m_SiteKey);
 
             Map sourceMap = from.Map == null ? Map.Felucca : from.Map;
             Effects.SendLocationEffect(from.Location, sourceMap, 0x3728, 10, 10);
@@ -532,9 +558,6 @@ namespace Server.Custom.ChampionLore
         }
     }
 
-    /// <summary>
-    /// Пыль в тайном хранилище — осматривается Forensics, как в Going Gumshoe.
-    /// </summary>
     public class ChampionLoreDustPile : Item
     {
         public static readonly List<ChampionLoreDustPile> Instances = new List<ChampionLoreDustPile>();
@@ -548,9 +571,9 @@ namespace Server.Custom.ChampionLore
             set { m_SiteKey = value; }
         }
 
-        public ChampionLoreSite Site
+        public ChampionLoreRoom Site
         {
-            get { return ChampionLoreData.GetSite(m_SiteKey); }
+            get { return ChampionLoreData.GetRoom(m_SiteKey); }
         }
 
         [Constructable]
@@ -591,7 +614,7 @@ namespace Server.Custom.ChampionLore
                 return;
             }
 
-            ChampionLoreSite site = Site;
+            ChampionLoreRoom site = Site;
 
             if (site == null)
                 return;
@@ -639,9 +662,6 @@ namespace Server.Custom.ChampionLore
         }
     }
 
-    /// <summary>
-    /// Старая книга в тайнике: Forensics раскрывает записи, Inscription копирует их на свиток.
-    /// </summary>
     public class ChampionLoreMysteriousBook : Item
     {
         public static readonly List<ChampionLoreMysteriousBook> Instances = new List<ChampionLoreMysteriousBook>();
@@ -655,9 +675,9 @@ namespace Server.Custom.ChampionLore
             set { m_SiteKey = value; }
         }
 
-        public ChampionLoreSite Site
+        public ChampionLoreRoom Site
         {
-            get { return ChampionLoreData.GetSite(m_SiteKey); }
+            get { return ChampionLoreData.GetRoom(m_SiteKey); }
         }
 
         [Constructable]
@@ -698,7 +718,7 @@ namespace Server.Custom.ChampionLore
                 return;
             }
 
-            ChampionLoreSite site = Site;
+            ChampionLoreRoom site = Site;
 
             if (site == null)
                 return;
@@ -719,7 +739,7 @@ namespace Server.Custom.ChampionLore
                 return;
             }
 
-            ChampionLoreSite site = Site;
+            ChampionLoreRoom site = Site;
 
             if (site == null || from.Backpack == null)
                 return;
@@ -851,10 +871,6 @@ namespace Server.Custom.ChampionLore
         }
     }
 
-    /// <summary>
-    /// Мелкие улики из тайника (бутылки, расписка, верёвка, карта, инструменты),
-    /// аналогичные предметам Going Gumshoe.
-    /// </summary>
     public class ChampionLoreEvidenceItem : Item
     {
         public static readonly List<ChampionLoreEvidenceItem> Instances = new List<ChampionLoreEvidenceItem>();
@@ -1009,11 +1025,17 @@ namespace Server.Custom.ChampionLore
             get { return ChampionLoreData.GetEntry(m_EntryKey); }
         }
 
+        public string RequiredClueKey
+        {
+            get { return ChampionLoreData.GetFragmentKey(m_EntryKey, m_PartIndex); }
+        }
+
         [Constructable]
         public ChampionLoreFragment()
             : base(0x14F0)
         {
             Movable = false;
+            Visible = false;
             Hue = 0x481;
             m_RequiredSkill = ChampionLoreConfig.FragmentRequiredEvalInt;
 
@@ -1025,6 +1047,7 @@ namespace Server.Custom.ChampionLore
             : base(0x14F0)
         {
             Movable = false;
+            Visible = false;
             Hue = 0x481;
             m_EntryKey = entryKey;
             m_PartIndex = partIndex;
@@ -1044,7 +1067,7 @@ namespace Server.Custom.ChampionLore
         {
             ChampionLoreEntry entry = Entry;
 
-            if (entry != null && m_PartIndex >= 1 && m_PartIndex <= 3)
+            if (entry != null && m_PartIndex >= 1 && m_PartIndex <= 4)
                 Name = string.Format("Осколок свитка: {0} — {1}", entry.ShortName, entry.GetPartTitle(m_PartIndex));
             else
                 Name = "древний осколок свитка";
@@ -1063,7 +1086,7 @@ namespace Server.Custom.ChampionLore
 
             ChampionLoreEntry entry = Entry;
 
-            if (entry == null || m_PartIndex < 1 || m_PartIndex > 3)
+            if (entry == null || m_PartIndex < 1 || m_PartIndex > 4)
             {
                 from.SendMessage(0x22, "Письмена на этом осколке не поддаются расшифровке.");
                 return;
@@ -1071,6 +1094,13 @@ namespace Server.Custom.ChampionLore
 
             ChampionLoreQuestSystem.EnsureJournal(from);
             ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, true);
+
+            if (!progress.HasClue(RequiredClueKey))
+            {
+                from.SendMessage(0x22, "Вы ещё не нашли подсказку, к которой относится этот свиток. Сначала отыщите соответствующее место на просторах Британии.");
+                return;
+            }
+
             bool already = progress.HasFragment(entry.Key, m_PartIndex);
 
             if (!already)
@@ -1097,7 +1127,7 @@ namespace Server.Custom.ChampionLore
 
                 if (progress.IsComplete(entry.Key))
                 {
-                    from.SendMessage(0x35, string.Format("Все три осколка свитка «{0}» собраны! В дневнике открылась полная запись.", entry.ShortName));
+                    from.SendMessage(0x35, string.Format("Все четыре осколка свитка «{0}» собраны! В дневнике открылась полная запись.", entry.ShortName));
                     from.PlaySound(0x1F7);
                     from.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
                 }
@@ -1272,8 +1302,8 @@ namespace Server.Custom.ChampionLore
     }
 
     /// <summary>
-    /// Невидимый обратный телепортер в точке прибытия тайного хранилища —
-    /// так же, как в Going Gumshoe. Двойной щелчок тоже возвращает наверх.
+    /// Видимая верёвочная лестница рядом с точкой прибытия хранилища.
+    /// Возвращает игрока к тому лазеру, через который он вошёл.
     /// </summary>
     public class ChampionLoreExit : Teleporter
     {
@@ -1328,6 +1358,37 @@ namespace Server.Custom.ChampionLore
             }
 
             StartTeleport(from);
+        }
+
+        public override void DoTeleport(Mobile m)
+        {
+            if (m == null || m.Deleted)
+                return;
+
+            Point3D destination = PointDest;
+            Map destinationMap = MapDest;
+
+            ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(m, false);
+
+            if (progress != null && !string.IsNullOrEmpty(progress.LastEntranceSiteKey))
+            {
+                ChampionLoreSite site = ChampionLoreData.GetSite(progress.LastEntranceSiteKey);
+
+                if (site != null)
+                {
+                    destination = site.TrapDoorLocation;
+                    destinationMap = Map.Felucca;
+                }
+            }
+
+            if (destination == Point3D.Zero || destinationMap == null || destinationMap == Map.Internal)
+                return;
+
+            Effects.SendLocationEffect(m.Location, m.Map, 0x3728, 10, 10);
+            BaseCreature.TeleportPets(m, destination, destinationMap);
+            m.MoveToWorld(destination, destinationMap);
+            Effects.SendLocationEffect(m.Location, destinationMap, 0x3728, 10, 10);
+            m.PlaySound(0x1FE);
         }
 
         public static ChampionLoreExit Find(string siteKey)

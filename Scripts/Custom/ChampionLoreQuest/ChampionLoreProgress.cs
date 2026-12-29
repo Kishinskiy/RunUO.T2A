@@ -10,6 +10,8 @@ namespace Server.Custom.ChampionLore
         private readonly HashSet<string> m_Clues = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> m_Fragments = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        public string LastEntranceSiteKey { get; set; }
+
         public bool HasClue(string siteKey)
         {
             return !string.IsNullOrEmpty(siteKey) && m_Clues.Contains(siteKey);
@@ -17,8 +19,26 @@ namespace Server.Custom.ChampionLore
 
         public bool HasEntryClue(string entryKey)
         {
-            ChampionLoreEntry entry = ChampionLoreData.GetEntry(entryKey);
-            return entry != null && HasClue(entry.SiteKey);
+            for (int part = 1; part <= 4; part++)
+            {
+                if (HasClue(ChampionLoreData.GetFragmentKey(entryKey, part)))
+                    return true;
+            }
+
+            return false;
+        }
+
+        public int GetClueCount(string entryKey)
+        {
+            int count = 0;
+
+            for (int part = 1; part <= 4; part++)
+            {
+                if (HasClue(ChampionLoreData.GetFragmentKey(entryKey, part)))
+                    count++;
+            }
+
+            return count;
         }
 
         public bool AddClue(string siteOrEntryKey)
@@ -27,24 +47,16 @@ namespace Server.Custom.ChampionLore
                 return false;
 
             ChampionLoreSite site = ChampionLoreData.GetSite(siteOrEntryKey);
-            string siteKey = site != null ? site.Key : null;
 
-            if (siteKey == null)
-            {
-                ChampionLoreEntry entry = ChampionLoreData.GetEntry(siteOrEntryKey);
-                if (entry != null)
-                    siteKey = entry.SiteKey;
-            }
-
-            if (string.IsNullOrEmpty(siteKey))
+            if (site == null)
                 return false;
 
-            return m_Clues.Add(siteKey);
+            return m_Clues.Add(site.Key);
         }
 
         public bool HasFragment(string entryKey, int partIndex)
         {
-            if (string.IsNullOrEmpty(entryKey) || partIndex < 1 || partIndex > 3)
+            if (string.IsNullOrEmpty(entryKey) || partIndex < 1 || partIndex > 4)
                 return false;
 
             return m_Fragments.Contains(ChampionLoreData.GetFragmentKey(entryKey, partIndex));
@@ -52,7 +64,7 @@ namespace Server.Custom.ChampionLore
 
         public bool AddFragment(string entryKey, int partIndex)
         {
-            if (string.IsNullOrEmpty(entryKey) || partIndex < 1 || partIndex > 3)
+            if (string.IsNullOrEmpty(entryKey) || partIndex < 1 || partIndex > 4)
                 return false;
 
             return m_Fragments.Add(ChampionLoreData.GetFragmentKey(entryKey, partIndex));
@@ -65,7 +77,7 @@ namespace Server.Custom.ChampionLore
 
             int count = 0;
 
-            for (int i = 1; i <= 3; i++)
+            for (int i = 1; i <= 4; i++)
             {
                 if (HasFragment(entryKey, i))
                     count++;
@@ -76,7 +88,7 @@ namespace Server.Custom.ChampionLore
 
         public bool IsComplete(string entryKey)
         {
-            return GetFragmentCount(entryKey) >= 3;
+            return GetFragmentCount(entryKey) >= 4;
         }
 
         public int TotalClues
@@ -169,7 +181,7 @@ namespace Server.Custom.ChampionLore
 
         public static bool AddFragment(Mobile m, string entryKey, int partIndex)
         {
-            if (m == null || ChampionLoreData.GetEntry(entryKey) == null || partIndex < 1 || partIndex > 3)
+            if (m == null || ChampionLoreData.GetEntry(entryKey) == null || partIndex < 1 || partIndex > 4)
                 return false;
 
             ChampionLoreProgress progress = GetProgress(m.Serial, true);
@@ -179,6 +191,16 @@ namespace Server.Custom.ChampionLore
                 Save();
 
             return added;
+        }
+
+        public static void SetLastEntrance(Mobile m, string siteKey)
+        {
+            if (m == null || ChampionLoreData.GetSite(siteKey) == null)
+                return;
+
+            ChampionLoreProgress progress = GetProgress(m.Serial, true);
+            progress.LastEntranceSiteKey = siteKey;
+            Save();
         }
 
         public static void Reset(Serial serial)
@@ -209,7 +231,7 @@ namespace Server.Custom.ChampionLore
                     Directory.CreateDirectory(folder);
 
                 writer = new BinaryFileWriter(SavePath, true);
-                writer.Write(1); // version
+                writer.Write(2); // version
                 writer.Write(m_Players.Count);
 
                 foreach (KeyValuePair<Serial, ChampionLoreProgress> kvp in m_Players)
@@ -227,6 +249,8 @@ namespace Server.Custom.ChampionLore
 
                     for (int i = 0; i < fragments.Count; i++)
                         writer.Write(fragments[i]);
+
+                    writer.Write(kvp.Value.LastEntranceSiteKey ?? string.Empty);
                 }
             }
             catch (Exception ex)
@@ -255,7 +279,7 @@ namespace Server.Custom.ChampionLore
                     GenericReader reader = new BinaryFileReader(binReader);
                     int version = reader.ReadInt();
 
-                    if (version != 1)
+                    if (version < 1 || version > 2)
                         return;
 
                     int playerCount = reader.ReadInt();
@@ -271,7 +295,7 @@ namespace Server.Custom.ChampionLore
                         {
                             string clueId = reader.ReadString();
 
-                            if (ChampionLoreData.IsValidSiteKey(clueId) || ChampionLoreData.IsValidClueId(clueId))
+                            if (ChampionLoreData.IsValidSiteKey(clueId))
                                 progress.AddClue(clueId);
                         }
 
@@ -294,6 +318,14 @@ namespace Server.Custom.ChampionLore
                                         progress.AddFragment(entryKey, part);
                                 }
                             }
+                        }
+
+                        if (version >= 2)
+                        {
+                            string lastSite = reader.ReadString();
+
+                            if (ChampionLoreData.GetSite(lastSite) != null)
+                                progress.LastEntranceSiteKey = lastSite;
                         }
 
                         m_Players[serial] = progress;
