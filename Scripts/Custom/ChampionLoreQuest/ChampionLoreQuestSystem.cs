@@ -60,6 +60,7 @@ namespace Server.Custom.ChampionLore
 
             CommandSystem.Register("ChampionLore", AccessLevel.Player, new CommandEventHandler(ChampionLore_OnCommand));
             CommandSystem.Register("ChampionLoreStatus", AccessLevel.GameMaster, new CommandEventHandler(ChampionLoreStatus_OnCommand));
+            CommandSystem.Register("ChampionLoreReset", AccessLevel.GameMaster, new CommandEventHandler(ChampionLoreReset_OnCommand));
         }
 
         private static void OnServerStarted()
@@ -123,6 +124,71 @@ namespace Server.Custom.ChampionLore
                 "[ChampionLore] Места-подсказки: {0}/24, лазы: {1}/24, осколки: {2}/24, выходы: {3}/4, пыль: {4}/4, книги: {5}/4, улики: {6}/20, хроники: {7}/2, подземелье: {8}.",
                 sites, trapdoors, fragments, exits, dust, books, evidence, archives,
                 m_Dungeon != null && !m_Dungeon.Deleted ? m_Dungeon.Location.ToString() : "нет"));
+        }
+
+        private static void ChampionLoreReset_OnCommand(CommandEventArgs e)
+        {
+            if (e.Mobile == null)
+                return;
+
+            if (e.Arguments.Length > 0 && string.Equals(e.Arguments[0], "all", StringComparison.OrdinalIgnoreCase))
+            {
+                ChampionLoreProgressManager.ResetAll();
+                ResetWorldHintStates();
+                e.Mobile.SendMessage(0x35, "[ChampionLoreReset] Прогресс всех игроков и состояние подсказок сброшены.");
+                return;
+            }
+
+            Mobile target = e.Mobile;
+
+            if (e.Arguments.Length > 0)
+            {
+                string name = string.Join(" ", e.Arguments);
+                Mobile found = null;
+
+                foreach (Mobile m in World.Mobiles.Values)
+                {
+                    if (m != null && !m.Deleted && m is PlayerMobile && string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        found = m;
+                        break;
+                    }
+                }
+
+                if (found == null)
+                {
+                    e.Mobile.SendMessage(0x22, string.Format("[ChampionLoreReset] Игрок «{0}» не найден. Используйте: [ChampionLoreReset, [ChampionLoreReset Имя] или [ChampionLoreReset all].", name));
+                    return;
+                }
+
+                target = found;
+            }
+
+            ChampionLoreProgressManager.Reset(target.Serial);
+            ResetWorldHintStates();
+            e.Mobile.SendMessage(0x35, string.Format("[ChampionLoreReset] Прогресс игрока {0} и состояние подсказок сброшены.", target.Name));
+        }
+
+        private static void ResetWorldHintStates()
+        {
+            for (int i = 0; i < ChampionLoreTrapDoor.Instances.Count; i++)
+            {
+                ChampionLoreTrapDoor door = ChampionLoreTrapDoor.Instances[i];
+
+                if (door == null || door.Deleted)
+                    continue;
+
+                door.HasBeenExamined = false;
+                door.HintRevealed = false;
+            }
+
+            for (int i = 0; i < ChampionLoreFragment.Instances.Count; i++)
+            {
+                ChampionLoreFragment fragment = ChampionLoreFragment.Instances[i];
+
+                if (fragment != null && !fragment.Deleted)
+                    fragment.Visible = false;
+            }
         }
 
         public static void EnsureWorld()

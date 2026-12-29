@@ -209,6 +209,12 @@ namespace Server.Custom.ChampionLore
                 Save();
         }
 
+        public static void ResetAll()
+        {
+            m_Players.Clear();
+            Save();
+        }
+
         private static void OnShutdown(ShutdownEventArgs e)
         {
             Save();

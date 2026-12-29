@@ -3,6 +3,7 @@ using System.Text;
 using Server;
 using Server.Gumps;
 using Server.Mobiles;
+using Server.Network;
 
 namespace Server.Custom.ChampionLore
 {
@@ -176,10 +177,20 @@ namespace Server.Custom.ChampionLore
 
             AddHtml(25, 64, 590, 356, sb.ToString(), false, true);
 
-            AddButton(35, 438, 4014, 4016, 0, GumpButtonType.Page, 0);
+            AddButton(35, 438, 4014, 4016, 1, GumpButtonType.Reply, 0);
             AddLabel(70, 440, 0x35, "К списку записей");
             AddButton(290, 438, 0x15E1, 0x15E5, 0, GumpButtonType.Reply, 0);
             AddLabel(325, 440, 0x35, "Закрыть");
+        }
+
+        public override void OnResponse(NetState sender, RelayInfo info)
+        {
+            if (info.ButtonID == 1 && sender != null && sender.Mobile != null)
+            {
+                sender.Mobile.CloseGump(typeof(ChampionLoreJournalGump));
+                sender.Mobile.SendGump(new ChampionLoreJournalGump(sender.Mobile));
+                sender.Mobile.PlaySound(0x55);
+            }
         }
     }
 }
