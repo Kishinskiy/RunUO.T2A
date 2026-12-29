@@ -2,6 +2,21 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-29] — Перенос Weapon Leveling
+
+### Добавлено
+
+- Перенесена система Weapon Leveling в `Scripts/Custom/WeaponLeveling/`: `WeaponLevelSystem`, `WeaponTemperingScroll`, `WeaponScrollLoot`, `WeaponItemIdentification`.
+- Добавлен свиток древней закалки оружия с требованиями Blacksmithy и проверкой наковальни/горна.
+- Добавлена прокачка пробуждённого оружия за убийства, бонус к урону, пробуждение первого и второго Slayer и отображение прогресса через Item Identification.
+- Добавлены `Config/WeaponLeveling.cfg` и сохранение прогресса в `Saves/Custom/WeaponLeveling.bin`.
+
+### Адаптация под T2A
+
+- Отсутствующие `BaseChampion` и `BasePeerless` заменены списком опасных монстров Lost Lands и подземелий; обычные сильные монстры и парагоны используют отдельный шанс выпадения.
+- Убраны зависимости от XmlSpawner2 и AOS-атрибутов (`Attributes`, `WeaponAttributes`, `IsArtifact`); классификация оружия и бонус к урону переведены на T2A-свойства `BaseWeapon`.
+- Обработка смерти подключена через `BaseCreature.OnDeath`, поскольку в T2A отсутствует `EventSink.CreatureDeath`.
+
 ## [2026-12-29] — Упрощена активация алтарей KarmaVirtueSystem
 
 ### Изменено

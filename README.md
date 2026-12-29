@@ -145,6 +145,19 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - Бонусы кулона и баффы алтарей интегрированы с T2A-механиками: урон оружием, шанс попадания/защиты, урон заклинаний, входящий урон и отражение, лечение бинтами, регенерация, максимальные HP, бонус к характеристикам, добыча золота с монстров и бонус к виртуальной броне.
 - Значения таймеров и множителей можно переопределить в `Config/KarmaVirtue.cfg` (файл необязателен; без него используются значения по умолчанию).
 
+## Weapon Leveling (прокачка оружия)
+
+В `Scripts/Custom/WeaponLeveling` перенесена система Weapon Leveling, адаптированная под T2A:
+
+- `WeaponTemperingScroll` («Свиток древней закалки оружия») пробуждает оружие у наковальни и горна.
+- Свиток выпадает с опасных монстров Lost Lands и подземелий (вместо отсутствующих Champion/Peerless боссов), а также с парагонов и сильных монстров (`Fame >= 5000`). Список опасных монстров включает AncientWyrm, WhiteWyrm, Dragon, Drake, Wyvern, Balron, Daemon, LichLord, AncientLich, BloodElemental, PoisonElemental, Titan, Cyclops, Efreet, OphidianMatriarch, OphidianArchmage, TerathanMatriarch, TerathanAvenger, IceFiend, EvilMageLord, StoneGargoyle, RottingCorpse, Kraken, SeaSerpent и DeepSeaSerpent.
+- Для использования свитка нужен навык Blacksmithy не ниже 60; для магического оружия — 85, артефактного — 105, легендарного (`ArtifactRarity >= 10`) — 115. Нужны наковальня и горн рядом; оружие должно лежать в рюкзаке.
+- Шанс успешной закалки зависит от превышения требуемого навыка (`BaseSuccessChance` + `SuccessChancePerSkill` за единицу навыка).
+- Пробуждённое оружие растёт в бою: за убийства монстров повышается `SkillValue` до 100, каждые 4.0 уровня дают +1% к урону оружием (до +25%), а накопленные убийства по группам Slayer открывают первый Slayer (5000 убийств) и второй Slayer (уровень 100 и 15000 убийств).
+- `WeaponItemIdentification` показывает информацию о пробуждённом оружии при использовании Item Identification (прогресс первого Slayer с навыком 50+, второго — 80+).
+- Прогресс оружия сохраняется в `Saves/Custom/WeaponLeveling.bin`; настройки — в `Config/WeaponLeveling.cfg`.
+- Привязка к T2A: вместо AOS-атрибутов используется расчёт бонуса к урону через `BaseWeapon`; для классификации оружия используются `Slayer`, `DamageLevel`, `AccuracyLevel`, `DurabilityLevel` и `ArtifactRarity`; события смерти обрабатываются из `BaseCreature.OnDeath`.
+
 ## Основные файлы
 
 - `Scripts/Items/Misc/PublicMoongate.cs` — врата, кольцо T2A, расписание и команды `[MoonGen`, `[MoonTime`, `[MoonStep`.
@@ -156,3 +169,5 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Data/Bulk Orders/` — конфигурации заказов по профессиям.
 - `Scripts/Custom/KarmaVirtueSystem/` — мод алтарей добродетелей, `AnkhPendant`, совместимость `VirtueHelper` и модификация подземелий.
 - `Config/KarmaVirtue.cfg` — необязательные настройки `KarmaVirtueSystem`.
+- `Scripts/Custom/WeaponLeveling/` — система прокачки оружия, свиток закалки, лут и определение Item ID.
+- `Config/WeaponLeveling.cfg` — настройки Weapon Leveling.

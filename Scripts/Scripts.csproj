@@ -1740,6 +1740,11 @@
     <Compile Include=".\Custom\KarmaVirtueSystem\KarmaVirtueManager.cs" />
     <Compile Include=".\Custom\KarmaVirtueSystem\VirtueDungeonModifier.cs" />
     <Compile Include=".\Custom\KarmaVirtueSystem\VirtueHelper.cs" />
+    <Compile Include=".\Custom\WeaponLeveling\WeaponItemIdentification.cs" />
+    <Compile Include=".\Custom\WeaponLeveling\WeaponLevelSystem.cs" />
+    <Compile Include=".\Custom\WeaponLeveling\WeaponLevelingConfig.cs" />
+    <Compile Include=".\Custom\WeaponLeveling\WeaponScrollLoot.cs" />
+    <Compile Include=".\Custom\WeaponLeveling\WeaponTemperingScroll.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Server\Server.csproj">

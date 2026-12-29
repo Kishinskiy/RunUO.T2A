@@ -4,6 +4,7 @@ using Server.Mobiles;
 using Server.Spells;
 using Server.Engines.Craft;
 using Server.Custom.KarmaVirtueSystem;
+using Server.Custom.WeaponLeveling;
 using System.Collections.Generic;
 
 namespace Server.Items
@@ -843,7 +844,8 @@ namespace Server.Items
 
             /// KARMA / VIRTUE BONUSES
             //////////////////////////////////////////////////////////////////////////////////////////////////////
-            int virtueWeaponBonus = KarmaVirtueManager.GetWeaponDamageBonus( attacker, defender ) + KarmaVirtueManager.GetPendantWeaponDamageBonus( attacker );
+            int virtueWeaponBonus = KarmaVirtueManager.GetWeaponDamageBonus( attacker, defender ) + KarmaVirtueManager.GetPendantWeaponDamageBonus( attacker )
+                + WeaponLevelSystem.GetWeaponDamageBonus( this );
 
             if ( virtueWeaponBonus != 0 )
                 damage = (int)Math.Round( damage * ( 100.0 + virtueWeaponBonus ) / 100.0 );
