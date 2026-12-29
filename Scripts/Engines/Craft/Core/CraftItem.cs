@@ -1160,6 +1160,8 @@ namespace Server.Engines.Craft
 
                     from.AddToBackpack(item);
 
+                    Server.Custom.SmartNPCs.RandomNpcQuestSystem.HandleCraftSuccess(from, item);
+
                     if (from.AccessLevel > AccessLevel.Player)
                         CommandLogging.WriteLine(from, "Crafting {0} with craft system {1}", CommandLogging.Format(item), craftSystem.GetType().Name);
 

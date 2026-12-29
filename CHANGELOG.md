@@ -2,6 +2,21 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-29] — Перенос SmartNpcSystem
+
+### Добавлено
+
+- Перенесены `SmartNpcSystem` и `RandomNpcQuestSystem` в `Scripts/Custom/SmartNpcSystem/`: динамические приветствия NPC, реплики по погоде/времени/луне, торговля, обучение навыкам, сопровождение, слухи, подсказки мантр и городов.
+- Добавлены случайные поручения из `Data/RandomNpcQuests.xml` (`Slay`, `SlayBoss`, `Gather`, `Craft`, `FindItem`, `Deliver`), команды `[MyTask` и `[ReloadRandomQuests`, сохранение в `Saves/Custom/RandomNpcQuests.bin`.
+- Прогресс поручений подключён к `BaseCreature.OnDeath` (убийства) и `CraftItem.CompleteCraft` (крафт).
+
+### Адаптация под T2A
+
+- Убраны зависимости от отсутствующих систем `CityLoyaltySystem`/`TradeMinister`, `Shipbuilding`/`SeaTradeGump`, `MercenaryCaptain`, `GuildRankSystem`, `SkillCapScroll` и `CustomPowerScroll`.
+- Подсказка мантр привязана к карме по модулю не менее `1000`; ранг случайных квестов рассчитывается от суммы навыков (11 → 1).
+- В `Data/RandomNpcQuests.xml` босс `Barracoon` заменён на `LichLord`, недоступные награды-свитки убраны (оставлено золото).
+- Учтены T2A-API: `MoonPhase.FullMoon`, `Clock.GetMoonPhase(map, x)`, `BaseEscortable`, `System.Xml` вместо `XDocument`, `BinaryFileWriter` с префиксом строк и хуки через `BaseCreature.OnDeath`/`CraftItem.CompleteCraft`.
+
 ## [2026-12-29] — Chaos Shrine меняет путь полностью заряженного AnkhPendant
 
 ### Добавлено

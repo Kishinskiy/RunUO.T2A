@@ -163,6 +163,17 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - Прогресс оружия сохраняется в `Saves/Custom/WeaponLeveling.bin`; настройки — в `Config/WeaponLeveling.cfg`.
 - Привязка к T2A: вместо AOS-атрибутов используется расчёт бонуса к урону через `BaseWeapon`; для классификации оружия используются `Slayer`, `DamageLevel`, `AccuracyLevel`, `DurabilityLevel` и `ArtifactRarity`; события смерти обрабатываются из `BaseCreature.OnDeath`.
 
+## SmartNpcSystem (живые NPC и случайные поручения)
+
+В `Scripts/Custom/SmartNpcSystem` перенесён `SmartNpcSystem` с системой случайных поручений, адаптированный под T2A:
+
+- NPC-торговцы и горожане иногда сами здороваются при приближении игрока (учитываются время суток, фаза луны, дождь и сезон; у одного NPC не чаще раза в 30 секунд).
+- Разговор с ближайшими NPC (в радиусе 3 клеток): приветствия/прощания, `купить`/`продать` (открывают торговлю), `тренировать` (список навыков и обучение у торговца), `работа`/`квест` (случайное поручение или сопровождение для `BaseEscortable`), `слухи`, `мантра`, погода, ночь, луна, поиск города и текущее местоположение.
+- Жители городов подсказывают мантру алтаря своего города, если карма игрока по модулю не меньше `1000` (как для активации алтарей `KarmaVirtueSystem`).
+- Случайные квесты (`RandomNpcQuestSystem`) загружаются из `Data/RandomNpcQuests.xml`: типы `Slay`, `SlayBoss`, `Gather`, `Craft`, `FindItem`, `Deliver`. Предложения NPC обновляются раз в 30 минут; одновременно можно вести одно поручение.
+- Команда `[MyTask` открывает текущее поручение; `[ReloadRandomQuests` (Administrator) перезагружает XML. Прогресс убийств и крафта отслеживается через `BaseCreature.OnDeath` и `CraftItem.CompleteCraft`; активные поручения сохраняются в `Saves/Custom/RandomNpcQuests.bin`.
+- Адаптация под T2A: убраны зависимости от отсутствующих `CityLoyaltySystem`, `TradeMinister`, `Shipbuilding`/`SeaTradeGump`, `MercenaryCaptain`, `GuildRankSystem`, `SkillCapScroll` и `CustomPowerScroll`. Ранг поручений рассчитывается от суммы навыков (11 — новичок, 1 — мастер). Босс `Barracoon` заменён на `LichLord`; награды отсутствующих свитков заменены золотом. XML читается через `System.Xml`, сохранение — через `BinaryFileWriter`/`BinaryFileReader`.
+
 ## Основные файлы
 
 - `Scripts/Items/Misc/PublicMoongate.cs` — врата, кольцо T2A, расписание и команды `[MoonGen`, `[MoonTime`, `[MoonStep`.
@@ -176,3 +187,5 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Config/KarmaVirtue.cfg` — необязательные настройки `KarmaVirtueSystem`.
 - `Scripts/Custom/WeaponLeveling/` — система прокачки оружия, свиток закалки, лут и определение Item ID.
 - `Config/WeaponLeveling.cfg` — настройки Weapon Leveling.
+- `Scripts/Custom/SmartNpcSystem/` — живые NPC, реплики, торговля/обучение/сопровождение и случайные поручения.
+- `Data/RandomNpcQuests.xml` — шаблоны случайных поручений для `SmartNpcSystem`.

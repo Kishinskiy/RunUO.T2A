@@ -13,6 +13,7 @@ using Server.ContextMenus;
 using Server.Engines.PartySystem;
 using Server.SkillHandlers;
 using Server.Custom.AvatarRitual;
+using Server.Custom.SmartNPCs;
 
 namespace Server.Mobiles
 {
@@ -4219,6 +4220,7 @@ namespace Server.Mobiles
 
             AvatarRitualLootHook.OnCreatureDeath( this, c );
             KarmaVirtueManager.HandleMonsterLoot( this, c );
+            RandomNpcQuestSystem.HandleCreatureDeath( this, LastKiller );
             WeaponLevelSystem.HandleCreatureDeath( this, LastKiller );
             WeaponScrollLoot.HandleCreatureDeath( this, c );
 		}
