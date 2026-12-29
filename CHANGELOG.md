@@ -2,6 +2,29 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-29] — Nerun's Distro приведён к Third Dawn, включены алтари чемпионов
+
+### Добавлено
+
+- Восстановлена система алтарей чемпионов в `Scripts/Engines/CannedEvil/`: `ChampionSpawn`, `ChampionAltar`, `ChampionPlatform`, `ChampionSkull*`, `ChampionSpawnType/Info`, `StarRoomGate`, `HarrowerGate`, таймеры.
+- Восстановлены боссы чемпионов (`BaseChampion`, `Barracoon`, `Neira`, `Semidar`, `Mephitis`, `Rikktor`, `LordOaks`, `Harrower`, `HarrowerTentacles`, `Silvani`, `ServantOfSemidar`) и их `Champion Artifacts`.
+- Возвращены необходимые существа для волн `Abyss` и `Forest Lord` (`FireGargoyle`, `Succubus`, `Pixie`, `ShadowWisp`, `Kirin`, `Unicorn`, `Centaur`, `EtherealWarrior`, `SerpentineDragon`) и `UnholyBone`.
+- Команда `[GenChampions` перенесена из `Disabled` в `Scripts/Customs/Nerun's Distro/New/Commands/` и включает генерацию 17 алтарей в Felucca (5 подземелий + 12 Lost Lands). Повторный вызов заменяет старый контроллер.
+- В `Nerun's Distro` добавлены пункты меню генерации алтарей чемпионов, `[SpawnFelucca`/`[UnloadFelucca` и исправлен `[Createworld` (использует `MoonGen` и только существующие команды).
+
+### Изменено
+
+- `Nerun's Distro` ограничен Felucca/Third Dawn: регистрируются только `SpawnFelucca` и `UnloadFelucca`; меню фасетов Trammel/Ilshenar/Malas/Tokuno удалены.
+- Карты поздних дополнений (Blighted Grove, Painted Caves, Palace of Paroxysmus, Prism of Light, Sanctuary, Solen Hive) перенесены из `Data/Monsters/felucca/` в `Disabled/Nerun's Distro/ML/Monsters/Felucca/`.
+- `SpawnGen` фильтрует отсутствующих в мире существ при разборе `.map`, чтобы не создавать «битые» спавнеры.
+- Минионы алтарей помечаются `BaseCreature.IsChampionSpawn` и исключены из превращения в парагонов; боссы чемпионов добавлены в список боссов соло-баланса.
+
+### Адаптация под T2A/Third Dawn
+
+- Убраны зависимости от AoS/ML-свитков (`PowerScroll`, `StatCapScroll`, `ScrollofTranscendence`), `JusticeProtectors`/`JusticeVirtue` и системы `ChampionTitles`; прогресс добродетели Valor сохранён через локальный `VirtueHelper`.
+- Убраны типы чемпионов и алтари Tokuno/ML; `Pacify`/`Subdue` переведены на существующие базы `Spear`/`Halberd`.
+- `ChampionSpawn` использует локальные `VirtueHelper`/`VirtueName`; подземелья/таблицы алтарей создаются только для фактически зарегистрированных карт.
+
 ## [2026-12-29] — Эпоха поднята до Third Dawn (UO:TD), карта только Felucca
 
 ### Изменено

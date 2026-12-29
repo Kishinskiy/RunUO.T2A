@@ -210,6 +210,26 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - Настройки находятся в `Config/SoloBalance.cfg` (поддерживаются ключи как с префиксом `SoloBalance.`, так и без него). Отключается через `SoloBalance.Enabled=false`.
 - Состояние скейлинга сохраняется в `BaseCreature` (версия сериализации 19); для старых сохранений повторное масштабирование не применяется.
 
+## Nerun's Distro (Third Dawn / Felucca) и алтари чемпионов
+
+Датапак Nerun's Distro приведён к эпохе **Third Dawn** в мире с единственной игровой картой **Felucca**:
+
+- `[SpawnFelucca` открывает меню только с 22 картами спавнов Felucca эпохи T2A/Third Dawn: Britain Sewer, Covetous, Deceit, Despise, Destard, Fire, Graveyards, Hythloth, Ice, Khaldun, Lost Lands, Orc Caves, Outdoors, Sea Life, Shame, Terathan Keep, Towns Life, Towns People, Trinsic Passage, Vendors, Wild Life и Wrong.
+- `[UnloadFelucca` выгружает спавнеры этих карт по их SpawnID (201–228).
+- Карты поздних дополнений (Blighted Grove, Painted Caves, Palace of Paroxysmus, Prism of Light, Sanctuary, Solen Hive) убраны из меню и перенесены в `Disabled/Nerun's Distro/ML/Monsters/Felucca/`.
+- `SpawnGen` при чтении `Data/Monsters/felucca/*.map` автоматически пропускает существ, отсутствующих в текущем мире (например, AOS/ML-монстров), поэтому не создаёт «битые» спавнеры.
+- `[Createworld` и `[PremiumSpawner` (`[Spawner`) содержат только рабочие пункты для Felucca: `MoonGen`, `DoorGen`, `Decorate`, `SignGen`, `TelGen`, `GenChampions`, `SpawnFelucca` и `UnloadFelucca`. Команды отсутствующих фасетов (Trammel/Ilshenar/Malas/Tokuno) не регистрируются.
+
+### Алтари чемпионов
+
+- `[GenChampions` (Administrator) создаёт в Felucca `ChampionSpawnController` в точке `1415, 1695` и 17 алтарей чемпионов: 5 в подземельях (Deceit, Despise, Destard, Fire, Terathan Keep) и 12 в Lost Lands (Desert, Tortoise, Ice West, Oasis, Terra Sanctum, Lord Oaks, Marble, Hopper's Bog, Khaldun, Ice East, Damwin, City of Death). Повторный вызов заменяет старый контроллер и его алтари.
+- Контроллер держит активными 1 алтарь подземелий и 1 алтарь Lost Lands и раз в 72 часа случайным образом переносит активность на другие алтари.
+- Алтари используют оригинальную механику Champion Spawn: волны монстров 4 уровней, красные и белые черепа, 16 уровней развития, вызов босса, награды (золото, артефакты, `ChampionSkull`), повышение добродетели Valor и портал в Star Room.
+- Типы чемпионов: `Abyss` (Semidar), `Arachnid` (Mephitis), `Cold Blood` (Rikktor), `Forest Lord` (Lord Oaks), `Vermin Horde` (Barracoon), `Unholy Terror` (Neira). Для `Forest Lord` восстановлены `Pixie`, `ShadowWisp`, `Kirin`, `Unicorn`, `Centaur`, `EtherealWarrior`, `SerpentineDragon`; для `Abyss` — `FireGargoyle` и `Succubus`.
+- Восстановлены `Harrower`, `HarrowerTentacles`, `ChampionSkullPlatform` и `ChampionSkullBrazier` — платформу черепов можно поставить через `[add ChampionSkullPlatform`.
+- Отдельных команд переключения алтарей нет: управление выполняется через свойства контроллера и алтарей (`[props`). Неактивные алтари можно включать вручную через свойство `Active`.
+- Минионы алтарей не превращаются в парагонов, а боссы чемпионов учитываются соло-балансом как боссы (25% HP/маны, 50% урона, 20% регенерации).
+
 ## Основные файлы
 
 - `Scripts/Items/Misc/PublicMoongate.cs` — врата, кольцо T2A, расписание и команды `[MoonGen`, `[MoonTime`, `[MoonStep`.
@@ -231,3 +251,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Config/Paragon.cfg` — настройки парагонов.
 - `Scripts/Custom/SoloBalance/` — соло-баланс: здоровье/мана/урон/регенерация/лечение монстров.
 - `Config/SoloBalance.cfg` — настройки соло-баланса.
+- `Scripts/Engines/CannedEvil/` — система алтарей чемпионов: `ChampionSpawn`, `ChampionAltar`, `ChampionPlatform`, черепа, Harrower и порталы.
+- `Scripts/Items/Champion Artifacts/` — награды-артефакты чемпионов.
+- `Scripts/Mobiles/Special/` — боссы чемпионов (`Barracoon`, `Neira`, `Semidar`, `Mephitis`, `Rikktor`, `LordOaks`, `Harrower` и другие).
+- `Scripts/Customs/Nerun's Distro/New/Commands/` — команды и меню Nerun's Distro, включая `GenChampion.cs`, `ChampionSpawnController/`, `CreateWorld.cs`, `SpawnMaps.cs`, `UnloadMaps.cs`, `SpawnGen.cs`.

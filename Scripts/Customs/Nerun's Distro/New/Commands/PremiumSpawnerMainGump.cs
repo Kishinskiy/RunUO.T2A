@@ -70,35 +70,14 @@ namespace Server.Gumps
 			AddLabel( 45, 80, 52, "Create World gump" );
 			AddButton( 25, 80, 0x845, 0x846, 10001, GumpButtonType.Reply, 0 );
 
-			AddLabel( 45, 138, 52, "Spawn Trammel" );
-			AddButton( 25, 138, 0x845, 0x846, 10002, GumpButtonType.Reply, 0 );
+			AddLabel( 45, 138, 52, "Spawn Felucca" );
+			AddButton( 25, 138, 0x845, 0x846, 10003, GumpButtonType.Reply, 0 );
 
-			AddLabel( 45, 158, 52, "Spawn Felucca" );
-			AddButton( 25, 158, 0x845, 0x846, 10003, GumpButtonType.Reply, 0 );
+			AddLabel( 45, 158, 52, "Generate Champion Altars" );
+			AddButton( 25, 158, 0x845, 0x846, 10020, GumpButtonType.Reply, 0 );
 
-			AddLabel( 45, 178, 52, "Spawn Ilshenar" );
-			AddButton( 25, 178, 0x845, 0x846, 10004, GumpButtonType.Reply, 0 );
-
-			AddLabel( 45, 198, 52, "Spawn Malas" );
-			AddButton( 25, 198, 0x845, 0x846, 10104, GumpButtonType.Reply, 0 );
-
-			AddLabel( 45, 218, 52, "Spawn Tokuno" );
-			AddButton( 25, 218, 0x845, 0x846, 10105, GumpButtonType.Reply, 0 );
-
-			AddLabel( 45, 278, 52, "Unload Trammel spawns" );
-			AddButton( 25, 278, 0x845, 0x846, 10005, GumpButtonType.Reply, 0 );
-
-			AddLabel( 45, 298, 52, "Unload Felucca spawns" );
-			AddButton( 25, 298, 0x845, 0x846, 10006, GumpButtonType.Reply, 0 );
-
-			AddLabel( 45, 318, 52, "Unload Ilshenar spawns" );
-			AddButton( 25, 318, 0x845, 0x846, 10007, GumpButtonType.Reply, 0 );
-
-			AddLabel( 45, 338, 52, "Unload Malas spawns" );
-			AddButton( 25, 338, 0x845, 0x846, 10107, GumpButtonType.Reply, 0 );
-
-			AddLabel( 45, 358, 52, "Unload Tokuno spawns" );
-			AddButton( 25, 358, 0x845, 0x846, 10108, GumpButtonType.Reply, 0 );
+			AddLabel( 45, 278, 52, "Unload Felucca spawns" );
+			AddButton( 25, 278, 0x845, 0x846, 10006, GumpButtonType.Reply, 0 );
 
 			AddLabel( 120, 410, 200, "1/3" );
 			AddButton( 145, 410, 0x15E1, 0x15E5, 0, GumpButtonType.Page, 2 );
@@ -207,13 +186,6 @@ namespace Server.Gumps
 					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
-				case 10002:
-				{
-					string prefix = Server.Commands.CommandSystem.Prefix;
-					CommandSystem.Handle( from, String.Format( "{0}spawntrammel", prefix ) );
-					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
-					break;
-				}
 				case 10003:
 				{
 					string prefix = Server.Commands.CommandSystem.Prefix;
@@ -221,17 +193,10 @@ namespace Server.Gumps
 					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
-				case 10004:
+				case 10020:
 				{
 					string prefix = Server.Commands.CommandSystem.Prefix;
-					CommandSystem.Handle( from, String.Format( "{0}spawnilshenar", prefix ) );
-					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
-					break;
-				}
-				case 10005:
-				{
-					string prefix = Server.Commands.CommandSystem.Prefix;
-					CommandSystem.Handle( from, String.Format( "{0}unloadtrammel", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}genchampions", prefix ) );
 					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
@@ -239,13 +204,6 @@ namespace Server.Gumps
 				{
 					string prefix = Server.Commands.CommandSystem.Prefix;
 					CommandSystem.Handle( from, String.Format( "{0}unloadfelucca", prefix ) );
-					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
-					break;
-				}
-				case 10007:
-				{
-					string prefix = Server.Commands.CommandSystem.Prefix;
-					CommandSystem.Handle( from, String.Format( "{0}unloadilshenar", prefix ) );
 					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
@@ -330,34 +288,6 @@ namespace Server.Gumps
 				{
 					string prefix = Server.Commands.CommandSystem.Prefix;
 					CommandSystem.Handle( from, String.Format( "{0}gmbody", prefix ) );
-					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
-					break;
-				}
-				case 10104:
-				{
-					string prefix = Server.Commands.CommandSystem.Prefix;
-					CommandSystem.Handle( from, String.Format( "{0}spawnmalas", prefix ) );
-					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
-					break;
-				}
-				case 10105:
-				{
-					string prefix = Server.Commands.CommandSystem.Prefix;
-					CommandSystem.Handle( from, String.Format( "{0}spawntokuno", prefix ) );
-					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
-					break;
-				}
-				case 10107:
-				{
-					string prefix = Server.Commands.CommandSystem.Prefix;
-					CommandSystem.Handle( from, String.Format( "{0}unloadmalas", prefix ) );
-					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
-					break;
-				}
-				case 10108:
-				{
-					string prefix = Server.Commands.CommandSystem.Prefix;
-					CommandSystem.Handle( from, String.Format( "{0}unloadtokuno", prefix ) );
 					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}

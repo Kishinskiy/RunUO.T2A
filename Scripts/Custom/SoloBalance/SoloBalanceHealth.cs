@@ -34,7 +34,15 @@ namespace Server.Custom
             "Kraken",
             "SeaSerpent",
             "DeepSeaSerpent",
-            "GuardianAvatarBoss"
+            "GuardianAvatarBoss",
+            "Barracoon",
+            "Neira",
+            "Semidar",
+            "Mephitis",
+            "Rikktor",
+            "LordOaks",
+            "Harrower",
+            "Silvani"
         };
 
         public static bool Enabled

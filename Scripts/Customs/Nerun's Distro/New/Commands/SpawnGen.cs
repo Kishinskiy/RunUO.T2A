@@ -20,6 +20,7 @@ namespace Server
 	public class SpawnGenerator
 	{
 		private static int m_Count;
+		private static Hashtable m_WarnedTypes = new Hashtable();
 		private static int m_MapOverride = -1;
 		private static int m_IDOverride = -1;
 		private static double m_MinTimeOverride = -1;
@@ -760,16 +761,16 @@ namespace Server
 
 			switch ( map )
 			{
-				case 0://Felucca (Trammel is not available in T2A)
+				case 0://Felucca (map 0 alias)
 				case 1://Felucca
 					MakeSpawner( types, fakespawnsA, fakespawnsB, fakespawnsC, fakespawnsD, fakespawnsE, x, y, z, Map.Felucca, mintime, maxtime, homerange, spawnrange, spawnid, npccount, fakecountA, fakecountB, fakecountC, fakecountD, fakecountE );
 					break;
-				case 2://Trammel (not available in T2A)
-				case 3://Ilshenar (not available in T2A)
-				case 4://Malas (not available in T2A)
-				case 5://Tokuno (not available in T2A)
-				case 6://TerMur (not available in T2A)
-					Console.WriteLine( "Spawn Parser: Warning, map {0} is not available in T2A", map );
+				case 2://Trammel
+				case 3://Ilshenar
+				case 4://Malas
+				case 5://Tokuno
+				case 6://TerMur
+					Console.WriteLine( "Spawn Parser: Warning, map {0} is not registered on this Felucca-only shard", map );
 					break;
 
 				default:
@@ -778,10 +779,49 @@ namespace Server
 			}
 		}
 
+		private static string[] FilterValidTypes( string[] names )
+		{
+			if ( names == null || names.Length == 0 )
+				return new string[0];
+
+			ArrayList valid = new ArrayList();
+
+			for ( int i = 0; i < names.Length; ++i )
+			{
+				string name = names[i] == null ? "" : names[i].Trim();
+
+				if ( name.Length == 0 || valid.Contains( name ) )
+					continue;
+
+				if ( SpawnerType.GetType( name ) == null )
+				{
+					if ( !m_WarnedTypes.ContainsKey( name ) )
+					{
+						m_WarnedTypes[name] = true;
+						Console.WriteLine( "Spawn Parser: skipping unknown creature '{0}' in Third Dawn world", name );
+					}
+
+					continue;
+				}
+
+				valid.Add( name );
+			}
+
+			return (string[])valid.ToArray( typeof( string ) );
+		}
+
 		private static void MakeSpawner( string[] types, string[] fakespawnsA, string[] fakespawnsB, string[] fakespawnsC, string[] fakespawnsD, string[] fakespawnsE, int x, int y, int z, Map map, TimeSpan mintime, TimeSpan maxtime, int homerange, int spawnrange, int spawnid, int npccount, int fakecountA, int fakecountB, int fakecountC, int fakecountD, int fakecountE )
 		{
+			types = FilterValidTypes( types );
+
 			if ( types.Length == 0 )
 				return;
+
+			fakespawnsA = FilterValidTypes( fakespawnsA );
+			fakespawnsB = FilterValidTypes( fakespawnsB );
+			fakespawnsC = FilterValidTypes( fakespawnsC );
+			fakespawnsD = FilterValidTypes( fakespawnsD );
+			fakespawnsE = FilterValidTypes( fakespawnsE );
 
 			ArrayList noneA = new ArrayList();
 			ArrayList noneB = new ArrayList();
@@ -789,29 +829,19 @@ namespace Server
 			ArrayList noneD = new ArrayList();
 			ArrayList noneE = new ArrayList();
 
-			if ( fakespawnsA[0] == "" )
-				noneA = new ArrayList();
-			else
+			if ( fakespawnsA.Length > 0 )
 				noneA = new ArrayList( fakespawnsA );
 
-			if ( fakespawnsB[0] == "" )
-				noneB = new ArrayList();
-			else
+			if ( fakespawnsB.Length > 0 )
 				noneB = new ArrayList( fakespawnsB );
 
-			if ( fakespawnsC[0] == "" )
-				noneC = new ArrayList();
-			else
+			if ( fakespawnsC.Length > 0 )
 				noneC = new ArrayList( fakespawnsC );
 
-			if ( fakespawnsD[0] == "" )
-				noneD = new ArrayList();
-			else
+			if ( fakespawnsD.Length > 0 )
 				noneD = new ArrayList( fakespawnsD );
 
-			if ( fakespawnsE[0] == "" )
-				noneE = new ArrayList();
-			else
+			if ( fakespawnsE.Length > 0 )
 				noneE = new ArrayList( fakespawnsE );
 
 			PremiumSpawner spawner = new PremiumSpawner( npccount, mintime, maxtime, Team, homerange, spawnrange, spawnid, new ArrayList( types ), noneA, noneB, noneC, noneD, noneE, fakecountA, fakecountB, fakecountC, fakecountD, fakecountE );

@@ -43,7 +43,7 @@ namespace Server.Mobiles
 
         public static bool CanConvert(BaseCreature bc)
         {
-            if (bc == null || bc.Deleted || bc.IsParagon || !bc.CanBeParagon)
+            if (bc == null || bc.Deleted || bc.IsParagon || bc.IsChampionSpawn || !bc.CanBeParagon)
                 return false;
 
             if (bc is BaseVendor || bc is BaseEscortable)

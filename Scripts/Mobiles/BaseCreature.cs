@@ -425,6 +425,8 @@ namespace Server.Mobiles
 
 		#endregion
 
+		public bool IsChampionSpawn{ get; set; }
+
 		public virtual bool CanBeParagon{ get{ return true; } }
 
 		[CommandProperty( AccessLevel.GameMaster )]

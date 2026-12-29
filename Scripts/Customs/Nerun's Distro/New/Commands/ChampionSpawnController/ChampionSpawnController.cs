@@ -76,10 +76,7 @@ namespace Server.Engines.CannedEvil
 		        new SpawnRecord( (int)ChampionSpawnType.ForestLord, 1645, 1107, 8 ), // Spirituality
             };
 
-		private SpawnRecord[] m_Tokuno = new SpawnRecord[]
-		{
-			new SpawnRecord( (int)ChampionSpawnType.SleepingDragon, 948, 434, 29 ), // Isamu Jima
-		};
+		private SpawnRecord[] m_Tokuno = new SpawnRecord[0];
 
 		[CommandProperty( AccessLevel.GameMaster )]
 		public bool Active
@@ -272,7 +269,7 @@ namespace Server.Engines.CannedEvil
 				cs.Type = (ChampionSpawnType)r.type;
 			}
 
-// Prevent autorestart of felucca & t2a the spawns
+// Prevent automatic restart of Felucca champion altars; the controller rotates active altars itself.
 
 			if ( restartdisable )
 				cs.RestartDelay = TimeSpan.FromDays( 9999 );
@@ -282,12 +279,23 @@ namespace Server.Engines.CannedEvil
 			return cs;
 		}
 
+		private static Map FindRegisteredMap( string name )
+		{
+			foreach ( Map map in Map.AllMaps )
+			{
+				if ( Insensitive.Equals( map.Name, name ) )
+					return map;
+			}
+
+			return null;
+		}
+
 		private void Generate()
 		{
 			int i = 0;
 
 			for ( i = 0; i<m_Dungeons.Length; i++ )
-			{       
+			{
 				ChampionSpawn cs = CreateAltar( m_Dungeons[i], Map.Felucca, true );
 
 				m_AllSpawn.Add( cs );
@@ -302,20 +310,31 @@ namespace Server.Engines.CannedEvil
 				m_LostLandsSpawn.Add( cs );
 			}
 
-			for ( i = 0; i<m_Ilshenar.Length; i++ )
+			// Third Dawn-era altars only exist on maps that are actually registered.
+			// This shard keeps Felucca as its only playable map, so Ilshenar/Tokuno
+			// altars are skipped unless those maps are enabled in MapDefinitions.cs.
+			Map ilshenar = FindRegisteredMap( "Ilshenar" );
+			if ( ilshenar != null )
 			{
-				ChampionSpawn cs = CreateAltar( m_Ilshenar[i], Map.Ilshenar, false );
-				
-				m_IlshenarSpawn.Add( cs );
-				m_AllSpawn.Add( cs  );
+				for ( i = 0; i<m_Ilshenar.Length; i++ )
+				{
+					ChampionSpawn cs = CreateAltar( m_Ilshenar[i], ilshenar, false );
+
+					m_IlshenarSpawn.Add( cs );
+					m_AllSpawn.Add( cs );
+				}
 			}
 
-			for ( i = 0; i<m_Tokuno.Length; i++ )
+			Map tokuno = FindRegisteredMap( "Tokuno" );
+			if ( tokuno != null )
 			{
-				ChampionSpawn cs = CreateAltar( m_Tokuno[i], Map.Tokuno, false );
-			
-				m_TokunoSpawn.Add( cs );
-				m_AllSpawn.Add( cs );
+				for ( i = 0; i<m_Tokuno.Length; i++ )
+				{
+					ChampionSpawn cs = CreateAltar( m_Tokuno[i], tokuno, false );
+
+					m_TokunoSpawn.Add( cs );
+					m_AllSpawn.Add( cs );
+				}
 			}
 		}
 
