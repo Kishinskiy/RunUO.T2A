@@ -425,11 +425,30 @@ namespace Server.Mobiles
 
 		#endregion
 
+		public virtual bool CanBeParagon{ get{ return true; } }
+
 		[CommandProperty( AccessLevel.GameMaster )]
 		public bool IsParagon
 		{
 			get{ return m_Paragon; }
-			set { }
+			set
+			{
+				if ( m_Paragon == value )
+					return;
+
+				if ( value )
+				{
+					if ( !Paragon.Convert( this ) )
+						return;
+				}
+				else
+				{
+					Paragon.UnConvert( this );
+				}
+
+				m_Paragon = value;
+				InvalidateProperties();
+			}
 		}
 
 		public virtual bool HasManaOveride { get { return false; } }
@@ -3885,13 +3904,32 @@ namespace Server.Mobiles
 
 		public virtual bool IgnoreYoungProtection { get { return false; } }
 
+		public override void OnBeforeSpawn( Point3D location, Map m )
+		{
+			if ( Paragon.CheckConvert( this, location, m ) )
+				IsParagon = true;
+
+			base.OnBeforeSpawn( location, m );
+		}
+
 		public override bool OnBeforeDeath()
 		{
 			int treasureLevel = TreasureMapLevel;
 
 			if ( !Summoned && !NoKillAwards && !IsBonded )
 			{
-				if ( treasureLevel >= 0 )
+				bool paragonChestDropped = false;
+
+				if ( m_Paragon && Paragon.ChestChance > Utility.RandomDouble() )
+				{
+					int chestLevel = treasureLevel >= 1 ? Math.Min( 5, treasureLevel ) : Math.Max( 1, Math.Min( 5, (int)Math.Ceiling( Fame / 4000.0 ) ) );
+					string chestName = !String.IsNullOrEmpty( Name ) ? Name : "Paragon";
+
+					PackItem( new ParagonChest( chestName, chestLevel ) );
+					paragonChestDropped = true;
+				}
+
+				if ( !paragonChestDropped && treasureLevel >= 0 )
 				{
 					if ( Map == Map.Felucca && TreasureMap.LootChance >= Utility.RandomDouble() )
 						PackItem( new TreasureMap( treasureLevel, Map ) );
@@ -4080,6 +4118,8 @@ namespace Server.Mobiles
 
 		public virtual void OnKilledBy( Mobile mob )
 		{
+			if ( m_Paragon && Paragon.CheckArtifactChance( mob, this ) )
+				Paragon.GiveArtifactTo( mob );
 		}
 
 		public override void OnDeath( Container c )

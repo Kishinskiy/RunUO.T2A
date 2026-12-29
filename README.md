@@ -186,6 +186,16 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - Настройки вынесены в `Config/Bestiary.cfg`.
 - Адаптация под T2A: вместо отсутствующего `Config.Get` используется `BestiaryConfig`, сохранение переведено на `BinaryFileWriter`/`BinaryFileReader`, `EventSink.CreatureDeath` заменён хуком `BaseCreature.OnDeath`, `ScrollOfTranscendence` заменён на редкие алмазы, а панель сопротивлений показывает `VirtualArmor` (в T2A нет элементарных сопротивлений).
 
+## Парагоны
+
+В `Scripts/Custom/Paragon` перенесена система парагонов из ServUO, адаптированная под T2A:
+
+- При спавне агрессивных монстров в Felucca есть шанс превращения в парагона (стандартная формула ServUO `1 / round(20 - fame/3200)`: примерно 5–10% в зависимости от Fame, масштабируется через `Paragon.SpawnChanceMultiplier`). Животные, торговцы, эскортные и мирные NPC не превращаются.
+- Парагон получает опознавательный цвет `0x501`, суффикс `(Paragon)`, `×5` максимального здоровья, `+5%` силы, `+20%` ловкости/интеллекта, `+20%` навыков, ускорение движения `×1.2`, `+5` к минимальному и максимальному урону, `×1.4` к Fame/Karma (с ограничением 32000) и усиленную регенерацию.
+- С шансом `Paragon.ChestChance` (по умолчанию 10%) парагон оставляет в трупе `ParagonChest`; уровень сундука берётся из `TreasureMapLevel` или рассчитывается по Fame (1–5).
+- Вместо отсутствующих в T2A AOS-артефактов редкая награда за убийство парагона (`OnKilledBy`) заменена на карту сокровищ 5–6 уровня. Также работают уже существующие ветки парагонов в `Bestiary` (бонус шанса книги) и `WeaponLeveling` (шанс свитка закалки), а также бонусы `GenerateLoot` и `RegenRates`.
+- Настройки: `Config/Paragon.cfg` (`Paragon.Enabled`, `Paragon.SpawnChanceMultiplier`, `Paragon.ChestChance`). Свойство `IsParagon` доступно в `[props` у существ для ручного включения/выключения.
+
 ## Основные файлы
 
 - `Scripts/Items/Misc/PublicMoongate.cs` — врата, кольцо T2A, расписание и команды `[MoonGen`, `[MoonTime`, `[MoonStep`.
@@ -203,3 +213,5 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Data/RandomNpcQuests.xml` — шаблоны случайных поручений для `SmartNpcSystem`.
 - `Scripts/Custom/Bestiary/` — бестиарий: знания о монстрах, бонусы урона/добычи, книги и свитки-трактаты.
 - `Config/Bestiary.cfg` — настройки Bestiary.
+- `Scripts/Custom/Paragon/` — парагоны: превращение при спавне, усиление характеристик, сундуки и награды.
+- `Config/Paragon.cfg` — настройки парагонов.
