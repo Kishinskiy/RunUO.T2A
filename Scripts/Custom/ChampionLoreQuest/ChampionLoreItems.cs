@@ -1188,6 +1188,76 @@ namespace Server.Custom.ChampionLore
         }
     }
 
+    /// <summary>
+    /// Невидимый тайник в каждом из четырёх хранилищ. Detect Hidden находит
+    /// в нём ровно один свиток той подсказки, через которую игрок вошёл.
+    /// </summary>
+    public class ChampionLoreHiddenCache : Item
+    {
+        public static readonly List<ChampionLoreHiddenCache> Instances = new List<ChampionLoreHiddenCache>();
+
+        private string m_RoomKey;
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string RoomKey
+        {
+            get { return m_RoomKey; }
+            set { m_RoomKey = value; }
+        }
+
+        [Constructable]
+        public ChampionLoreHiddenCache()
+            : base(0x0913)
+        {
+            Movable = false;
+            Visible = false;
+            Name = "скрытый тайник со свитком";
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public ChampionLoreHiddenCache(string roomKey)
+            : base(0x0913)
+        {
+            Movable = false;
+            Visible = false;
+            m_RoomKey = roomKey;
+            Name = "скрытый тайник со свитком";
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public ChampionLoreHiddenCache(Serial serial)
+            : base(serial)
+        {
+        }
+
+        public override void OnDelete()
+        {
+            Instances.Remove(this);
+            base.OnDelete();
+        }
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+            writer.Write(m_RoomKey ?? string.Empty);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            reader.ReadInt();
+            m_RoomKey = reader.ReadString();
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+    }
+
     public class ChampionLoreJournal : Item
     {
         [Constructable]

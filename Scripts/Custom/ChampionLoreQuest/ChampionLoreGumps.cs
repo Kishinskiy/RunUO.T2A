@@ -54,9 +54,6 @@ namespace Server.Custom.ChampionLore
     /// </summary>
     public class ChampionLoreJournalGump : Gump
     {
-        private readonly Mobile m_From;
-        private readonly int m_EntryIndex;
-
         public ChampionLoreJournalGump(Mobile from)
             : this(from, -1)
         {
@@ -65,9 +62,6 @@ namespace Server.Custom.ChampionLore
         public ChampionLoreJournalGump(Mobile from, int entryIndex)
             : base(70, 45)
         {
-            m_From = from;
-            m_EntryIndex = entryIndex;
-
             ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, true);
 
             AddPage(0);
@@ -118,9 +112,9 @@ namespace Server.Custom.ChampionLore
 
             string instructions = string.Format(
                 "По всей Британии спрятаны 24 тайных места-подсказки. Часть осматривается навыком <B>Forensics</B> (требуется {0:F1}+), часть — <B>Evaluating Intelligence</B> (требуется {0:F1}+).<br>" +
-                "Каждая подсказка открывает скрытый лаз в одно из четырёх хранилищ и даёт слово-ключ. Внутри используйте <B>Detect Hidden</B>, чтобы найти спрятанный свиток именно этой подсказки, затем расшифруйте его навыком <B>Evaluating Intelligence</B> (требуется {1:F1}+).<br>" +
+                "Каждая подсказка открывает скрытый лаз в одно из четырёх хранилищ и даёт слово-ключ. Внутри используйте <B>Detect Hidden</B>, чтобы найти скрытый свиток именно этой подсказки — он сразу заносится в дневник.<br>" +
                 "Для каждого из шести обликов нужно собрать четыре свитка. Команда <B>[ChampionLore</B> открывает дневник.",
-                ChampionLoreConfig.ClueRequiredSkill, ChampionLoreConfig.FragmentRequiredEvalInt);
+                ChampionLoreConfig.ClueRequiredSkill);
 
             AddHtml(35, 352, 570, 76, instructions, false, false);
         }

@@ -89,11 +89,10 @@ namespace Server.Custom.ChampionLore
 
             int sites = 0;
             int trapdoors = 0;
-            int fragments = 0;
+            int caches = 0;
             int exits = 0;
             int dust = 0;
             int books = 0;
-            int evidence = 0;
             int archives = 0;
 
             for (int i = 0; i < ChampionLoreHeadstone.Instances.Count; i++)
@@ -102,8 +101,8 @@ namespace Server.Custom.ChampionLore
             for (int i = 0; i < ChampionLoreTrapDoor.Instances.Count; i++)
                 if (ChampionLoreTrapDoor.Instances[i] != null && !ChampionLoreTrapDoor.Instances[i].Deleted) trapdoors++;
 
-            for (int i = 0; i < ChampionLoreFragment.Instances.Count; i++)
-                if (ChampionLoreFragment.Instances[i] != null && !ChampionLoreFragment.Instances[i].Deleted) fragments++;
+            for (int i = 0; i < ChampionLoreHiddenCache.Instances.Count; i++)
+                if (ChampionLoreHiddenCache.Instances[i] != null && !ChampionLoreHiddenCache.Instances[i].Deleted) caches++;
 
             for (int i = 0; i < ChampionLoreExit.Instances.Count; i++)
                 if (ChampionLoreExit.Instances[i] != null && !ChampionLoreExit.Instances[i].Deleted) exits++;
@@ -114,15 +113,12 @@ namespace Server.Custom.ChampionLore
             for (int i = 0; i < ChampionLoreMysteriousBook.Instances.Count; i++)
                 if (ChampionLoreMysteriousBook.Instances[i] != null && !ChampionLoreMysteriousBook.Instances[i].Deleted) books++;
 
-            for (int i = 0; i < ChampionLoreEvidenceItem.Instances.Count; i++)
-                if (ChampionLoreEvidenceItem.Instances[i] != null && !ChampionLoreEvidenceItem.Instances[i].Deleted) evidence++;
-
             foreach (Item item in World.Items.Values)
                 if (item is ChampionLoreArchiveBook && !item.Deleted) archives++;
 
             e.Mobile.SendMessage(0x35, string.Format(
-                "[ChampionLore] Места-подсказки: {0}/24, лазы: {1}/24, осколки: {2}/24, выходы: {3}/4, пыль: {4}/4, книги: {5}/4, улики: {6}/20, хроники: {7}/2, подземелье: {8}.",
-                sites, trapdoors, fragments, exits, dust, books, evidence, archives,
+                "[ChampionLore] Места-подсказки: {0}/24, лазы: {1}/24, тайники: {2}/4, выходы: {3}/4, пыль: {4}/4, книги: {5}/4, хроники: {6}/2, подземелье: {7}.",
+                sites, trapdoors, caches, exits, dust, books, archives,
                 m_Dungeon != null && !m_Dungeon.Deleted ? m_Dungeon.Location.ToString() : "нет"));
         }
 
@@ -201,7 +197,6 @@ namespace Server.Custom.ChampionLore
             bool legacyWorld = CleanupLegacySites();
 
             double clueSkill = ChampionLoreConfig.ClueRequiredSkill;
-            double fragmentSkill = ChampionLoreConfig.FragmentRequiredEvalInt;
 
             for (int i = 0; i < ChampionLoreData.Sites.Length; i++)
             {
@@ -216,15 +211,7 @@ namespace Server.Custom.ChampionLore
                 EnsureExit(room);
                 EnsureDustPile(room);
                 EnsureMysteriousBook(room);
-                EnsureEvidence(room);
-            }
-
-            for (int i = 0; i < ChampionLoreData.Entries.Length; i++)
-            {
-                ChampionLoreEntry entry = ChampionLoreData.Entries[i];
-
-                for (int part = 1; part <= 4; part++)
-                    EnsureFragment(entry, part, fragmentSkill, legacyWorld);
+                EnsureHiddenCache(room);
             }
 
             for (int i = 0; i < ChampionLoreData.ArchiveSites.Length; i++)
@@ -290,8 +277,48 @@ namespace Server.Custom.ChampionLore
                 }
             }
 
+            // The old world scroll objects and fake evidence props are replaced by
+            // a single invisible cache per basement. Journal progress is preserved.
+            List<ChampionLoreFragment> oldFragments = new List<ChampionLoreFragment>(ChampionLoreFragment.Instances);
+
+            for (int i = 0; i < oldFragments.Count; i++)
+            {
+                ChampionLoreFragment fragment = oldFragments[i];
+
+                if (fragment == null)
+                    continue;
+
+                if (fragment.Deleted)
+                {
+                    ChampionLoreFragment.Instances.Remove(fragment);
+                    continue;
+                }
+
+                fragment.Delete();
+                migrated = true;
+            }
+
+            List<ChampionLoreEvidenceItem> oldEvidence = new List<ChampionLoreEvidenceItem>(ChampionLoreEvidenceItem.Instances);
+
+            for (int i = 0; i < oldEvidence.Count; i++)
+            {
+                ChampionLoreEvidenceItem evidence = oldEvidence[i];
+
+                if (evidence == null)
+                    continue;
+
+                if (evidence.Deleted)
+                {
+                    ChampionLoreEvidenceItem.Instances.Remove(evidence);
+                    continue;
+                }
+
+                evidence.Delete();
+                migrated = true;
+            }
+
             if (migrated)
-                Console.WriteLine("[ChampionLore] Выполнена миграция мира на 24 места-подсказки и 4 хранилища.");
+                Console.WriteLine("[ChampionLore] Выполнена миграция мира: 24 места-подсказки, 4 хранилища, по одному скрытому свитку в каждом.");
 
             return migrated;
         }
@@ -475,6 +502,49 @@ namespace Server.Custom.ChampionLore
 
             if (book.Map != Map.Felucca || book.X != location.X || book.Y != location.Y || book.Z != location.Z)
                 book.MoveToWorld(location, Map.Felucca);
+        }
+
+        private static void EnsureHiddenCache(ChampionLoreRoom room)
+        {
+            ChampionLoreHiddenCache cache = null;
+
+            for (int i = 0; i < ChampionLoreHiddenCache.Instances.Count; i++)
+            {
+                ChampionLoreHiddenCache candidate = ChampionLoreHiddenCache.Instances[i];
+
+                if (candidate == null || candidate.Deleted)
+                    continue;
+
+                if (string.Equals(candidate.RoomKey, room.Key, StringComparison.OrdinalIgnoreCase))
+                {
+                    cache = candidate;
+                    break;
+                }
+            }
+
+            Point3D location = GetHiddenCacheLocation(room.Key);
+
+            if (cache == null)
+            {
+                cache = new ChampionLoreHiddenCache(room.Key);
+                cache.MoveToWorld(location, Map.Felucca);
+                return;
+            }
+
+            if (cache.Map != Map.Felucca || cache.X != location.X || cache.Y != location.Y || cache.Z != location.Z)
+                cache.MoveToWorld(location, Map.Felucca);
+        }
+
+        private static Point3D GetHiddenCacheLocation(string roomKey)
+        {
+            switch (roomKey)
+            {
+                case "britain": return new Point3D(6244, 2891, 0);
+                case "moonglow": return new Point3D(6200, 2891, 0);
+                case "vesper": return new Point3D(6158, 2896, 0);
+                case "yew": return new Point3D(6297, 2889, 0);
+                default: return new Point3D(6244, 2891, 0);
+            }
         }
 
         private static void EnsureEvidence(ChampionLoreRoom room)
@@ -1053,16 +1123,47 @@ namespace Server.Custom.ChampionLore
                     continue;
                 }
 
-                ChampionLoreFragment fragment = item as ChampionLoreFragment;
+                ChampionLoreHiddenCache cache = item as ChampionLoreHiddenCache;
 
-                if (fragment != null && !fragment.Deleted && !fragment.Visible && progress != null)
+                if (cache != null && !cache.Deleted && progress != null)
                 {
-                    if (progress.HasClue(fragment.RequiredClueKey) && !progress.HasFragment(fragment.EntryKey, fragment.PartIndex))
+                    ChampionLoreSite site = ChampionLoreData.GetSite(progress.LastEntranceSiteKey);
+
+                    if (site == null)
+                        continue;
+
+                    ChampionLoreRoom cacheRoom = ChampionLoreData.GetRoom(cache.RoomKey);
+                    ChampionLoreRoom siteRoom = ChampionLoreData.GetRoomForPart(site.PartIndex);
+
+                    if (cacheRoom == null || siteRoom == null || !string.Equals(cacheRoom.Key, siteRoom.Key, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    found = true;
+
+                    if (progress.HasFragment(site.EntryKey, site.PartIndex))
                     {
-                        fragment.Visible = true;
-                        src.PlaySound(0x3D);
-                        src.SendMessage(0x58, string.Format("Вы обнаружили скрытый свиток: «{0}». Двойной щелчок или Evaluating Intelligence расшифрует его.", fragment.Name));
-                        found = true;
+                        src.SendMessage(0x3B2, "В этом тайнике вы уже находили свой свиток.");
+                        continue;
+                    }
+
+                    ChampionLoreEntry entry = ChampionLoreData.GetEntry(site.EntryKey);
+
+                    if (entry == null || !progress.HasClue(site.Key))
+                        continue;
+
+                    ChampionLoreProgressManager.AddFragment(src, site.EntryKey, site.PartIndex);
+                    src.PlaySound(0x3D);
+                    src.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
+                    src.SendMessage(0x58, string.Format("Вы обнаружили скрытый свиток: {0} — {1}.", entry.ShortName, entry.GetPartTitle(site.PartIndex)));
+
+                    src.CloseGump(typeof(ChampionLoreTextGump));
+                    src.SendGump(new ChampionLoreTextGump(string.Format("{0}: {1} — {2}", entry.Title, ChampionLoreData.GetRomanPart(site.PartIndex), entry.GetPartTitle(site.PartIndex)), entry.GetFragmentText(site.PartIndex)));
+
+                    if (progress.IsComplete(entry.Key))
+                    {
+                        src.SendMessage(0x35, string.Format("Все четыре свитка «{0}» собраны! В дневнике открылась полная запись.", entry.ShortName));
+                        src.PlaySound(0x1F7);
+                        src.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
                     }
                 }
             }
