@@ -79,6 +79,7 @@ namespace Server.Custom.ChampionLore
                     item is ChampionLoreTrapDoor ||
                     item is ChampionLoreExit ||
                     item is ChampionLoreHiddenCache ||
+                    item is ChampionLoreHiddenScroll ||
                     item is ChampionLoreDustPile ||
                     item is ChampionLoreMysteriousBook ||
                     item is ChampionLoreArchiveBook ||
@@ -101,6 +102,7 @@ namespace Server.Custom.ChampionLore
             ChampionLoreTrapDoor.Instances.Clear();
             ChampionLoreExit.Instances.Clear();
             ChampionLoreHiddenCache.Instances.Clear();
+            ChampionLoreHiddenScroll.Instances.Clear();
             ChampionLoreDustPile.Instances.Clear();
             ChampionLoreMysteriousBook.Instances.Clear();
             ChampionLoreArchiveBook.Instances.Clear();
@@ -256,6 +258,18 @@ namespace Server.Custom.ChampionLore
                 if (fragment != null && !fragment.Deleted)
                     fragment.Visible = false;
             }
+
+            List<ChampionLoreHiddenScroll> scrolls = new List<ChampionLoreHiddenScroll>(ChampionLoreHiddenScroll.Instances);
+
+            for (int i = 0; i < scrolls.Count; i++)
+            {
+                ChampionLoreHiddenScroll scroll = scrolls[i];
+
+                if (scroll != null && !scroll.Deleted)
+                    scroll.Delete();
+            }
+
+            ChampionLoreHiddenScroll.Instances.Clear();
         }
 
         public static void EnsureWorld()
@@ -734,11 +748,11 @@ namespace Server.Custom.ChampionLore
         {
             switch (roomKey)
             {
-                case "britain": return new Point3D(6660, 3520, 0);
-                case "moonglow": return new Point3D(6616, 3520, 0);
-                case "vesper": return new Point3D(6574, 3525, 0);
-                case "yew": return new Point3D(6713, 3518, 0);
-                default: return new Point3D(6660, 3520, 0);
+                case "britain": return new Point3D(6667, 3524, 0);
+                case "moonglow": return new Point3D(6622, 3518, 0);
+                case "vesper": return new Point3D(6579, 3526, 0);
+                case "yew": return new Point3D(6723, 3513, 0);
+                default: return new Point3D(6667, 3524, 0);
             }
         }
 
@@ -1296,6 +1310,83 @@ namespace Server.Custom.ChampionLore
             return true;
         }
 
+        public static bool ApplyScrollToJournal(Mobile from, ChampionLoreSite site)
+        {
+            if (from == null || from.Deleted || site == null)
+                return false;
+
+            ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, true);
+
+            if (progress == null || !progress.HasClue(site.Key))
+            {
+                from.SendMessage(0x22, "Сначала найдите подсказку, к которой относится этот свиток.");
+                return false;
+            }
+
+            if (site.IsWandering)
+            {
+                WanderingAltarDefinition def = WanderingAltarsData.Get(site.WanderingKey);
+
+                if (def == null)
+                    return false;
+
+                if (progress.HasFragmentKey(site.Key))
+                {
+                    from.SendMessage(0x3B2, "Этот свиток уже занесён в ваш полевой дневник.");
+                    return false;
+                }
+
+                if (!ChampionLoreProgressManager.AddFragmentKey(from, site.Key))
+                    return false;
+
+                from.PlaySound(0x3D);
+                from.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
+                from.SendMessage(0x58, string.Format("Вы расшифровали свиток: {0}. Запись добавлена в полевой дневник.", def.Title));
+
+                from.CloseGump(typeof(ChampionLoreTextGump));
+                from.SendGump(new ChampionLoreTextGump(def.Title, def.FragmentText));
+
+                if (progress.IsWanderingComplete)
+                {
+                    from.SendMessage(0x35, "Все одиннадцать свитков блуждающих алтарей собраны! В дневнике открылась полная запись.");
+                    from.PlaySound(0x1F7);
+                    from.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
+                }
+
+                return true;
+            }
+
+            ChampionLoreEntry entry = ChampionLoreData.GetEntry(site.EntryKey);
+
+            if (entry == null)
+                return false;
+
+            if (progress.HasFragment(site.EntryKey, site.PartIndex))
+            {
+                from.SendMessage(0x3B2, "Этот свиток уже занесён в ваш полевой дневник.");
+                return false;
+            }
+
+            if (!ChampionLoreProgressManager.AddFragment(from, site.EntryKey, site.PartIndex))
+                return false;
+
+            from.PlaySound(0x3D);
+            from.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
+            from.SendMessage(0x58, string.Format("Вы расшифровали свиток: {0} — {1}. Запись добавлена в полевой дневник.", entry.ShortName, entry.GetPartTitle(site.PartIndex)));
+
+            from.CloseGump(typeof(ChampionLoreTextGump));
+            from.SendGump(new ChampionLoreTextGump(string.Format("{0}: {1} — {2}", entry.Title, ChampionLoreData.GetRomanPart(site.PartIndex), entry.GetPartTitle(site.PartIndex)), entry.GetFragmentText(site.PartIndex)));
+
+            if (progress.IsComplete(entry.Key))
+            {
+                from.SendMessage(0x35, string.Format("Все три свитка «{0}» собраны! В дневнике открылась полная запись.", entry.ShortName));
+                from.PlaySound(0x1F7);
+                from.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
+            }
+
+            return true;
+        }
+
         public static void TryRevealHiddenItems(Mobile src, Point3D p, int range, out bool found)
         {
             found = false;
@@ -1320,83 +1411,62 @@ namespace Server.Custom.ChampionLore
 
                 ChampionLoreHiddenCache cache = item as ChampionLoreHiddenCache;
 
-                if (cache != null && !cache.Deleted && progress != null)
+                if (cache == null || cache.Deleted || progress == null)
+                    continue;
+
+                ChampionLoreSite site = ChampionLoreData.GetSite(progress.LastEntranceSiteKey);
+
+                if (site == null)
+                    continue;
+
+                if (site.IsWandering)
                 {
-                    ChampionLoreSite site = ChampionLoreData.GetSite(progress.LastEntranceSiteKey);
+                    WanderingAltarDefinition def = WanderingAltarsData.Get(site.WanderingKey);
 
-                    if (site == null)
+                    if (def == null || !string.Equals(cache.RoomKey, def.CacheRoomKey, StringComparison.OrdinalIgnoreCase))
                         continue;
-
-                    if (site.IsWandering)
-                    {
-                        WanderingAltarDefinition def = WanderingAltarsData.Get(site.WanderingKey);
-
-                        if (def == null || !string.Equals(cache.RoomKey, def.CacheRoomKey, StringComparison.OrdinalIgnoreCase))
-                            continue;
-
-                        found = true;
-
-                        if (progress.HasFragmentKey(site.Key))
-                        {
-                            src.SendMessage(0x3B2, "В этом тайнике вы уже находили свой свиток.");
-                            continue;
-                        }
-
-                        if (!progress.HasClue(site.Key))
-                            continue;
-
-                        ChampionLoreProgressManager.AddFragmentKey(src, site.Key);
-                        src.PlaySound(0x3D);
-                        src.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
-                        src.SendMessage(0x58, string.Format("Вы обнаружили скрытый свиток: {0}.", def.Title));
-
-                        src.CloseGump(typeof(ChampionLoreTextGump));
-                        src.SendGump(new ChampionLoreTextGump(def.Title, def.FragmentText));
-
-                        if (progress.IsWanderingComplete)
-                        {
-                            src.SendMessage(0x35, "Все одиннадцать свитков блуждающих алтарей собраны! В дневнике открылась полная запись.");
-                            src.PlaySound(0x1F7);
-                            src.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
-                        }
-
-                        continue;
-                    }
-
+                }
+                else
+                {
                     ChampionLoreRoom cacheRoom = ChampionLoreData.GetRoom(cache.RoomKey);
                     ChampionLoreRoom siteRoom = ChampionLoreData.GetRoomForPart(site.PartIndex);
 
                     if (cacheRoom == null || siteRoom == null || !string.Equals(cacheRoom.Key, siteRoom.Key, StringComparison.OrdinalIgnoreCase))
                         continue;
-
-                    found = true;
-
-                    if (progress.HasFragment(site.EntryKey, site.PartIndex))
-                    {
-                        src.SendMessage(0x3B2, "В этом тайнике вы уже находили свой свиток.");
-                        continue;
-                    }
-
-                    ChampionLoreEntry entry = ChampionLoreData.GetEntry(site.EntryKey);
-
-                    if (entry == null || !progress.HasClue(site.Key))
-                        continue;
-
-                    ChampionLoreProgressManager.AddFragment(src, site.EntryKey, site.PartIndex);
-                    src.PlaySound(0x3D);
-                    src.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
-                    src.SendMessage(0x58, string.Format("Вы обнаружили скрытый свиток: {0} — {1}.", entry.ShortName, entry.GetPartTitle(site.PartIndex)));
-
-                    src.CloseGump(typeof(ChampionLoreTextGump));
-                    src.SendGump(new ChampionLoreTextGump(string.Format("{0}: {1} — {2}", entry.Title, ChampionLoreData.GetRomanPart(site.PartIndex), entry.GetPartTitle(site.PartIndex)), entry.GetFragmentText(site.PartIndex)));
-
-                    if (progress.IsComplete(entry.Key))
-                    {
-                        src.SendMessage(0x35, string.Format("Все три свитка «{0}» собраны! В дневнике открылась полная запись.", entry.ShortName));
-                        src.PlaySound(0x1F7);
-                        src.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
-                    }
                 }
+
+                // Искать нужно именно у места тайника, а не в любой точке комнаты.
+                if (!Utility.InRange(p, cache.Location, 2) || !Utility.InRange(src.Location, cache.Location, 3))
+                    continue;
+
+                found = true;
+
+                if (!progress.HasClue(site.Key))
+                    continue;
+
+                bool already = site.IsWandering
+                    ? progress.HasFragmentKey(site.Key)
+                    : progress.HasFragment(site.EntryKey, site.PartIndex);
+
+                if (already)
+                {
+                    src.SendMessage(0x3B2, "В этом тайнике вы уже находили свой свиток.");
+                    continue;
+                }
+
+                if (ChampionLoreHiddenScroll.FindBySite(site.Key) != null)
+                {
+                    src.SendMessage(0x3B2, "Проявленный свиток уже лежит рядом или в вашем рюкзаке.");
+                    continue;
+                }
+
+                ChampionLoreHiddenScroll scroll = new ChampionLoreHiddenScroll(site.Key);
+                scroll.MoveToWorld(cache.Location, cache.Map);
+
+                src.PlaySound(0x3D);
+                src.FixedParticles(0x375A, 9, 20, 5016, 2418, 0, EffectLayer.Head);
+                Effects.SendLocationParticles(EffectItem.Create(cache.Location, cache.Map, EffectItem.DefaultDuration), 0x3728, 10, 10, 2023);
+                src.SendMessage(0x58, "Вы нащупали скрытый свиток! Он проявился рядом — поднимите его в рюкзак и дважды щёлкните по нему, чтобы вписать запись в дневник.");
             }
 
             eable.Free();

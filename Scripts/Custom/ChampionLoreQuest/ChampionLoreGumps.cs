@@ -158,7 +158,7 @@ namespace Server.Custom.ChampionLore
 
             string instructions = string.Format(
                 "По Британии и Землям Потерянным спрятаны 29 тайных мест: 18 для шести постоянных алтарей и 11 для блуждающих. Часть осматривается навыком <B>Forensics</B> (требуется {0:F1}+), часть — <B>Evaluating Intelligence</B> (требуется {0:F1}+).<br>" +
-                "Каждая подсказка открывает скрытый лаз и даёт слово-ключ. Внутри используйте <B>Detect Hidden</B>, чтобы найти скрытый свиток именно этой подсказки.<br>" +
+                "Каждая подсказка открывает скрытый лаз и даёт слово-ключ. Внутри найдите подходящее место у предметов и используйте <B>Detect Hidden</B>, чтобы проявить свиток. Поднимите свиток в рюкзак и дважды щёлкните по нему — запись добавится в дневник.<br>" +
                 "Для каждого из шести обликов нужно собрать три свитка. Блуждающие алтари собраны в отдельную главу: 11 подсказок, 11 отдельных мини-подземелий и один алтарь на свиток. Команда <B>[ChampionLore</B> открывает дневник.",
                 ChampionLoreConfig.ClueRequiredSkill);
 
@@ -199,11 +199,17 @@ namespace Server.Custom.ChampionLore
                     sb.Append("<BASEFONT COLOR=#FFD700>Подсказка найдена, но свиток ещё не найден.</BASEFONT><br>");
                     if (room != null)
                     {
-                        sb.Append("<BASEFONT COLOR=#AAAAAA>Ищите скрытый свиток в хранилище «")
+                        sb.Append("<BASEFONT COLOR=#AAAAAA>В хранилище «")
                           .Append(ChampionLoreHtml.Escape(room.DisplayName))
-                          .Append("» с помощью Detect Hidden (слово-ключ люка: ")
+                          .Append("» найдите место для поиска и используйте Detect Hidden, чтобы проявить свиток (слово-ключ люка: ")
                           .Append(ChampionLoreHtml.Escape(room.Keyword))
-                          .Append(").</BASEFONT><br>");
+                          .Append("). Затем поднимите свиток в рюкзак и дважды щёлкните по нему.</BASEFONT><br>");
+                        if (!string.IsNullOrEmpty(room.HiddenCacheHint))
+                        {
+                            sb.Append("<BASEFONT COLOR=#FFD700>")
+                              .Append(ChampionLoreHtml.Escape(room.HiddenCacheHint))
+                              .Append("</BASEFONT><br>");
+                        }
                     }
                     sb.Append("<BASEFONT COLOR=#E8E0D0>")
                       .Append(ChampionLoreHtml.ToHtml(site.ClueText))
@@ -311,11 +317,11 @@ namespace Server.Custom.ChampionLore
             else if (hasClue)
             {
                 sb.Append("<BASEFONT COLOR=#FFD700>Подсказка найдена, но свиток ещё не найден.</BASEFONT><br>");
-                sb.Append("<BASEFONT COLOR=#AAAAAA>Ищите скрытый свиток в мини-подземелье «")
+                sb.Append("<BASEFONT COLOR=#AAAAAA>В мини-подземелье «")
                   .Append(ChampionLoreHtml.Escape(def.DungeonName))
-                  .Append("» с помощью Detect Hidden (слово-ключ люка: ")
+                  .Append("» найдите подозрительное место и используйте Detect Hidden, чтобы проявить свиток (слово-ключ люка: ")
                   .Append(ChampionLoreHtml.Escape(def.Keyword))
-                  .Append(").</BASEFONT><br>");
+                  .Append("). Затем поднимите свиток в рюкзак и дважды щёлкните по нему.</BASEFONT><br>");
                 sb.Append("<BASEFONT COLOR=#E8E0D0>")
                   .Append(ChampionLoreHtml.ToHtml(site.ClueText))
                   .Append("</BASEFONT><br><br>");

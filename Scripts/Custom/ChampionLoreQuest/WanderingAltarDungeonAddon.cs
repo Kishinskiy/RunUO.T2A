@@ -80,6 +80,9 @@ namespace Server.Items
 
             AddComponent(new AddonComponent(3633), -2, 0, 1);
             AddComponent(new AddonComponent(3633), 2, 0, 1);
+
+            // Старая бочка в углу рядом с местом поиска свитка.
+            AddComponent(new AddonComponent(4014), 5, 5, 1);
         }
 
         public override void OnDelete()

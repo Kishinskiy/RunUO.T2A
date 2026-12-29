@@ -530,6 +530,23 @@ namespace Server.Custom.ChampionLore
             from.PlaySound(0x1FE);
             from.SendMessage(0x35, "Замок щёлкнул, и каменная плита ушла вниз. У точки прибытия видна лестница наверх: дважды щёлкните по ней или сойдите с неё и наступите снова, чтобы вернуться.");
 
+            ChampionLoreSite site = Site;
+
+            if (site != null)
+            {
+                if (site.IsWandering)
+                {
+                    from.SendMessage(0x35, "Свиток спрятан в этом мини-подземелье: найдите подозрительное место и используйте Detect Hidden, чтобы проявить его.");
+                }
+                else
+                {
+                    ChampionLoreRoom room = ChampionLoreData.GetRoomForPart(site.PartIndex);
+
+                    if (room != null && !string.IsNullOrEmpty(room.HiddenCacheHint))
+                        from.SendMessage(0x35, room.HiddenCacheHint);
+                }
+            }
+
             return true;
         }
 
@@ -1245,8 +1262,141 @@ namespace Server.Custom.ChampionLore
     }
 
     /// <summary>
-    /// Невидимый тайник в каждом из четырёх хранилищ. Detect Hidden находит
-    /// в нём ровно один свиток той подсказки, через которую игрок вошёл.
+    /// Свиток, проявившийся в хранилище после Detect Hidden. Его нужно поднять
+    /// в рюкзак и дважды щёлкнуть по нему, чтобы запись добавилась в дневник.
+    /// </summary>
+    public class ChampionLoreHiddenScroll : Item
+    {
+        public static readonly List<ChampionLoreHiddenScroll> Instances = new List<ChampionLoreHiddenScroll>();
+
+        private string m_SiteKey;
+
+        [CommandProperty(AccessLevel.GameMaster)]
+        public string SiteKey
+        {
+            get { return m_SiteKey; }
+            set { m_SiteKey = value; }
+        }
+
+        [Constructable]
+        public ChampionLoreHiddenScroll()
+            : base(0x14F0)
+        {
+            Movable = true;
+            Weight = 0.1;
+            Hue = 0x481;
+            LootType = LootType.Blessed;
+            Name = "древний свиток с обрывком записи";
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+
+        public ChampionLoreHiddenScroll(string siteKey)
+            : this()
+        {
+            m_SiteKey = siteKey ?? string.Empty;
+        }
+
+        public ChampionLoreHiddenScroll(Serial serial)
+            : base(serial)
+        {
+        }
+
+        public static ChampionLoreHiddenScroll FindBySite(string siteKey)
+        {
+            if (string.IsNullOrEmpty(siteKey))
+                return null;
+
+            for (int i = Instances.Count - 1; i >= 0; i--)
+            {
+                ChampionLoreHiddenScroll scroll = Instances[i];
+
+                if (scroll == null || scroll.Deleted)
+                {
+                    Instances.RemoveAt(i);
+                    continue;
+                }
+
+                if (string.Equals(scroll.SiteKey, siteKey, StringComparison.OrdinalIgnoreCase))
+                    return scroll;
+            }
+
+            return null;
+        }
+
+        public override void OnDoubleClick(Mobile from)
+        {
+            if (from == null || from.Deleted || Deleted)
+                return;
+
+            if (!IsChildOf(from.Backpack))
+            {
+                from.SendMessage(0x3B2, "Поднимите свиток в рюкзак и дважды щёлкните по нему уже там.");
+                return;
+            }
+
+            ChampionLoreSite site = ChampionLoreData.GetSite(m_SiteKey);
+
+            if (site == null)
+            {
+                from.SendMessage(0x22, "Письмена на свитке не поддаются расшифровке.");
+                return;
+            }
+
+            ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, true);
+
+            if (progress == null)
+                return;
+
+            if (!progress.HasClue(site.Key))
+            {
+                from.SendMessage(0x22, "Свиток относится к подсказке, которой ещё нет в вашем полевом дневнике.");
+                return;
+            }
+
+            bool already = site.IsWandering
+                ? progress.HasFragmentKey(site.Key)
+                : progress.HasFragment(site.EntryKey, site.PartIndex);
+
+            if (already)
+            {
+                from.SendMessage(0x3B2, "Этот свиток уже занесён в ваш полевой дневник.");
+                Delete();
+                return;
+            }
+
+            if (ChampionLoreQuestSystem.ApplyScrollToJournal(from, site))
+                Delete();
+        }
+
+        public override void OnDelete()
+        {
+            Instances.Remove(this);
+            base.OnDelete();
+        }
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+            writer.Write(m_SiteKey ?? string.Empty);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            reader.ReadInt();
+            m_SiteKey = reader.ReadString();
+
+            if (!Instances.Contains(this))
+                Instances.Add(this);
+        }
+    }
+
+    /// <summary>
+    /// Невидимый тайник в каждом из четырёх хранилищ. Detect Hidden рядом с
+    /// местом поиска проявляет свиток той подсказки, через которую игрок вошёл.
     /// </summary>
     public class ChampionLoreHiddenCache : Item
     {
