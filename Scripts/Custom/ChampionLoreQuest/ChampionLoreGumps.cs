@@ -48,17 +48,43 @@ namespace Server.Custom.ChampionLore
         }
     }
 
+    /// <summary>
+    /// Дневник без использования Gump-страниц: главный экран и карточка облика
+    /// переключаются через Reply и пересоздание окна.
+    /// </summary>
     public class ChampionLoreJournalGump : Gump
     {
+        private readonly Mobile m_From;
+        private readonly int m_EntryIndex;
+
         public ChampionLoreJournalGump(Mobile from)
+            : this(from, -1)
+        {
+        }
+
+        public ChampionLoreJournalGump(Mobile from, int entryIndex)
             : base(70, 45)
         {
+            m_From = from;
+            m_EntryIndex = entryIndex;
+
             ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, true);
 
             AddPage(0);
             AddBackground(0, 0, 640, 480, 0x1E46);
             AddAlphaRegion(12, 12, 616, 456);
 
+            if (entryIndex < 0 || entryIndex >= ChampionLoreData.Entries.Length)
+                BuildOverview(progress);
+            else
+                BuildEntry(ChampionLoreData.Entries[entryIndex], progress);
+
+            AddButton(290, 438, 0x15E1, 0x15E5, 0, GumpButtonType.Reply, 0);
+            AddLabel(325, 440, 0x35, "Закрыть");
+        }
+
+        private void BuildOverview(ChampionLoreProgress progress)
+        {
             AddHtml(25, 16, 590, 30,
                 "<CENTER><BASEFONT COLOR=#FFD700><B>ПОЛЕВОЙ ДНЕВНИК ИСКАТЕЛЯ АЛТАРЕЙ</B></BASEFONT></CENTER>",
                 false, false);
@@ -86,7 +112,7 @@ namespace Server.Custom.ChampionLore
 
                 AddLabel(45, y, hue, entry.Title);
                 AddLabel(320, y, 0x481, status);
-                AddButton(570, y + 2, 4005, 4007, 0, GumpButtonType.Page, i + 1);
+                AddButton(570, y + 2, 4005, 4007, 100 + i, GumpButtonType.Reply, 0);
                 y += 36;
             }
 
@@ -97,20 +123,10 @@ namespace Server.Custom.ChampionLore
                 ChampionLoreConfig.ClueRequiredSkill, ChampionLoreConfig.FragmentRequiredEvalInt);
 
             AddHtml(35, 352, 570, 76, instructions, false, false);
-
-            AddButton(290, 438, 0x15E1, 0x15E5, 0, GumpButtonType.Reply, 0);
-            AddLabel(325, 440, 0x35, "Закрыть");
-
-            for (int i = 0; i < ChampionLoreData.Entries.Length; i++)
-                AddEntryPage(i, ChampionLoreData.Entries[i], progress);
         }
 
-        private void AddEntryPage(int index, ChampionLoreEntry entry, ChampionLoreProgress progress)
+        private void BuildEntry(ChampionLoreEntry entry, ChampionLoreProgress progress)
         {
-            AddPage(index + 1);
-            AddBackground(0, 0, 640, 480, 0x1E46);
-            AddAlphaRegion(12, 12, 616, 456);
-
             AddHtml(25, 16, 590, 34,
                 "<CENTER><BASEFONT COLOR=#FFD700><B>" + ChampionLoreHtml.Escape(entry.Title) + "</B></BASEFONT></CENTER>",
                 false, false);
@@ -179,17 +195,26 @@ namespace Server.Custom.ChampionLore
 
             AddButton(35, 438, 4014, 4016, 1, GumpButtonType.Reply, 0);
             AddLabel(70, 440, 0x35, "К списку записей");
-            AddButton(290, 438, 0x15E1, 0x15E5, 0, GumpButtonType.Reply, 0);
-            AddLabel(325, 440, 0x35, "Закрыть");
         }
 
         public override void OnResponse(NetState sender, RelayInfo info)
         {
-            if (info.ButtonID == 1 && sender != null && sender.Mobile != null)
+            if (sender == null || sender.Mobile == null)
+                return;
+
+            Mobile from = sender.Mobile;
+
+            if (info.ButtonID == 1)
             {
-                sender.Mobile.CloseGump(typeof(ChampionLoreJournalGump));
-                sender.Mobile.SendGump(new ChampionLoreJournalGump(sender.Mobile));
-                sender.Mobile.PlaySound(0x55);
+                from.CloseGump(typeof(ChampionLoreJournalGump));
+                from.SendGump(new ChampionLoreJournalGump(from));
+                from.PlaySound(0x55);
+            }
+            else if (info.ButtonID >= 100 && info.ButtonID < 100 + ChampionLoreData.Entries.Length)
+            {
+                from.CloseGump(typeof(ChampionLoreJournalGump));
+                from.SendGump(new ChampionLoreJournalGump(from, info.ButtonID - 100));
+                from.PlaySound(0x55);
             }
         }
     }
