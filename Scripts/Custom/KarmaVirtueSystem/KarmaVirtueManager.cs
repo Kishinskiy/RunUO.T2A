@@ -128,7 +128,7 @@ namespace Server.Custom.KarmaVirtueSystem
                 from.BoltEffect(0);
                 Effects.SendLocationEffect(from.Location, from.Map, 0x3709, 30, 10, 0x497, 0);
 
-                from.SendMessage(0x22, $"Вы осквернили алтарь {shrine.Virtue} обратной мантрой! Он вспыхнул ТЁМНОЙ энергией Хаоса.");
+                from.SendMessage(0x22, $"Вы осквернили алтарь {shrine.Virtue} обратной мантрой! Он вспыхнул ТЁМНОЙ энергией Хаоса. Бафф: {GetBuffDescription(shrine.Virtue, true)} ({PlayerBuffDuration.TotalHours:0.#} ч.).");
                 _shrineWorldStates[shrine.ID] = 2;
                 _shrineWorldStateExpirations[shrine.ID] = DateTime.UtcNow + ShrineEffectDuration;
                 ApplyBuffInternal(from, shrine.ID, true);
@@ -139,7 +139,7 @@ namespace Server.Custom.KarmaVirtueSystem
                 from.BoltEffect(0);
                 Effects.SendLocationEffect(from.Location, from.Map, 0x375A, 9, 20, 0x5D, 0);
 
-                from.SendMessage(0x5D, $"Вы очистили алтарь {shrine.Virtue}! Он озарился СВЕТОМ Небес.");
+                from.SendMessage(0x5D, $"Вы очистили алтарь {shrine.Virtue}! Он озарился СВЕТОМ Небес. Бафф: {GetBuffDescription(shrine.Virtue, false)} ({PlayerBuffDuration.TotalHours:0.#} ч.).");
                 _shrineWorldStates[shrine.ID] = 1;
                 _shrineWorldStateExpirations[shrine.ID] = DateTime.UtcNow + ShrineEffectDuration;
                 ApplyBuffInternal(from, shrine.ID, false);
@@ -242,6 +242,45 @@ namespace Server.Custom.KarmaVirtueSystem
                 }
             }
             return bonus;
+        }
+        public static string GetBuffDescription(VirtueName virtue, bool isDark)
+        {
+            switch (virtue)
+            {
+                case VirtueName.Valor:
+                    return isDark ? "+20% урона оружием, но +10% получаемого урона от оружия" : "+15% урона оружием по монстрам";
+                case VirtueName.Spirituality:
+                    return isDark ? "+15% урона заклинаний" : "+2 к регенерации HP, стамины и маны";
+                case VirtueName.Honor:
+                    return isDark ? "+20% урона оружием, -10 к шансу защиты" : "+15 к шансу атаки и защиты";
+                case VirtueName.Sacrifice:
+                    return isDark ? "8% похищения жизни при ударе оружием" : "+30% к лечению бинтами";
+                case VirtueName.Justice:
+                    return isDark ? "15% отражения урона от оружия" : "+15 к виртуальной броне";
+                case VirtueName.Honesty:
+                    return isDark ? "+30% золота с монстров" : "+150 удачи (шанс и качество магического лута)";
+                case VirtueName.Compassion:
+                    return isDark ? "-15% получаемого урона от оружия" : "+30% к лечению других бинтами";
+                case VirtueName.Humility:
+                    return isDark ? "+15% к скорости взмаха оружием" : "+8 к силе, ловкости и интеллекту";
+                default:
+                    return "";
+            }
+        }
+        public static int GetWeaponSpeedBonus(Mobile mobile)
+        {
+            return GetAosAttributeBonus(mobile, AosAttribute.WeaponSpeed);
+        }
+        public static int GetPendantLuckBonus(Mobile mobile)
+        {
+            AnkhPendant pendant = GetPendant(mobile);
+            return (mobile != null && mobile.Player && pendant != null) ? pendant.Attributes.Luck : 0;
+        }
+        public static int GetLuckBonus(Mobile mobile)
+        {
+            if (mobile == null || !mobile.Player)
+                return 0;
+            return GetAosAttributeBonus(mobile, AosAttribute.Luck) + GetPendantLuckBonus(mobile);
         }
         // Бонус к резистам от светлого алтаря Справедливости (Justice, ID = 4)
         public static int GetResistanceBonus(Mobile mobile)

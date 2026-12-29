@@ -21,6 +21,11 @@ namespace Server
 
 		public void Generate( Mobile from, Container cont, bool spawning )
 		{
+			Generate( from, cont, spawning, 0 );
+		}
+
+		public void Generate( Mobile from, Container cont, bool spawning, int luck )
+		{
 			if ( cont == null )
 				return;
 
@@ -28,12 +33,23 @@ namespace Server
 			{
 				LootPackEntry entry = m_Entries[i];
 
-				bool shouldAdd = ( entry.Chance > Utility.Random( 10000 ) );
+				int chance = entry.Chance;
+
+				if ( luck > 0 && !entry.IsGold )
+				{
+					// 150 удачи дают +15% к шансу выпадения не-золотого лута
+					chance += (int)( chance * ( luck / 1000.0 ) );
+
+					if ( chance > 10000 )
+						chance = 10000;
+				}
+
+				bool shouldAdd = ( chance > Utility.Random( 10000 ) );
 
 				if ( !shouldAdd )
 					continue;
 
-				Item item = entry.Construct( from, spawning );
+				Item item = entry.Construct( from, spawning, luck );
 
 				if ( item != null )
 				{
@@ -498,7 +514,20 @@ namespace Server
 			set{ m_Items = value; }
 		}
 
+		public bool IsGold
+		{
+			get
+			{
+				return m_Items != null && m_Items.Length == 1 && m_Items[0].Type == typeof( Gold );
+			}
+		}
+
 		public Item Construct( Mobile from, bool spawning )
+		{
+			return Construct( from, spawning, 0 );
+		}
+
+		public Item Construct( Mobile from, bool spawning, int luck )
 		{
 			if ( m_AtSpawnTime != spawning )
 				return null;
@@ -515,7 +544,7 @@ namespace Server
 				LootPackItem item = m_Items[i];
 
 				if ( rnd < item.Chance )
-					return Mutate( from,  item.Construct() );
+					return Mutate( from,  item.Construct(), luck );
 
 				rnd -= item.Chance;
 			}
@@ -523,9 +552,9 @@ namespace Server
 			return null;
 		}
 
-		private int GetRandomOldBonus()
+		private int GetRandomOldBonus( int luckBonus )
 		{
-			int rnd = Utility.RandomMinMax( m_MinIntensity, m_MaxIntensity );
+			int rnd = Utility.RandomMinMax( m_MinIntensity, m_MaxIntensity ) + luckBonus;
 
 			if ( 50 > rnd )
 				return 1;
@@ -550,38 +579,46 @@ namespace Server
 
 		public Item Mutate( Mobile from, Item item )
 		{
+			return Mutate( from, item, 0 );
+		}
+
+		public Item Mutate( Mobile from, Item item, int luck )
+		{
 			if ( item != null )
 			{
+				int luckChance = Math.Min( 10, luck / 50 );
+				int luckBonus = Math.Min( 10, luck / 15 );
+
                 if (item is BaseWeapon || item is BaseArmor || item is BaseJewel || item is BaseHat)
                 {
                     if (item is BaseWeapon)
                     {
                         BaseWeapon weapon = (BaseWeapon)item;
 
-                        if (80 > Utility.Random(100))
-                            weapon.AccuracyLevel = (WeaponAccuracyLevel)GetRandomOldBonus();
+                        if (80 + luckChance > Utility.Random(100))
+                            weapon.AccuracyLevel = (WeaponAccuracyLevel)GetRandomOldBonus( luckBonus );
 
-                        if (60 > Utility.Random(100))
-                            weapon.DamageLevel = (WeaponDamageLevel)GetRandomOldBonus();
+                        if (60 + luckChance > Utility.Random(100))
+                            weapon.DamageLevel = (WeaponDamageLevel)GetRandomOldBonus( luckBonus );
 
-                        if (40 > Utility.Random(100))
-                            weapon.DurabilityLevel = (WeaponDurabilityLevel)GetRandomOldBonus();
+                        if (40 + luckChance > Utility.Random(100))
+                            weapon.DurabilityLevel = (WeaponDurabilityLevel)GetRandomOldBonus( luckBonus );
 
-                        if (5 > Utility.Random(100))
+                        if (5 + luckChance > Utility.Random(100))
                             weapon.Slayer = SlayerName.Silver;
 
-                        if (from != null && weapon.AccuracyLevel == 0 && weapon.DamageLevel == 0 && weapon.DurabilityLevel == 0 && weapon.Slayer == SlayerName.None && 5 > Utility.Random(100))
+                        if (from != null && weapon.AccuracyLevel == 0 && weapon.DamageLevel == 0 && weapon.DurabilityLevel == 0 && weapon.Slayer == SlayerName.None && 5 + luckChance > Utility.Random(100))
                             weapon.Slayer = SlayerGroup.GetLootSlayerType(from.GetType());
                     }
                     else if (item is BaseArmor)
                     {
                         BaseArmor armor = (BaseArmor)item;
 
-                        if (80 > Utility.Random(100))
-                            armor.ProtectionLevel = (ArmorProtectionLevel)GetRandomOldBonus();
+                        if (80 + luckChance > Utility.Random(100))
+                            armor.ProtectionLevel = (ArmorProtectionLevel)GetRandomOldBonus( luckBonus );
 
-                        if (40 > Utility.Random(100))
-                            armor.Durability = (ArmorDurabilityLevel)GetRandomOldBonus();
+                        if (40 + luckChance > Utility.Random(100))
+                            armor.Durability = (ArmorDurabilityLevel)GetRandomOldBonus( luckBonus );
                     }
                 }
                 else if ( item is BaseInstrument )

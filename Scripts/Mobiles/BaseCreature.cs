@@ -3534,7 +3534,23 @@ namespace Server.Mobiles
 				AddItem( backpack );
 			}
 
-			pack.Generate( this, backpack, m_Spawning );
+			int luck = 0;
+
+			if ( !m_Spawning )
+			{
+				Mobile killer = LastKiller;
+
+				if ( killer == null )
+					killer = FindMostRecentDamager( false );
+
+				if ( killer is BaseCreature )
+					killer = ((BaseCreature)killer).GetMaster();
+
+				if ( killer != null && killer.Player )
+					luck = KarmaVirtueManager.GetLuckBonus( killer );
+			}
+
+			pack.Generate( this, backpack, m_Spawning, luck );
 		}
 
 		public bool PackArmor( int minLevel, int maxLevel )

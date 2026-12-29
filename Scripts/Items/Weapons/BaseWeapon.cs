@@ -612,6 +612,10 @@ namespace Server.Items
 				v = 1;
 
             double delayInSeconds = 15000.0 / v;
+
+			int weaponSpeedBonus = KarmaVirtueManager.GetWeaponSpeedBonus( m );
+			if ( weaponSpeedBonus != 0 )
+				delayInSeconds *= 100.0 / ( 100.0 + weaponSpeedBonus );
 			
 			return TimeSpan.FromSeconds( delayInSeconds );
 		}
