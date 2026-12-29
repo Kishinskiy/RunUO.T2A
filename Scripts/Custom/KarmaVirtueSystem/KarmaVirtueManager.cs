@@ -79,7 +79,7 @@ namespace Server.Custom.KarmaVirtueSystem
 
             string speech = e.Speech.Trim().ToUpper();
 
-            if (speech == ChaosShrineMantra && from.Map == Map.Felucca &&
+            if (speech == ChaosShrineMantra.ToUpperInvariant() && from.Map == Map.Felucca &&
                 from.InRange(new Point2D(ChaosShrineX, ChaosShrineY), ChaosShrineRange))
             {
                 e.Handled = true;
@@ -105,7 +105,7 @@ namespace Server.Custom.KarmaVirtueSystem
         }
 
         public const int MinAbsKarmaForShrine = 1000;
-        public const string ChaosShrineMantra = "CHAOS";
+        public const string ChaosShrineMantra = "in vas xen rel";
         public const int ChaosShrineX = 1456;
         public const int ChaosShrineY = 843;
         private const int ChaosShrineRange = 4;
