@@ -128,7 +128,7 @@ namespace Joeku.SR
 
 			if( map == Map.Felucca )
 				i = 0;
-			else if( map == Map.Trammel )
+			else if( Map.Trammel != null && map == Map.Trammel )
 				i = 1;
 
 			return i;

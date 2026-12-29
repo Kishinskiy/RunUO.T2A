@@ -760,16 +760,11 @@ namespace Server
 
 			switch ( map )
 			{
-				case 0://Trammel and Felucca
-					MakeSpawner( types, fakespawnsA, fakespawnsB, fakespawnsC, fakespawnsD, fakespawnsE, x, y, z, Map.Felucca, mintime, maxtime, homerange, spawnrange, spawnid, npccount, fakecountA, fakecountB, fakecountC, fakecountD, fakecountE );
-					MakeSpawner( types, fakespawnsA, fakespawnsB, fakespawnsC, fakespawnsD, fakespawnsE, x, y, z, Map.Trammel, mintime, maxtime, homerange, spawnrange, spawnid, npccount, fakecountA, fakecountB, fakecountC, fakecountD, fakecountE );
-					break;
+				case 0://Felucca (Trammel is not available in T2A)
 				case 1://Felucca
 					MakeSpawner( types, fakespawnsA, fakespawnsB, fakespawnsC, fakespawnsD, fakespawnsE, x, y, z, Map.Felucca, mintime, maxtime, homerange, spawnrange, spawnid, npccount, fakecountA, fakecountB, fakecountC, fakecountD, fakecountE );
 					break;
-				case 2://Trammel
-					MakeSpawner( types, fakespawnsA, fakespawnsB, fakespawnsC, fakespawnsD, fakespawnsE, x, y, z, Map.Trammel, mintime, maxtime, homerange, spawnrange, spawnid, npccount, fakecountA, fakecountB, fakecountC, fakecountD, fakecountE );
-					break;
+				case 2://Trammel (not available in T2A)
 				case 3://Ilshenar (not available in T2A)
 				case 4://Malas (not available in T2A)
 				case 5://Tokuno (not available in T2A)

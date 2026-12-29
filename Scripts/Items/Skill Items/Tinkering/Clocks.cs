@@ -49,16 +49,50 @@ namespace Server.Items
 
 		private static DateTime WorldStart = new DateTime( 1997, 9, 1 );
 
+		// Admin test offset (in UO minutes) applied by the MoonStep command.
+		private static int m_TestOffsetMinutes;
+
+		public static int TestOffsetMinutes
+		{
+			get { return m_TestOffsetMinutes; }
+			set { m_TestOffsetMinutes = value; }
+		}
+
+		public static int GetRawTimeMinutes( int x )
+		{
+			TimeSpan timeSpan = DateTime.Now - WorldStart;
+
+			return (int)(timeSpan.TotalSeconds / SecondsPerUOMinute) + (x / 16);
+		}
+
 		public static MoonPhase GetMoonPhase( Map map, int x )
+		{
+			if ( map != null && map.MapIndex == 1 )
+				return GetTrammelMoonPhase( x );
+
+			return GetFeluccaMoonPhase( x );
+		}
+
+		// Classic T2A lunar phases. Both moons share the same local Britannian
+		// time; Felucca's phase changes every 10 UO minutes and Trammel's
+		// phase changes every 30 UO minutes, offset to match the original
+		// two-hour moongate timetable.
+		public static MoonPhase GetFeluccaMoonPhase( int x )
 		{
 			int hours, minutes, totalMinutes;
 
-			GetTime( map, x, out hours, out minutes, out totalMinutes );
+			GetTime( null, x, out hours, out minutes, out totalMinutes );
 
-			if ( map != null )
-				totalMinutes /= 10 + (map.MapIndex * 20);
+			return (MoonPhase)((totalMinutes / 10) % 8);
+		}
 
-			return (MoonPhase)(totalMinutes % 8);
+		public static MoonPhase GetTrammelMoonPhase( int x )
+		{
+			int hours, minutes, totalMinutes;
+
+			GetTime( null, x, out hours, out minutes, out totalMinutes );
+
+			return (MoonPhase)(((totalMinutes + 10) / 30) % 8);
 		}
 
 		public static void GetTime( Map map, int x, out int hours, out int minutes )
@@ -70,15 +104,10 @@ namespace Server.Items
 
 		public static void GetTime( Map map, int x, out int hours, out int minutes, out int totalMinutes )
 		{
-			TimeSpan timeSpan = DateTime.Now - WorldStart;
-
-			totalMinutes = (int)(timeSpan.TotalSeconds / SecondsPerUOMinute);
+			totalMinutes = GetRawTimeMinutes( x ) + m_TestOffsetMinutes;
 
 			if ( map != null )
 				totalMinutes += map.MapIndex * 320;
-
-			// Really on OSI this must be by subserver
-			totalMinutes += x / 16;
 
 			hours = (totalMinutes / 60) % 24;
 			minutes = totalMinutes % 60;

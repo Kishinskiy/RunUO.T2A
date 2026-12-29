@@ -1,16 +1,15 @@
 using System;
 using System.Collections.Generic;
 using Server.Commands;
-using Server.Gumps;
 using Server.Mobiles;
 using Server.Network;
 using Server.Spells;
 
 namespace Server.Items
 {
-    public class PublicMoongate : Item
+	public class PublicMoongate : Item
 	{
-		public override bool ForceShowProperties{ get{ return ObjectPropertyList.Enabled; } }
+		public override bool ForceShowProperties { get { return ObjectPropertyList.Enabled; } }
 
 		[Constructable]
 		public PublicMoongate() : base( 0xF6C )
@@ -34,24 +33,34 @@ namespace Server.Items
 				from.SendLocalizedMessage( 500446 ); // That is too far away.
 		}
 
-		public override bool OnMoveOver( Mobile m )
+		public override void OnSingleClick( Mobile from )
 		{
-			// Changed so criminals are not blocked by it.
-			if ( m.Player )
-				UseGate( m );
+			int steps = GetStepCount();
 
-			return true;
+			if ( steps == 0 )
+			{
+				from.Send( new AsciiMessage( Serial, ItemID, MessageType.Label, 0, 3, "", "Through the moongate you see nothing." ) );
+				return;
+			}
+
+			PMEntry dest = GetDestination( steps );
+
+			if ( dest == null )
+			{
+				base.OnSingleClick( from );
+				return;
+			}
+
+			from.Send( new AsciiMessage( Serial, ItemID, MessageType.Label, 0, 3, "", String.Format( "Through the moongate you {0}", dest.Description ) ) );
 		}
 
-		public override bool HandlesOnMovement{ get{ return true; } }
-
-		public override void OnMovement( Mobile m, Point3D oldLocation )
+		public override bool OnMoveOver( Mobile m )
 		{
-			if ( m is PlayerMobile )
-			{
-				if ( !Utility.InRange( m.Location, this.Location, 1 ) && Utility.InRange( oldLocation, this.Location, 1 ) )
-					m.CloseGump( typeof( MoongateGump ) );
-			}
+			// Cancel the step onto the gate if it teleported the player.
+			if ( m.Player && UseGate( m ) )
+				return false;
+
+			return true;
 		}
 
 		public bool UseGate( Mobile m )
@@ -71,16 +80,97 @@ namespace Server.Items
 				m.SendLocalizedMessage( 1049616 ); // You are too busy to do that at the moment.
 				return false;
 			}
-			else
+
+			int steps = GetStepCount();
+
+			// Original T2A "Nowhere" phase: stepping through the gate does nothing.
+			if ( steps == 0 )
+				return false;
+
+			PMEntry dest = GetDestination( steps );
+
+			if ( dest == null )
+				return false;
+
+			PMList list = PMList.Felucca;
+
+			BaseCreature.TeleportPets( m, dest.Location, list.Map );
+
+			m.Combatant = null;
+			m.Warmode = false;
+			m.MoveToWorld( dest.Location, list.Map );
+
+			Effects.PlaySound( dest.Location, list.Map, 0x1FE );
+
+			return true;
+		}
+
+		private PMEntry GetDestination( int steps )
+		{
+			PMEntry[] entries = PMList.Felucca.Entries;
+
+			if ( entries == null || entries.Length == 0 )
+				return null;
+
+			return entries[(FindGateIndex() + steps) % entries.Length];
+		}
+
+		private int FindGateIndex()
+		{
+			PMEntry[] entries = PMList.Felucca.Entries;
+			int bestIndex = 0;
+			int bestDistance = Int32.MaxValue;
+
+			for ( int i = 0; i < entries.Length; ++i )
 			{
-				m.CloseGump( typeof( MoongateGump ) );
-				m.SendGump( new MoongateGump( m, this ) );
+				int dx = X - entries[i].Location.X;
+				int dy = Y - entries[i].Location.Y;
+				int distance = (dx * dx) + (dy * dy);
 
-				if ( !m.Hidden || m.AccessLevel == AccessLevel.Player )
-					Effects.PlaySound( m.Location, m.Map, 0x20E );
-
-				return true;
+				if ( distance < bestDistance )
+				{
+					bestDistance = distance;
+					bestIndex = i;
+				}
 			}
+
+			return bestIndex;
+		}
+
+		private int GetStepCount()
+		{
+			// Number of clockwise town-ring steps from Felucca's moon phase
+			// to Trammel's moon phase.
+			int felucca = (int) Clock.GetFeluccaMoonPhase( X );
+			int trammel = (int) Clock.GetTrammelMoonPhase( X );
+
+			return (felucca - trammel + 8) % 8;
+		}
+
+		public static int GetStepCount( int hours, int minutes )
+		{
+			// Original T2A timetable (repeats every two UO hours), equivalent
+			// to the two-moon phase difference above:
+			// 0: 00-10, 1: 10-30, 2: 30-40, 3: 40-60,
+			// 4: 60-70, 5: 70-90, 6: 90-100, 7: 100-120.
+			int cycle = ((hours * 60) + minutes) % 120;
+
+			if ( cycle < 10 )
+				return 0;
+			if ( cycle < 30 )
+				return 1;
+			if ( cycle < 40 )
+				return 2;
+			if ( cycle < 60 )
+				return 3;
+			if ( cycle < 70 )
+				return 4;
+			if ( cycle < 90 )
+				return 5;
+			if ( cycle < 100 )
+				return 6;
+
+			return 7;
 		}
 
 		public override void Serialize( GenericWriter writer )
@@ -100,6 +190,67 @@ namespace Server.Items
 		public static void Initialize()
 		{
 			CommandSystem.Register( "MoonGen", AccessLevel.Administrator, new CommandEventHandler( MoonGen_OnCommand ) );
+			CommandSystem.Register( "MoonTime", AccessLevel.Administrator, new CommandEventHandler( MoonTime_OnCommand ) );
+			CommandSystem.Register( "MoonStep", AccessLevel.Administrator, new CommandEventHandler( MoonStep_OnCommand ) );
+		}
+
+		[Usage( "MoonTime" )]
+		[Description( "Shows current local UO time, moon phases and moongate steps." )]
+		private static void MoonTime_OnCommand( CommandEventArgs e )
+		{
+			Mobile from = e.Mobile;
+			int hours, minutes, totalMinutes;
+
+			Clock.GetTime( null, from.X, out hours, out minutes, out totalMinutes );
+
+			MoonPhase felucca = Clock.GetFeluccaMoonPhase( from.X );
+			MoonPhase trammel = Clock.GetTrammelMoonPhase( from.X );
+			int steps = ((int) felucca - (int) trammel + 8) % 8;
+
+			from.SendMessage( "UO time: {0:D2}:{1:D2} | Felucca: {2} | Trammel: {3} | steps: {4}{5}",
+				hours, minutes, felucca, trammel, steps, steps == 0 ? " (Nowhere)" : "" );
+
+			if ( Clock.TestOffsetMinutes != 0 )
+				from.SendMessage( "Moongate test offset: {0} UO minutes.", Clock.TestOffsetMinutes );
+		}
+
+		[Usage( "MoonStep <0-7|reset>" )]
+		[Description( "Sets the test UO time offset so the local moongate uses the given number of steps (0 = Nowhere), or resets to normal time." )]
+		private static void MoonStep_OnCommand( CommandEventArgs e )
+		{
+			Mobile from = e.Mobile;
+
+			if ( e.Arguments.Length == 0 )
+			{
+				from.SendMessage( "Usage: MoonStep <0-7|reset>" );
+				return;
+			}
+
+			if ( Insensitive.Equals( e.Arguments[0], "reset" ) )
+			{
+				Clock.TestOffsetMinutes = 0;
+				from.SendMessage( "Moongate test time offset reset." );
+				MoonTime_OnCommand( e );
+				return;
+			}
+
+			int steps;
+
+			if ( !Int32.TryParse( e.Arguments[0], out steps ) || steps < 0 || steps > 7 )
+			{
+				from.SendMessage( "Usage: MoonStep <0-7|reset>" );
+				return;
+			}
+
+			// Middle of each phase interval in the 120-minute T2A timetable:
+			// 0: 0-10, 1: 10-30, 2: 30-40, 3: 40-60,
+			// 4: 60-70, 5: 70-90, 6: 90-100, 7: 100-120.
+			int[] cycleMiddle = new int[] { 5, 20, 35, 50, 65, 80, 95, 110 };
+
+			Clock.TestOffsetMinutes = cycleMiddle[steps] - (Clock.GetRawTimeMinutes( from.X ) % 120);
+
+			from.SendMessage( "Moongate test steps set to {0}{1}.", steps, steps == 0 ? " (Nowhere)" : "" );
+			MoonTime_OnCommand( e );
 		}
 
 		[Usage( "MoonGen" )]
@@ -139,9 +290,6 @@ namespace Server.Items
 				Item item = new PublicMoongate();
 
 				item.MoveToWorld( entry.Location, list.Map );
-
-				if ( entry.Number == 1060642 ) // Umbra
-					item.Hue = 0x497;
 			}
 
 			return list.Entries.Length;
@@ -152,6 +300,7 @@ namespace Server.Items
 	{
 		private Point3D m_Location;
 		private int m_Number;
+		private string m_Description;
 
 		public Point3D Location
 		{
@@ -169,10 +318,23 @@ namespace Server.Items
 			}
 		}
 
-		public PMEntry( Point3D loc, int number )
+		public string Description
+		{
+			get
+			{
+				return m_Description;
+			}
+		}
+
+		public PMEntry( Point3D loc, int number ) : this( loc, number, "" )
+		{
+		}
+
+		public PMEntry( Point3D loc, int number, string description )
 		{
 			m_Location = loc;
 			m_Number = number;
+			m_Description = description;
 		}
 	}
 
@@ -222,19 +384,18 @@ namespace Server.Items
 			m_Entries = entries;
 		}
 
+		// Original T2A town ring, in clockwise travel order.
 		public static readonly PMList Felucca =
 			new PMList( 1012001, 1012013, Map.Felucca, new PMEntry[]
 				{
-					new PMEntry( new Point3D( 4467, 1283, 5 ), 1012003 ), // Moonglow
-					new PMEntry( new Point3D( 1336, 1997, 5 ), 1012004 ), // Britain
-					new PMEntry( new Point3D( 1499, 3771, 5 ), 1012005 ), // Jhelom
-					new PMEntry( new Point3D(  771,  752, 5 ), 1012006 ), // Yew
-					new PMEntry( new Point3D( 2701,  692, 5 ), 1012007 ), // Minoc
-					new PMEntry( new Point3D( 1828, 2948,-20), 1012008 ), // Trinsic
-					new PMEntry( new Point3D(  643, 2067, 5 ), 1012009 ), // Skara Brae
-					/* Dynamic Z for Magincia to support both old and new maps. */
-					new PMEntry( new Point3D( 3563, 2139, Map.Felucca.GetAverageZ( 3563, 2139 ) ), 1012010 ), // (New) Magincia
-					new PMEntry( new Point3D( 2711, 2234, 0 ), 1019001 )  // Buccaneer's Den
+					new PMEntry( new Point3D( 1336, 1997, 5 ), 1012004, "see a road to the east and mountains in the distance to the west." ), // Britain
+					new PMEntry( new Point3D( 4467, 1283, 5 ), 1012003, "see a small escarpment to the south and a large city to the north." ), // Moonglow
+					new PMEntry( new Point3D( 3563, 2139, Map.Felucca.GetAverageZ( 3563, 2139 ) ), 1012010, "see what appears to be a small peninsula covered in lush foliage." ), // Magincia
+					new PMEntry( new Point3D(  643, 2067, 5 ), 1012009, "see a small city to the south, while a vast ocean lies in all other directions." ), // Skara Brae
+					new PMEntry( new Point3D( 1828, 2948,-20), 1012008, "see a large sandstone city standing on a far bank of the river to the north." ), // Trinsic
+					new PMEntry( new Point3D( 2701,  692, 5 ), 1012007, "can just make out a road to the southwest and a river to the north." ), // Minoc
+					new PMEntry( new Point3D(  771,  752, 5 ), 1012006, "see deep forest on all sides." ), // Yew
+					new PMEntry( new Point3D( 1499, 3771, 5 ), 1012005, "see a vast body of water to the east while to the west a city can be seen nearby." ) // Jhelom
 				} );
 
 		public static readonly PMList[] UORLists		= new PMList[] { Felucca };
@@ -247,158 +408,5 @@ namespace Server.Items
 		public static readonly PMList[] SEListsYoung	= new PMList[] { Felucca };
 		public static readonly PMList[] RedLists		= new PMList[] { Felucca };
 		public static readonly PMList[] SigilLists		= new PMList[] { Felucca };
-	}
-
-	public class MoongateGump : Gump
-	{
-		private Mobile m_Mobile;
-		private Item m_Moongate;
-		private PMList[] m_Lists;
-
-		public MoongateGump( Mobile mobile, Item moongate ) : base( 100, 100 )
-		{
-			m_Mobile = mobile;
-			m_Moongate = moongate;
-
-			PMList[] checkLists;
-
-			if ( mobile.Player )
-			{
-				if ( mobile.Kills >= 5 )
-				{
-					checkLists = PMList.RedLists;
-				}
-				else
-				{
-					bool young = mobile is PlayerMobile ? ((PlayerMobile)mobile).Young : false;
-					checkLists = young ? PMList.UORListsYoung : PMList.UORLists;
-				}
-			}
-			else
-			{
-				checkLists = PMList.SELists;
-			}
-
-			m_Lists = new PMList[checkLists.Length];
-
-			for ( int i = 0; i < m_Lists.Length; ++i )
-				m_Lists[i] = checkLists[i];
-
-			for ( int i = 0; i < m_Lists.Length; ++i )
-			{
-				if ( m_Lists[i].Map == mobile.Map )
-				{
-					PMList temp = m_Lists[i];
-
-					m_Lists[i] = m_Lists[0];
-					m_Lists[0] = temp;
-
-					break;
-				}
-			}
-
-			AddPage( 0 );
-
-			AddBackground( 0, 0, 380, 280, 5054 );
-
-			AddButton( 10, 210, 4005, 4007, 1, GumpButtonType.Reply, 0 );
-			AddHtmlLocalized( 45, 210, 140, 25, 1011036, false, false ); // OKAY
-
-			AddButton( 10, 235, 4005, 4007, 0, GumpButtonType.Reply, 0 );
-			AddHtmlLocalized( 45, 235, 140, 25, 1011012, false, false ); // CANCEL
-
-			AddHtmlLocalized( 5, 5, 200, 20, 1012011, false, false ); // Pick your destination:
-
-			for ( int i = 0; i < checkLists.Length; ++i )
-			{
-				AddButton( 10, 35 + (i * 25), 2117, 2118, 0, GumpButtonType.Page, Array.IndexOf( m_Lists, checkLists[i] ) + 1 );
-				AddHtmlLocalized( 30, 35 + (i * 25), 150, 20, checkLists[i].Number, false, false );
-			}
-
-			for ( int i = 0; i < m_Lists.Length; ++i )
-				RenderPage( i, Array.IndexOf( checkLists, m_Lists[i] ) );
-		}
-
-		private void RenderPage( int index, int offset )
-		{
-			PMList list = m_Lists[index];
-
-			AddPage( index + 1 );
-
-			AddButton( 10, 35 + (offset * 25), 2117, 2118, 0, GumpButtonType.Page, index + 1 );
-			AddHtmlLocalized( 30, 35 + (offset * 25), 150, 20, list.SelNumber, false, false );
-
-			PMEntry[] entries = list.Entries;
-
-			for ( int i = 0; i < entries.Length; ++i )
-			{
-				AddRadio( 200, 35 + (i * 25), 210, 211, false, (index * 100) + i );
-				AddHtmlLocalized( 225, 35 + (i * 25), 150, 20, entries[i].Number, false, false );
-			}
-		}
-
-		public override void OnResponse( NetState state, RelayInfo info )
-		{
-			if ( info.ButtonID == 0 ) // Cancel
-				return;
-			else if ( m_Mobile.Deleted || m_Moongate.Deleted || m_Mobile.Map == null )
-				return;
-
-			int[] switches = info.Switches;
-
-			if ( switches.Length == 0 )
-				return;
-
-			int switchID = switches[0];
-			int listIndex = switchID / 100;
-			int listEntry = switchID % 100;
-
-			if ( listIndex < 0 || listIndex >= m_Lists.Length )
-				return;
-
-			PMList list = m_Lists[listIndex];
-
-			if ( listEntry < 0 || listEntry >= list.Entries.Length )
-				return;
-
-			PMEntry entry = list.Entries[listEntry];
-
-			if ( !m_Mobile.InRange( m_Moongate.GetWorldLocation(), 1 ) || m_Mobile.Map != m_Moongate.Map )
-			{
-				m_Mobile.SendLocalizedMessage( 1019002 ); // You are too far away to use the gate.
-			}
-			else if ( m_Mobile.Player && m_Mobile.Kills >= 5 && list.Map != Map.Felucca )
-			{
-				m_Mobile.SendLocalizedMessage( 1019004 ); // You are not allowed to travel there.
-			}
-			else if ( m_Mobile.Criminal )
-			{
-				m_Mobile.SendLocalizedMessage( 1005561, "", 0x22 ); // Thou'rt a criminal and cannot escape so easily.
-			}
-			else if ( SpellHelper.CheckCombat( m_Mobile ) )
-			{
-				m_Mobile.SendLocalizedMessage( 1005564, "", 0x22 ); // Wouldst thou flee during the heat of battle??
-			}
-			else if ( m_Mobile.Spell != null )
-			{
-				m_Mobile.SendLocalizedMessage( 1049616 ); // You are too busy to do that at the moment.
-			}
-			else if ( m_Mobile.Map == list.Map && m_Mobile.InRange( entry.Location, 1 ) )
-			{
-				m_Mobile.SendLocalizedMessage( 1019003 ); // You are already there.
-			}
-			else
-			{
-				BaseCreature.TeleportPets( m_Mobile, entry.Location, list.Map );
-
-				m_Mobile.Combatant = null;
-				m_Mobile.Warmode = false;
-				m_Mobile.Hidden = true;
-
-				m_Mobile.MoveToWorld( entry.Location, list.Map );
-
-				Effects.PlaySound( entry.Location, list.Map, 0x1FE );
-			}
-		}
 	}
 }
