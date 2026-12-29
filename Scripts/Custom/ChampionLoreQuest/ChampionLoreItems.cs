@@ -61,6 +61,11 @@ namespace Server.Custom.ChampionLore
                 Instances.Add(this);
         }
 
+        public ChampionLoreHeadstone(Serial serial)
+            : base(serial)
+        {
+        }
+
         public void Investigate(Mobile from)
         {
             if (from == null || from.Deleted || Deleted || from.Map == null)
@@ -261,6 +266,11 @@ namespace Server.Custom.ChampionLore
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
+        }
+
+        public ChampionLoreTrapDoor(Serial serial)
+            : base(serial)
+        {
         }
 
         public static ChampionLoreTrapDoor Find(string siteKey)
@@ -560,6 +570,11 @@ namespace Server.Custom.ChampionLore
                 Instances.Add(this);
         }
 
+        public ChampionLoreDustPile(Serial serial)
+            : base(serial)
+        {
+        }
+
         public void OnForensicEval(Mobile from)
         {
             if (from == null || from.Deleted || Deleted)
@@ -660,6 +675,11 @@ namespace Server.Custom.ChampionLore
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
+        }
+
+        public ChampionLoreMysteriousBook(Serial serial)
+            : base(serial)
+        {
         }
 
         public void OnForensicEval(Mobile from)
@@ -788,6 +808,11 @@ namespace Server.Custom.ChampionLore
             m_Text = text;
         }
 
+        public ChampionLoreParchment(Serial serial)
+            : base(serial)
+        {
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || Deleted)
@@ -878,6 +903,11 @@ namespace Server.Custom.ChampionLore
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
+        }
+
+        public ChampionLoreEvidenceItem(Serial serial)
+            : base(serial)
+        {
         }
 
         public void OnForensicEval(Mobile from)
@@ -998,6 +1028,11 @@ namespace Server.Custom.ChampionLore
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
+        }
+
+        public ChampionLoreFragment(Serial serial)
+            : base(serial)
+        {
         }
 
         private void UpdateAppearance()
@@ -1269,6 +1304,11 @@ namespace Server.Custom.ChampionLore
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
+        }
+
+        public ChampionLoreExit(Serial serial)
+            : base(serial)
+        {
         }
 
         public override void OnDoubleClick(Mobile from)

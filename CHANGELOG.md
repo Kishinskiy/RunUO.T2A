@@ -2,6 +2,13 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-29] — Исправлена загрузка сохранений ChampionLoreQuest
+
+### Исправлено
+
+- Всем сохраняемым классам `ChampionLoreQuest` (`ChampionLoreHeadstone`, `ChampionLoreTrapDoor`, `ChampionLoreDustPile`, `ChampionLoreMysteriousBook`, `ChampionLoreParchment`, `ChampionLoreEvidenceItem`, `ChampionLoreFragment`, `ChampionLoreExit`) добавлены конструкторы `(Serial serial)`. Без них мир с уже созданными объектами падал при загрузке с ошибкой `does not have a serialization constructor`.
+- Проверена загрузка копии рабочего сохранения: все 4 надгробия, 4 люка, 18 осколков, 4 выхода, 4 кучи пыли, 4 книги, 20 улик, 2 хроники и `KhaldunDecorationAddon` корректно восстанавливаются.
+
 ## [2026-12-29] — ChampionLoreQuest переведён на механику и подземелья Going Gumshoe
 
 ### Изменено
