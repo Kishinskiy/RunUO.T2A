@@ -285,24 +285,39 @@ namespace Server.Items
 
         private void BuildFloors()
         {
-            // Walkable interiors of the four Going Gumshoe basement rooms (local
-            // offsets from anchor 6232, 2887, -1). The original decoration is an
-            // overlay over existing floors; Felucca has none at this location.
-            int[][] rooms = new int[][]
+            // In ServUO the four Going Gumshoe basements sit on existing cave
+            // floors of the surrounding map. Felucca has empty water at this
+            // anchor, so rebuild the whole floor footprint of each of the four
+            // basement sections and enclose them with the same stone walls.
+            // Boxes are local offsets from anchor 6232, 2887, -1: x1, y1, x2, y2.
+            int[][] sections = new int[][]
             {
-                new int[] { 10, -3, 14, 10 },   // Britain
-                new int[] { -34, 0, -30, 12 },  // Moonglow
-                new int[] { -78, 9, -64, 18 },  // Vesper
-                new int[] { 62, 0, 73, 8 }      // Yew
+                new int[] { -79, -11, -61, 19 }, // Vesper section
+                new int[] { -35,  -5, -12, 19 }, // Moonglow section
+                new int[] {   6, -15,  32, 11 }, // Britain section
+                new int[] {  50, -19,  80,  9 }  // Yew section
             };
 
-            for (int r = 0; r < rooms.Length; r++)
+            for (int s = 0; s < sections.Length; s++)
             {
-                for (int y = rooms[r][1]; y <= rooms[r][3]; y++)
+                int x1 = sections[s][0];
+                int y1 = sections[s][1];
+                int x2 = sections[s][2];
+                int y2 = sections[s][3];
+
+                for (int y = y1; y <= y2; y++)
                 {
-                    for (int x = rooms[r][0]; x <= rooms[r][2]; x++)
+                    for (int x = x1; x <= x2; x++)
                     {
                         AddComponent(new AddonComponent(0x0517 + ((x + y) & 3)), x, y, 1);
+
+                        // 28 = horizontal stone wall, 27 = vertical stone wall.
+                        // At corners both pieces are added so the box has no gaps.
+                        if (y == y1 || y == y2)
+                            AddComponent(new AddonComponent(28), x, y, 1);
+
+                        if (x == x1 || x == x2)
+                            AddComponent(new AddonComponent(27), x, y, 1);
                     }
                 }
             }
