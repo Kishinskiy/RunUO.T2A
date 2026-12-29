@@ -1744,6 +1744,7 @@
     <Compile Include=".\Custom\WeaponLeveling\WeaponLevelSystem.cs" />
     <Compile Include=".\Custom\WeaponLeveling\WeaponLevelingConfig.cs" />
     <Compile Include=".\Custom\WeaponLeveling\WeaponScrollLoot.cs" />
+    <Compile Include=".\Custom\RandomMarkedRuneSystem\RandomMarkedRuneSystem.cs" />
     <Compile Include=".\Custom\WeaponLeveling\WeaponTemperingScroll.cs" />
     <Compile Include=".\Custom\SmartNpcSystem\SmartNpcSystem.cs" />
     <Compile Include=".\Custom\SmartNpcSystem\RandomNpcQuestSystem.cs" />

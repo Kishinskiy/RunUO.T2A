@@ -2,6 +2,16 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Перенесён RandomMarkedRuneSystem (случайные руны тайников)
+
+### Добавлено
+
+- Портирован мод случайных размеченных рун из ServUO в `Scripts/Custom/RandomMarkedRuneSystem/RandomMarkedRuneSystem.cs`.
+- Добавлена адаптированная под Felucca-only XML-таблица `Data/Custom/CustomRuneSpots.xml` (25 точек: входы в подземелья, алтари, опасные места и глубины подземелий).
+- Добавлены команды `[ReloadRuneSpots` (Administrator) и `[GiveRandomRunes` (GameMaster).
+- В `BaseCreature.OnDeath` добавлен хук `RandomMarkedRuneSystem.HandleCreatureDeath(this, c)` — в T2A нет `EventSink.CreatureDeath`.
+- Вместо отсутствующего в T2A `SkillCapScroll` редкой наградой тайника служит `TreasureMap` 4–6 уровня; все карты и координаты сведены к Felucca.
+
 ## [2026-12-30] — ChampionLore: вид люка и верёвочной лестницы
 
 ### Исправлено

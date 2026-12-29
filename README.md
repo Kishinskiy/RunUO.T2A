@@ -275,6 +275,22 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - В дневнике кнопки «К списку записей» и «К блуждающим алтарям» возвращают на нужный экран.
 - Настройки: `Config/ChampionLoreQuest.cfg` (`Enabled`, `ClueRequiredSkill`, `FragmentRequiredEvalInt`). Существующие алтари и `ChampionMantraSystem` не изменяются.
 
+## RandomMarkedRuneSystem (случайные руны тайников)
+
+В `Scripts/Custom/RandomMarkedRuneSystem/RandomMarkedRuneSystem.cs` перенесён мод случайных размеченных рун из ServUO, адаптированный под Felucca-only T2A:
+
+- **Руна `SecretStashRune`** — особая `RecallRune`, которая при приближении игрока на 8 клеток (или двойном щелчке) активируется и призывает тайник со стражами. После активации руна становится «Опустошена» и больше не срабатывает.
+- **Тайник**: сундук `WoodenChest` с золотом (`3000–7000`, на Felucca ×2), самоцветами (`3 ×` на Felucca) и с шансом 25% — наградой в виде карты сокровищ (`TreasureMap` 4–6 уровня, замена отсутствующего в T2A `SkillCapScroll`). Охраняют 3 случайных стража на Felucca (`Lich`, `OgreLord`, `Gargoyle`, `DreadSpider`), каждый с шансом 30% может быть парагоном. Сундук исчезает через 3 часа.
+- **Источники рун**:
+  - 30% — случайная точка из XML `Data/Custom/CustomRuneSpots.xml` (входы в подземелья, алтари добродетелей, опасные места Felucca и глубины подземелий; разброс 10/25 клеток);
+  - 70% — процедурная точка в диких землях Felucca (вне городов, домов и охраняемых регионов).
+- **Дроп с монстров**: шанс зависит от силы существа — чемпионы и монстры с `Fame >= 24000` — 25%, `Fame >= 15000` — 8%, `Fame >= 7000` — 2.5%, парагоны добавляют +5%. Призванные и приручённые существа игнорируются. В T2A нет `EventSink.CreatureDeath`, поэтому хук вызывается из `BaseCreature.OnDeath` (`RandomMarkedRuneSystem.HandleCreatureDeath(this, c)`).
+- **Карты**: в мире зарегистрирована только Felucca; все точки XML загружаются на Felucca (старые координаты Trammel/других карт также маппятся на Felucca). Если точка из XML недоступна для спавна, используется процедурная точка.
+- **Команды**:
+  - `[ReloadRuneSpots` (Administrator) — перечитать `Data/Custom/CustomRuneSpots.xml`;
+  - `[GiveRandomRunes` (GameMaster) — выдать 5 случайных рун тайников в рюкзак.
+- XML читается через `System.Xml.XmlDocument` (без `System.Xml.Linq`, которого нет в проекте); формат — теги `<Spot title="..." x="..." y="..." z="..." map="Felucca" hue="0x..." radius="..."/>` в секциях `<FixedSpots>` и `<DungeonDeepPoints>`.
+
 ## Основные файлы
 
 - `Scripts/Items/Misc/PublicMoongate.cs` — врата, кольцо T2A, расписание и команды `[MoonGen`, `[MoonTime`, `[MoonStep`.
@@ -298,6 +314,8 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Scripts/Custom/ChampionMantraSystem/` — пробуждение алтарей чемпионов мантрами, кулдаун и `[SyncMantraAltar`.
 - `Scripts/Custom/ChampionLoreQuest/` — 18 обычных и 11 блуждающих мест-подсказок, скрытые лазы с кодовыми словами, четыре хранилища `KhaldunDecorationAddon`, 11 мини-подземелий `WanderingAltarDungeonAddon`, скрытые свитки с `Detect Hidden` и дневник с подсказками об алтарях и мантрах; команды `[ChampionLore`, `[ChampionLoreStatus`.
 - `Config/ChampionLoreQuest.cfg` — настройки ChampionLoreQuest.
+- `Scripts/Custom/RandomMarkedRuneSystem/` — случайные руны тайников (`SecretStashRune`), сундуки со стражами, дроп с монстров, команды `[ReloadRuneSpots`, `[GiveRandomRunes`.
+- `Data/Custom/CustomRuneSpots.xml` — фиксированные и глубинные точки для случайных рун Felucca.
 - `Scripts/Skills/ForensicEval.cs`, `Scripts/Skills/EvalInt.cs`, `Scripts/Skills/Inscribe.cs`, `Scripts/Skills/DetectHidden.cs` — хуки для осмотра мест-подсказок (`Forensics`/`Evaluating Intelligence`), копирования книги (`Inscription`) и поиска скрытых лавов/свитков (`Detect Hidden`).
 - `Config/SoloBalance.cfg` — настройки соло-баланса.
 - `Scripts/Engines/CannedEvil/` — система алтарей чемпионов: `ChampionSpawn`, `ChampionAltar`, `ChampionPlatform`, черепа, Harrower и порталы.

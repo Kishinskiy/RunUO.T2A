@@ -15,6 +15,7 @@ using Server.SkillHandlers;
 using Server.Custom.AvatarRitual;
 using Server.Custom.SmartNPCs;
 using Server.Custom.Bestiary;
+using Server.Custom;
 
 namespace Server.Mobiles
 {
@@ -4313,6 +4314,7 @@ namespace Server.Mobiles
             BestiaryMechanics.HandleCreatureDeath( this, LastKiller, c );
             WeaponLevelSystem.HandleCreatureDeath( this, LastKiller );
             WeaponScrollLoot.HandleCreatureDeath( this, c );
+            RandomMarkedRuneSystem.HandleCreatureDeath( this, c );
 		}
 
 		/* To save on cpu usage, RunUO creatures only reacquire creatures under the following circumstances:
