@@ -223,12 +223,32 @@ DataPath: /Users/oleg/UOClients/UOAOS
 ### Алтари чемпионов
 
 - `[GenChampions` (Administrator) создаёт в Felucca `ChampionSpawnController` в точке `1415, 1695` и 17 алтарей чемпионов: 5 в подземельях (Deceit, Despise, Destard, Fire, Terathan Keep) и 12 в Lost Lands (Desert, Tortoise, Ice West, Oasis, Terra Sanctum, Lord Oaks, Marble, Hopper's Bog, Khaldun, Ice East, Damwin, City of Death). Повторный вызов заменяет старый контроллер и его алтари.
-- Контроллер держит активными 1 алтарь подземелий и 1 алтарь Lost Lands и раз в 72 часа случайным образом переносит активность на другие алтари.
+- Все алтари создаются спящими (`AutoRestart=false`) и не пробуждаются сами. Активация выполняется мантрой рядом с алтарём (в радиусе 5 клеток) на Felucca.
 - Алтари используют оригинальную механику Champion Spawn: волны монстров 4 уровней, красные и белые черепа, 16 уровней развития, вызов босса, награды (золото, артефакты, `ChampionSkull`), повышение добродетели Valor и портал в Star Room.
 - Типы чемпионов: `Abyss` (Semidar), `Arachnid` (Mephitis), `Cold Blood` (Rikktor), `Forest Lord` (Lord Oaks), `Vermin Horde` (Barracoon), `Unholy Terror` (Neira). Для `Forest Lord` восстановлены `Pixie`, `ShadowWisp`, `Kirin`, `Unicorn`, `Centaur`, `EtherealWarrior`, `SerpentineDragon`; для `Abyss` — `FireGargoyle` и `Succubus`.
 - Восстановлены `Harrower`, `HarrowerTentacles`, `ChampionSkullPlatform` и `ChampionSkullBrazier` — платформу черепов можно поставить через `[add ChampionSkullPlatform`.
 - Отдельных команд переключения алтарей нет: управление выполняется через свойства контроллера и алтарей (`[props`). Неактивные алтари можно включать вручную через свойство `Active`.
 - Минионы алтарей не превращаются в парагонов, а боссы чемпионов учитываются соло-балансом как боссы (25% HP/маны, 50% урона, 20% регенерации).
+
+### Активация мантрами (ChampionMantraSystem)
+
+В `Scripts/Custom/ChampionMantraSystem/ChampionMantraSystem.cs` перенесена механика пробуждения алтарей из ServUO:
+
+- Рядом со спящим алтарём нужно произнести мантру его типа (регистр букв не важен):
+
+| Тип алтаря | Мантра |
+| --- | --- |
+| Abyss | `kal vas flam` |
+| Arachnid | `an mani` |
+| Cold Blood | `an ex por` |
+| Forest Lord | `vas corp sanct` |
+| Vermin Horde | `des mani` |
+| Unholy Terror | `corp por` |
+
+- При успешной активации речь блокируется, проигрываются звук и эффекты, над алтарём появляется сообщение `*Мантра принята древними силами*`, а игрок получает уведомление о пробуждении первой волны.
+- После гибели чемпиона алтарь уходит в перезарядку (`RestartDelay`, по умолчанию 10 минут): мантра в это время блокируется и сообщает, что разбудить алтарь сейчас может только Рыцарь Доблести (Knight of Valor).
+- При первом запуске после обновления все существующие алтари усыпляются один раз (маркер `Saves/Custom/ChampionMantraSystem.initialized`), а фоновая проверка раз в минуту не даёт включить `AutoRestart`.
+- Команда `[SyncMantraAltar` (GameMaster) принудительно отключает `AutoRestart` у всех алтарей.
 
 ## Основные файлы
 
@@ -250,6 +270,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Scripts/Custom/Paragon/` — парагоны: превращение при спавне, усиление характеристик, сундуки и награды.
 - `Config/Paragon.cfg` — настройки парагонов.
 - `Scripts/Custom/SoloBalance/` — соло-баланс: здоровье/мана/урон/регенерация/лечение монстров.
+- `Scripts/Custom/ChampionMantraSystem/` — пробуждение алтарей чемпионов мантрами, кулдаун и `[SyncMantraAltar`.
 - `Config/SoloBalance.cfg` — настройки соло-баланса.
 - `Scripts/Engines/CannedEvil/` — система алтарей чемпионов: `ChampionSpawn`, `ChampionAltar`, `ChampionPlatform`, черепа, Harrower и порталы.
 - `Scripts/Items/Champion Artifacts/` — награды-артефакты чемпионов.

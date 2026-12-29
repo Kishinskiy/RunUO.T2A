@@ -1813,6 +1813,7 @@
     <Compile Include=".\Items\Special\Bulk Order Rewards\Blacksmithy\ColoredAnvil.cs" />
     <Compile Include=".\Items\Special\Bulk Order Rewards\Blacksmithy\GlovesOfMining.cs" />
     <Compile Include=".\Items\Special\Bulk Order Rewards\Blacksmithy\PowderOfTemperament.cs" />
+    <Compile Include=".\Custom\ChampionMantraSystem\ChampionMantraSystem.cs" />
     <Compile Include=".\Engines\CannedEvil\ChampionAltar.cs" />
     <Compile Include=".\Engines\CannedEvil\ChampionPlatform.cs" />
     <Compile Include=".\Engines\CannedEvil\ChampionSkull.cs" />

@@ -31,49 +31,51 @@ namespace Server.Engines.CannedEvil
 		public struct SpawnRecord
 		{
 			public int type,x,y,z;
+			public string name;
 
-			public SpawnRecord( int type, int x, int y, int z )			
+			public SpawnRecord( int type, int x, int y, int z, string name )
 			{
 				this.type = type;
 				this.x = x;
 				this.y = y;
 				this.z = z;
+				this.name = name;
 			}
 		}
 
 		private SpawnRecord[] m_Dungeons = new SpawnRecord[]
 		{
-			new SpawnRecord( (int)ChampionSpawnType.UnholyTerror, 5178, 708, 20 ), //Deceit
-			new SpawnRecord( (int)ChampionSpawnType.VerminHorde, 5557, 824, 65 ), // Despise
-			new SpawnRecord( (int)ChampionSpawnType.ColdBlood, 5259, 837, 61 ), // Destard
-			new SpawnRecord( (int)ChampionSpawnType.Abyss, 5814, 1350, 2 ), // Fire
-			new SpawnRecord( (int)ChampionSpawnType.Arachnid, 5190, 1605, 20 ), // TerathanKeep
+			new SpawnRecord( (int)ChampionSpawnType.UnholyTerror, 5178, 708, 20, "Deceit" ),
+			new SpawnRecord( (int)ChampionSpawnType.VerminHorde, 5557, 824, 65, "Despise" ),
+			new SpawnRecord( (int)ChampionSpawnType.ColdBlood, 5259, 837, 61, "Destard" ),
+			new SpawnRecord( (int)ChampionSpawnType.Abyss, 5814, 1350, 2, "Fire" ),
+			new SpawnRecord( (int)ChampionSpawnType.Arachnid, 5190, 1605, 20, "Terathan Keep" ),
 		};
 
 		private SpawnRecord[] m_LostLands = new SpawnRecord[]
 		{
-			new SpawnRecord( 0xff, 5636, 2916, 37 ), // Desert
-			new SpawnRecord( 0xff, 5724, 3991, 42 ), // Tortoise
-			new SpawnRecord( 0xff, 5511, 2360, 40 ), // Ice West
+			new SpawnRecord( 0xff, 5636, 2916, 37, "Desert" ),
+			new SpawnRecord( 0xff, 5724, 3991, 42, "Tortoise" ),
+			new SpawnRecord( 0xff, 5511, 2360, 40, "Ice West" ),
 
-			new SpawnRecord( 0xff, 5549, 2640, 15 ), // Oasis
-			new SpawnRecord( 0xff, 6035, 2944, 52 ), // Terra Sanctum
-			new SpawnRecord( (int)ChampionSpawnType.ForestLord, 5559, 3757, 21 ), // Lord Oaks
+			new SpawnRecord( 0xff, 5549, 2640, 15, "Oasis" ),
+			new SpawnRecord( 0xff, 6035, 2944, 52, "Terra Sanctum" ),
+			new SpawnRecord( (int)ChampionSpawnType.ForestLord, 5559, 3757, 21, "Lord Oaks" ),
 
-			new SpawnRecord( 0xff, 5267, 3171, 104 ), // Marble
-			new SpawnRecord( 0xff, 5954, 3475, 25 ), // Hoppers Boog
-			new SpawnRecord( 0xff, 5982, 3882, 20 ), // Khaldun
+			new SpawnRecord( 0xff, 5267, 3171, 104, "Marble" ),
+			new SpawnRecord( 0xff, 5954, 3475, 25, "Hopper's Bog" ),
+			new SpawnRecord( 0xff, 5982, 3882, 20, "Khaldun" ),
 
-			new SpawnRecord( 0xff, 6038, 2400, 46 ), // Ice East
-			new SpawnRecord( 0xff, 5281, 3368, 51 ), // Damwin
-			new SpawnRecord( 0xff, 5207, 3637, 20 ), // City of Death
+			new SpawnRecord( 0xff, 6038, 2400, 46, "Ice East" ),
+			new SpawnRecord( 0xff, 5281, 3368, 51, "Damwin" ),
+			new SpawnRecord( 0xff, 5207, 3637, 20, "City of Death" ),
 		};
 
 		private SpawnRecord[] m_Ilshenar = new SpawnRecord[]
 		{
-			new SpawnRecord( 0xff, 382, 328, -30 ), // Valor
-			new SpawnRecord( 0xff, 462, 926, -67 ), // Humility
-		        new SpawnRecord( (int)ChampionSpawnType.ForestLord, 1645, 1107, 8 ), // Spirituality
+			new SpawnRecord( 0xff, 382, 328, -30, "Valor" ),
+			new SpawnRecord( 0xff, 462, 926, -67, "Humility" ),
+		        new SpawnRecord( (int)ChampionSpawnType.ForestLord, 1645, 1107, 8, "Spirituality" )
             };
 
 		private SpawnRecord[] m_Tokuno = new SpawnRecord[0];
@@ -244,11 +246,12 @@ namespace Server.Engines.CannedEvil
 			}
 		}
 
-		private ChampionSpawn CreateAltar( SpawnRecord r, Map m, bool restartdisable )
+		private ChampionSpawn CreateAltar( SpawnRecord r, Map m )
 		{
 			ChampionSpawn cs = new ChampionSpawn();
 
 			Point3D loc = new Point3D( r.x, r.y, r.z );
+			cs.SpawnName = r.name;
 
 			if ( r.type == 0xff )	
 			{
@@ -269,10 +272,9 @@ namespace Server.Engines.CannedEvil
 				cs.Type = (ChampionSpawnType)r.type;
 			}
 
-// Prevent automatic restart of Felucca champion altars; the controller rotates active altars itself.
-
-			if ( restartdisable )
-				cs.RestartDelay = TimeSpan.FromDays( 9999 );
+			// Altars are awakened by ChampionMantraSystem. They never self-restart;
+			// after a champion dies RestartDelay only controls the mantra cooldown.
+			cs.AutoRestart = false;
 
 			cs.MoveToWorld( loc, m );
 
@@ -296,7 +298,7 @@ namespace Server.Engines.CannedEvil
 
 			for ( i = 0; i<m_Dungeons.Length; i++ )
 			{
-				ChampionSpawn cs = CreateAltar( m_Dungeons[i], Map.Felucca, true );
+				ChampionSpawn cs = CreateAltar( m_Dungeons[i], Map.Felucca );
 
 				m_AllSpawn.Add( cs );
 				m_DungeonsSpawn.Add( cs );
@@ -304,7 +306,7 @@ namespace Server.Engines.CannedEvil
 
 			for ( i = 0; i<m_LostLands.Length; i++ )
 			{
-				ChampionSpawn cs = CreateAltar( m_LostLands[i], Map.Felucca, true );
+				ChampionSpawn cs = CreateAltar( m_LostLands[i], Map.Felucca );
 
 				m_AllSpawn.Add( cs );
 				m_LostLandsSpawn.Add( cs );
@@ -318,7 +320,7 @@ namespace Server.Engines.CannedEvil
 			{
 				for ( i = 0; i<m_Ilshenar.Length; i++ )
 				{
-					ChampionSpawn cs = CreateAltar( m_Ilshenar[i], ilshenar, false );
+					ChampionSpawn cs = CreateAltar( m_Ilshenar[i], ilshenar );
 
 					m_IlshenarSpawn.Add( cs );
 					m_AllSpawn.Add( cs );
@@ -330,7 +332,7 @@ namespace Server.Engines.CannedEvil
 			{
 				for ( i = 0; i<m_Tokuno.Length; i++ )
 				{
-					ChampionSpawn cs = CreateAltar( m_Tokuno[i], tokuno, false );
+					ChampionSpawn cs = CreateAltar( m_Tokuno[i], tokuno );
 
 					m_TokunoSpawn.Add( cs );
 					m_AllSpawn.Add( cs );
@@ -377,25 +379,8 @@ namespace Server.Engines.CannedEvil
 
 			m_Active = true;
 
-			if (m_Timer == null)
-			{
+			if ( m_Timer == null )
 				m_Timer = new RandomizeTimer( this, m_RandomizeDelay );
-			}
-
-			Randomize( m_DungeonsSpawn );
-			Randomize( m_LostLandsSpawn );
-
-			foreach( ChampionSpawn cs in m_IlshenarSpawn )
-			{
-				if ( !cs.Deleted )
-					cs.Active = true;
-			}
-
-			foreach( ChampionSpawn cs in m_TokunoSpawn )
-			{
-				if ( !cs.Deleted )
-					cs.Active = true;
-			}
 
 			m_Timer.Start();
 		}
@@ -453,9 +438,7 @@ namespace Server.Engines.CannedEvil
 				return;
 			}
 
-			Randomize( m_DungeonsSpawn );
-			Randomize( m_LostLandsSpawn );
-
+			// Altars are awakened only by their mantras; keep the timer alive for compatibility.
 			m_Timer.Start();
 		}
 

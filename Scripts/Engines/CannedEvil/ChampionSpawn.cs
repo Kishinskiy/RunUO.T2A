@@ -10,6 +10,13 @@ namespace Server.Engines.CannedEvil
 {
     public class ChampionSpawn : Item
 	{
+		private static readonly List<ChampionSpawn> m_AllSpawns = new List<ChampionSpawn>();
+
+		public static List<ChampionSpawn> AllSpawns
+		{
+			get { return m_AllSpawns; }
+		}
+
 		[CommandProperty( AccessLevel.GameMaster )]
 		public int SpawnSzMod
 		{
@@ -71,6 +78,9 @@ namespace Server.Engines.CannedEvil
 		[Constructable]
 		public ChampionSpawn() : base( 0xBD2 )
 		{
+			if ( !m_AllSpawns.Contains( this ) )
+				m_AllSpawns.Add( this );
+
 			Movable = false;
 			Visible = false;
 
@@ -119,6 +129,20 @@ namespace Server.Engines.CannedEvil
 				m_Region = new ChampionSpawnRegion( this );
 			}
 			*/
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public string SpawnName
+		{
+			get;
+			set;
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public bool AutoRestart
+		{
+			get;
+			set;
 		}
 
 		[CommandProperty( AccessLevel.GameMaster )]
@@ -388,6 +412,13 @@ namespace Server.Engines.CannedEvil
 
 		public void EndRestart()
 		{
+			if( !AutoRestart )
+			{
+				m_RestartTimer = null;
+				m_HasBeenAdvanced = false;
+				return;
+			}
+
 			if( RandomizeType )
 			{
 				switch( Utility.Random( 5 ) )
@@ -902,6 +933,8 @@ namespace Server.Engines.CannedEvil
 			if( m_Champion != null && !m_Champion.Player )
 				m_Champion.Delete();
 
+			m_AllSpawns.Remove( this );
+
 			Stop();
 
 			UpdateRegion();
@@ -909,6 +942,8 @@ namespace Server.Engines.CannedEvil
 
 		public ChampionSpawn( Serial serial ) : base( serial )
 		{
+			if ( !m_AllSpawns.Contains( this ) )
+				m_AllSpawns.Add( this );
 		}
 
 		public virtual void RegisterDamageTo( Mobile m )
@@ -1001,8 +1036,10 @@ namespace Server.Engines.CannedEvil
 		{
 			base.Serialize( writer );
 
-			writer.Write( (int)6 ); // version
+			writer.Write( (int)7 ); // version
 
+			writer.Write( SpawnName );
+			writer.Write( AutoRestart );
 			writer.Write( ( int ) m_SPawnSzMod );
 			writer.Write( m_DamageEntries.Count );
 			foreach (KeyValuePair<Mobile, int> kvp in m_DamageEntries)
@@ -1048,9 +1085,17 @@ namespace Server.Engines.CannedEvil
 			int version = reader.ReadInt();
 
 			m_SPawnSzMod = 12;
+			SpawnName = null;
+			AutoRestart = false;
 
 			switch( version )
 			{
+				case 7:
+				{
+					SpawnName = reader.ReadString();
+					AutoRestart = reader.ReadBool();
+					goto case 6;
+				}
 				case 6:
 				{
 					m_SPawnSzMod = reader.ReadInt();
