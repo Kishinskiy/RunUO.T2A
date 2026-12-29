@@ -129,7 +129,7 @@ namespace Server.Custom.ChampionLore
                 Keyword = "boreas",
                 HeadstoneItemID = 0x1180,
                 HeadstoneName = "повреждённое надгробие на старом кладбище Британии",
-                HeadstoneLocation = new Point3D(1378, 1445, 10),
+                HeadstoneLocation = new Point3D(1378, 1447, 10),
                 TrapDoorLocation = new Point3D(1369, 1465, 10),
                 BasementArrival = new Point3D(6658, 3521, 0),
                 RoomIndex = 0,
@@ -636,7 +636,7 @@ namespace Server.Custom.ChampionLore
         {
             ChampionLoreSite[] sites = new ChampionLoreSite[]
             {
-                MakeSite("unholy_terror", 1, SkillName.Forensics, 0x1180, "расколотое надгробие на Британском кладбище", new Point3D(1377, 1478, 10), new Point3D(1371, 1481, 10), "Британское кладбище к югу от города: старое надгробие у центральной аллеи, которого стараются избегать могильщики."),
+                MakeSite("unholy_terror", 1, SkillName.Forensics, 0x1180, "расколотое надгробие на Британском кладбище", new Point3D(1377, 1478, 10), new Point3D(1359, 1482, 10), "Британское кладбище к югу от города: старое надгробие у центральной аллеи, которого стараются избегать могильщики."),
                 MakeSite("unholy_terror", 2, SkillName.EvalInt, 0x1166, "чёрный камень с рунами у входа в Deceit", new Point3D(4111, 432, 5), new Point3D(4111, 431, 5), "Скалы у входа в Deceit к северо-востоку от Британии: тёмный камень с рунами у самой тропы."),
                 MakeSite("unholy_terror", 3, SkillName.Forensics, 0x1180, "старый могильный камень в Коуве", new Point3D(2263, 1237, 0), new Point3D(2263, 1236, 0), "Коув, старое кладбище у дороги: наклонённый могильный камень с осыпавшейся надписью."),
                 MakeSite("vermin_horde", 1, SkillName.Forensics, 0x0E43, "изрытый крысами ларь у Британской канализации", new Point3D(1492, 1637, 20), new Point3D(1492, 1636, 20), "Британия, вход в старую канализацию: каменный ларь, изгрызенный крысами."),
