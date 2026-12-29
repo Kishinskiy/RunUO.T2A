@@ -654,6 +654,52 @@ namespace Server
 			}
 		}
 
+		[CommandProperty( AccessLevel.GameMaster )]
+		public int CraftedResource
+		{
+			get
+			{
+				CompactInfo info = LookupCompactInfo();
+
+				if ( info != null )
+					return info.m_CraftedResource;
+
+				return 0;
+			}
+			set
+			{
+				CompactInfo info = AcquireCompactInfo();
+
+				info.m_CraftedResource = value;
+
+				if ( info.m_CraftedResource == 0 )
+					VerifyCompactInfo();
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public int CraftedQuality
+		{
+			get
+			{
+				CompactInfo info = LookupCompactInfo();
+
+				if ( info != null )
+					return info.m_CraftedQuality;
+
+				return 0;
+			}
+			set
+			{
+				CompactInfo info = AcquireCompactInfo();
+
+				info.m_CraftedQuality = value;
+
+				if ( info.m_CraftedQuality == 0 )
+					VerifyCompactInfo();
+			}
+		}
+
 		/// <summary>
 		/// The <see cref="Mobile" /> who is currently <see cref="Mobile.Holding">holding</see> this item.
 		/// </summary>
@@ -707,6 +753,8 @@ namespace Server
 
 			public int m_TempFlags;
 			public int m_SavedFlags;
+			public int m_CraftedResource;
+			public int m_CraftedQuality;
 
 			public double m_Weight = -1;
 		}
@@ -785,6 +833,8 @@ namespace Server
 							|| ( info.m_Spawner != null )
 							|| ( info.m_TempFlags != 0 )
 							|| ( info.m_SavedFlags != 0 )
+							|| ( info.m_CraftedResource != 0 )
+							|| ( info.m_CraftedQuality != 0 )
 							|| ( info.m_Weight != -1 );
 
 			if ( !isValid )
@@ -1918,7 +1968,9 @@ namespace Server
 			HeldBy			= 0x00800000,
 			IntWeight		= 0x01000000,
 			SavedFlags		= 0x02000000,
-			NullWeight		= 0x04000000
+			NullWeight		= 0x04000000,
+			CraftedResource	= 0x08000000,
+			CraftedQuality	= 0x10000000
 		}
 
 		private static bool GetSaveFlag( SaveFlag flags, SaveFlag toGet )
@@ -1996,6 +2048,10 @@ namespace Server
 				flags |= SaveFlag.HeldBy;
 			if ( info != null && info.m_SavedFlags != 0 )
 				flags |= SaveFlag.SavedFlags;
+			if ( info != null && info.m_CraftedResource != 0 )
+				flags |= SaveFlag.CraftedResource;
+			if ( info != null && info.m_CraftedQuality != 0 )
+				flags |= SaveFlag.CraftedQuality;
 
 			if ( info == null || info.m_Weight == -1 )
 			{
@@ -2124,6 +2180,12 @@ namespace Server
 
 			if ( GetSaveFlag( flags, SaveFlag.SavedFlags ) )
 				writer.WriteEncodedInt( info.m_SavedFlags );
+
+			if ( GetSaveFlag( flags, SaveFlag.CraftedResource ) )
+				writer.WriteEncodedInt( info.m_CraftedResource );
+
+			if ( GetSaveFlag( flags, SaveFlag.CraftedQuality ) )
+				writer.WriteEncodedInt( info.m_CraftedQuality );
 		}
 
 		public IPooledEnumerable GetObjectsInRange( int range )
@@ -2410,6 +2472,12 @@ namespace Server
 
 					if ( GetSaveFlag( flags, SaveFlag.SavedFlags ) )
 						AcquireCompactInfo().m_SavedFlags = reader.ReadEncodedInt();
+
+					if ( GetSaveFlag( flags, SaveFlag.CraftedResource ) )
+						AcquireCompactInfo().m_CraftedResource = reader.ReadEncodedInt();
+
+					if ( GetSaveFlag( flags, SaveFlag.CraftedQuality ) )
+						AcquireCompactInfo().m_CraftedQuality = reader.ReadEncodedInt();
 
 					if ( m_Map != null && m_Parent == null )
 						m_Map.OnEnter( this );

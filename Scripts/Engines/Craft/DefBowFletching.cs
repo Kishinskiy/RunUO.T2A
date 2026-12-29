@@ -108,6 +108,15 @@ namespace Server.Engines.Craft
 			AddCraft( typeof( HeavyCrossbow ), 1044566, 1025117, 80.0, 120.0, typeof( Log ), 1044041, 10, 1044351 );
 			MarkOption = true;
 			Repair = false;
+
+			SetSubRes( typeof( Log ), 1072643 );
+			AddSubRes( typeof( Log ), 1072643, 00.0, 1044041, 1072652 );
+			AddSubRes( typeof( OakLog ), 1072644, 65.0, 1044041, 1072652 );
+			AddSubRes( typeof( AshLog ), 1072645, 80.0, 1044041, 1072652 );
+			AddSubRes( typeof( YewLog ), 1072646, 95.0, 1044041, 1072652 );
+			AddSubRes( typeof( HeartwoodLog ), 1072647, 100.0, 1044041, 1072652 );
+			AddSubRes( typeof( BloodwoodLog ), 1072648, 100.0, 1044041, 1072652 );
+			AddSubRes( typeof( FrostwoodLog ), 1072649, 100.0, 1044041, 1072652 );
 		}
 	}
 }

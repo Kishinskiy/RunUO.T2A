@@ -1085,6 +1085,17 @@ namespace Server.Engines.Craft
 
                 tool.UsesRemaining--;
 
+                if (craftSystem is DefBlacksmithy)
+                {
+                    AncientSmithyHammer hammer = from.FindItemOnLayer(Layer.OneHanded) as AncientSmithyHammer;
+                    if (hammer != null && hammer != tool)
+                    {
+                        hammer.UsesRemaining--;
+                        if (hammer.UsesRemaining < 1)
+                            hammer.Delete();
+                    }
+                }
+
                 if (tool.UsesRemaining < 1 && tool.BreakOnDepletion)
                     toolBroken = true;
 
@@ -1114,6 +1125,30 @@ namespace Server.Engines.Craft
                         endquality = ((ICraftable)item).OnCraft(quality, makersMark, from, craftSystem, typeRes, tool, this, resHue);
                     else if (item.Hue == 0)
                         item.Hue = resHue;
+
+                    CraftSubResCol subResCol = (m_UseSubRes2 ? craftSystem.CraftSubRes2 : craftSystem.CraftSubRes);
+                    bool usesSubRes = false;
+
+                    for (int i = 0; i < m_arCraftRes.Count; ++i)
+                    {
+                        if (subResCol != null && subResCol.ResType != null && m_arCraftRes.GetAt(i).ItemType == subResCol.ResType)
+                        {
+                            usesSubRes = true;
+                            break;
+                        }
+                    }
+
+                    Type actualResourceType = null;
+
+                    if (usesSubRes)
+                        actualResourceType = typeRes ?? subResCol.ResType;
+                    else if (m_arCraftRes.Count > 0)
+                        actualResourceType = m_arCraftRes.GetAt(0).ItemType;
+
+                    CraftResource craftedResource = actualResourceType != null ? CraftResources.GetFromType(actualResourceType) : CraftResource.None;
+
+                    item.CraftedResource = (int)craftedResource;
+                    item.CraftedQuality = (quality == 2 ? 2 : 1);
 
                     if (maxAmount > 0)
                     {

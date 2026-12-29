@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Server.Engines.BulkOrders;
+using Server.Items;
 
 namespace Server.Mobiles
 {
@@ -57,6 +59,51 @@ namespace Server.Mobiles
 				e.Handled = true;
 			}
 		}
+
+
+		#region Bulk Orders
+		public override Item CreateBulkOrder( Mobile from, bool fromContextMenu )
+		{
+			PlayerMobile pm = from as PlayerMobile;
+
+			if ( pm != null && pm.NextInscriptionBulkOrder == TimeSpan.Zero && ( fromContextMenu || 0.2 > Utility.RandomDouble() ) )
+			{
+				double theirSkill = pm.Skills[SkillName.Inscribe].Base;
+
+				if ( theirSkill >= 70.1 )
+					pm.NextInscriptionBulkOrder = TimeSpan.FromHours( 6.0 );
+				else if ( theirSkill >= 50.1 )
+					pm.NextInscriptionBulkOrder = TimeSpan.FromHours( 2.0 );
+				else
+					pm.NextInscriptionBulkOrder = TimeSpan.FromHours( 1.0 );
+
+				if ( theirSkill >= 70.1 && ( ( theirSkill - 40.0 ) / 300.0 ) > Utility.RandomDouble() )
+					return new LargeInscriptionBOD();
+
+				return SmallInscriptionBOD.CreateRandomFor( from );
+			}
+
+			return null;
+		}
+
+		public override bool IsValidBulkOrder( Item item )
+		{
+			return ( item is SmallInscriptionBOD || item is LargeInscriptionBOD );
+		}
+
+		public override bool SupportsBulkOrders( Mobile from )
+		{
+			return ( from is PlayerMobile && from.Skills[SkillName.Inscribe].Base > 0 );
+		}
+
+		public override TimeSpan GetNextBulkOrder( Mobile from )
+		{
+			if ( from is PlayerMobile )
+				return ( (PlayerMobile)from ).NextInscriptionBulkOrder;
+
+			return TimeSpan.Zero;
+		}
+		#endregion
 
 		public Scribe( Serial serial ) : base( serial )
 		{

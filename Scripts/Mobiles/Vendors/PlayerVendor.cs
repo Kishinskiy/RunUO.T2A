@@ -111,7 +111,7 @@ namespace Server.Mobiles
 			if ( !base.CheckItemUse( from, item ) )
 				return false;
 
-			if ( item is Container )
+			if ( item is Container || item is Engines.BulkOrders.BulkOrderBook )
 				return true;
 
 			from.SendLocalizedMessage( 500447 ); // That is not accessible.
@@ -1188,7 +1188,7 @@ namespace Server.Mobiles
 						else
 							setPrice = true;
 					}
-					else if ( item is BaseBook )
+					else if ( item is BaseBook || item is Engines.BulkOrders.BulkOrderBook )
 					{
 						setPrice = true;
 					}

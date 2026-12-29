@@ -1704,6 +1704,11 @@ namespace Server.Items
 			if ( resourceType == null )
 				resourceType = craftItem.Resources.GetAt( 0 ).ItemType;
 
+			CraftResource craftedResource = CraftResources.GetFromType( resourceType );
+
+			if ( craftedResource != CraftResource.None )
+				Resource = craftedResource;
+
 			if ( tool is BaseRunicTool )
 			{
 				CraftResource thisResource = CraftResources.GetFromType( resourceType );

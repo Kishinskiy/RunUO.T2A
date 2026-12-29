@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using Server.Engines.BulkOrders;
+using Server.Items;
 
 namespace Server.Mobiles
 {
@@ -38,6 +41,51 @@ namespace Server.Mobiles
 			m_SBInfos.Add( new SBBowyer() );
 			m_SBInfos.Add( new SBRangedWeapon() );
 		}
+
+
+		#region Bulk Orders
+		public override Item CreateBulkOrder( Mobile from, bool fromContextMenu )
+		{
+			PlayerMobile pm = from as PlayerMobile;
+
+			if ( pm != null && pm.NextFletchingBulkOrder == TimeSpan.Zero && ( fromContextMenu || 0.2 > Utility.RandomDouble() ) )
+			{
+				double theirSkill = pm.Skills[SkillName.Fletching].Base;
+
+				if ( theirSkill >= 70.1 )
+					pm.NextFletchingBulkOrder = TimeSpan.FromHours( 6.0 );
+				else if ( theirSkill >= 50.1 )
+					pm.NextFletchingBulkOrder = TimeSpan.FromHours( 2.0 );
+				else
+					pm.NextFletchingBulkOrder = TimeSpan.FromHours( 1.0 );
+
+				if ( theirSkill >= 70.1 && ( ( theirSkill - 40.0 ) / 300.0 ) > Utility.RandomDouble() )
+					return new LargeFletchingBOD();
+
+				return SmallFletchingBOD.CreateRandomFor( from );
+			}
+
+			return null;
+		}
+
+		public override bool IsValidBulkOrder( Item item )
+		{
+			return ( item is SmallFletchingBOD || item is LargeFletchingBOD );
+		}
+
+		public override bool SupportsBulkOrders( Mobile from )
+		{
+			return ( from is PlayerMobile && from.Skills[SkillName.Fletching].Base > 0 );
+		}
+
+		public override TimeSpan GetNextBulkOrder( Mobile from )
+		{
+			if ( from is PlayerMobile )
+				return ( (PlayerMobile)from ).NextFletchingBulkOrder;
+
+			return TimeSpan.Zero;
+		}
+		#endregion
 
 		public Bowyer( Serial serial ) : base( serial )
 		{

@@ -2135,6 +2135,13 @@ namespace Server.Mobiles
 		private DateTime m_LastPetBallTime;
 		private DateTime m_NextSmithBulkOrder;
 		private DateTime m_NextTailorBulkOrder;
+		private DateTime m_NextAlchemyBulkOrder;
+		private DateTime m_NextInscriptionBulkOrder;
+		private DateTime m_NextTinkeringBulkOrder;
+		private DateTime m_NextFletchingBulkOrder;
+		private DateTime m_NextCarpentryBulkOrder;
+		private DateTime m_NextCookingBulkOrder;
+		private Engines.BulkOrders.BOBFilter m_BOBFilter;
 		private DateTime m_SavagePaintExpiration;
 		private SkillName m_Learning = (SkillName)(-1);
 
@@ -2201,6 +2208,131 @@ namespace Server.Mobiles
 		}
 
 		[CommandProperty( AccessLevel.GameMaster )]
+		public TimeSpan NextAlchemyBulkOrder
+		{
+			get
+			{
+				TimeSpan ts = m_NextAlchemyBulkOrder - DateTime.Now;
+
+				if ( ts < TimeSpan.Zero )
+					ts = TimeSpan.Zero;
+
+				return ts;
+			}
+			set
+			{
+				try{ m_NextAlchemyBulkOrder = DateTime.Now + value; }
+				catch{}
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public TimeSpan NextInscriptionBulkOrder
+		{
+			get
+			{
+				TimeSpan ts = m_NextInscriptionBulkOrder - DateTime.Now;
+
+				if ( ts < TimeSpan.Zero )
+					ts = TimeSpan.Zero;
+
+				return ts;
+			}
+			set
+			{
+				try{ m_NextInscriptionBulkOrder = DateTime.Now + value; }
+				catch{}
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public TimeSpan NextTinkeringBulkOrder
+		{
+			get
+			{
+				TimeSpan ts = m_NextTinkeringBulkOrder - DateTime.Now;
+
+				if ( ts < TimeSpan.Zero )
+					ts = TimeSpan.Zero;
+
+				return ts;
+			}
+			set
+			{
+				try{ m_NextTinkeringBulkOrder = DateTime.Now + value; }
+				catch{}
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public TimeSpan NextFletchingBulkOrder
+		{
+			get
+			{
+				TimeSpan ts = m_NextFletchingBulkOrder - DateTime.Now;
+
+				if ( ts < TimeSpan.Zero )
+					ts = TimeSpan.Zero;
+
+				return ts;
+			}
+			set
+			{
+				try{ m_NextFletchingBulkOrder = DateTime.Now + value; }
+				catch{}
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public TimeSpan NextCarpentryBulkOrder
+		{
+			get
+			{
+				TimeSpan ts = m_NextCarpentryBulkOrder - DateTime.Now;
+
+				if ( ts < TimeSpan.Zero )
+					ts = TimeSpan.Zero;
+
+				return ts;
+			}
+			set
+			{
+				try{ m_NextCarpentryBulkOrder = DateTime.Now + value; }
+				catch{}
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public TimeSpan NextCookingBulkOrder
+		{
+			get
+			{
+				TimeSpan ts = m_NextCookingBulkOrder - DateTime.Now;
+
+				if ( ts < TimeSpan.Zero )
+					ts = TimeSpan.Zero;
+
+				return ts;
+			}
+			set
+			{
+				try{ m_NextCookingBulkOrder = DateTime.Now + value; }
+				catch{}
+			}
+		}
+
+		public Engines.BulkOrders.BOBFilter BOBFilter
+		{
+			get
+			{
+				if ( m_BOBFilter == null )
+					m_BOBFilter = new Engines.BulkOrders.BOBFilter();
+
+				return m_BOBFilter;
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
 		public DateTime LastEscortTime
 		{
 			get{ return m_LastEscortTime; }
@@ -2222,6 +2354,7 @@ namespace Server.Mobiles
 			m_PermaFlags = new List<Mobile>();
 			m_AntiMacroTable = new Hashtable();
 			m_RecentlyReported = new List<Mobile>();
+			m_BOBFilter = new Engines.BulkOrders.BOBFilter();
 
 			m_GameTime = TimeSpan.Zero;
 			m_ShortTermElapse = TimeSpan.FromHours( 8.0 );
@@ -2402,6 +2535,18 @@ namespace Server.Mobiles
 
 			switch ( version )
 			{
+				case 29:
+				{
+					m_BOBFilter = new Engines.BulkOrders.BOBFilter( reader );
+					NextAlchemyBulkOrder = reader.ReadTimeSpan();
+					NextInscriptionBulkOrder = reader.ReadTimeSpan();
+					NextTinkeringBulkOrder = reader.ReadTimeSpan();
+					NextFletchingBulkOrder = reader.ReadTimeSpan();
+					NextCarpentryBulkOrder = reader.ReadTimeSpan();
+					NextCookingBulkOrder = reader.ReadTimeSpan();
+
+					goto case 28;
+				}
 				case 28:
 				{
 					m_PeacedUntil = reader.ReadDateTime();
@@ -2558,6 +2703,9 @@ namespace Server.Mobiles
 			if (m_RecentlyReported == null)
 				m_RecentlyReported = new List<Mobile>();
 
+			if (m_BOBFilter == null)
+				m_BOBFilter = new Engines.BulkOrders.BOBFilter();
+
 			// Professions weren't verified on 1.0 RC0
 			if ( !CharacterCreation.VerifyProfession( m_Profession ) )
 				m_Profession = 0;
@@ -2611,7 +2759,15 @@ namespace Server.Mobiles
 
 			base.Serialize( writer );
 
-			writer.Write( (int) 28 ); // version
+			writer.Write( (int) 29 ); // version
+
+			m_BOBFilter.Serialize( writer );
+			writer.Write( NextAlchemyBulkOrder );
+			writer.Write( NextInscriptionBulkOrder );
+			writer.Write( NextTinkeringBulkOrder );
+			writer.Write( NextFletchingBulkOrder );
+			writer.Write( NextCarpentryBulkOrder );
+			writer.Write( NextCookingBulkOrder );
 
 			writer.Write( (DateTime) m_PeacedUntil );
 			writer.Write( (DateTime) m_AnkhNextUse );
