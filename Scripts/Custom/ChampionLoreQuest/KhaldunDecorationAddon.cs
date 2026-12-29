@@ -289,7 +289,7 @@ namespace Server.Items
             // floors of the surrounding map. Felucca has empty water at this
             // anchor, so rebuild the whole floor footprint of each of the four
             // basement sections and enclose them with the same stone walls.
-            // Boxes are local offsets from anchor 6232, 2887, -1: x1, y1, x2, y2.
+            // Boxes are local offsets from anchor 6648, 3516, -1: x1, y1, x2, y2.
             int[][] sections = new int[][]
             {
                 new int[] { -79, -11, -61, 19 }, // Vesper section

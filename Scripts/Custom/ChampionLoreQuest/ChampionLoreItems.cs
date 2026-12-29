@@ -284,26 +284,26 @@ namespace Server.Custom.ChampionLore
             : base(0x07A3)
         {
             Movable = false;
-            Visible = false;
-            Name = "старая каменная плита";
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
+
+            UpdateAppearance();
         }
 
         public ChampionLoreTrapDoor(string siteKey, string keyword, Point3D destination, Map destinationMap)
             : base(0x07A3)
         {
             Movable = false;
-            Visible = false;
             m_SiteKey = siteKey;
             m_Keyword = keyword;
             m_Destination = destination;
             m_DestinationMap = destinationMap;
-            Name = "старая каменная плита";
 
             if (!Instances.Contains(this))
                 Instances.Add(this);
+
+            UpdateAppearance();
         }
 
         public ChampionLoreTrapDoor(Serial serial)
@@ -333,25 +333,35 @@ namespace Server.Custom.ChampionLore
             return null;
         }
 
+        public override void SendInfoTo(NetState state, bool sendOplPacket)
+        {
+            // Скрытый лаз не должен быть виден даже персонажам с правами
+            // администратора до обнаружения подсказки.
+            if (!Visible || (!m_HintRevealed && !m_HasBeenExamined))
+                return;
+
+            base.SendInfoTo(state, sendOplPacket);
+        }
+
         private void UpdateAppearance()
         {
             ItemID = 0x07A3;
+            bool shouldShow = m_HintRevealed || m_HasBeenExamined;
 
             if (m_HasBeenExamined)
-            {
-                Visible = true;
                 Name = "скрытый люк в подземелье";
-            }
             else if (m_HintRevealed)
-            {
-                Visible = true;
                 Name = "замаскированная каменная плита";
-            }
             else
-            {
-                Visible = false;
                 Name = "старая каменная плита";
-            }
+
+            bool wasVisible = Visible;
+
+            if (wasVisible != shouldShow)
+                Visible = shouldShow;
+
+            if (wasVisible && !shouldShow)
+                SendRemovePacket();
         }
 
         public void RevealHint()
@@ -365,12 +375,16 @@ namespace Server.Custom.ChampionLore
 
         public bool CheckReveal(Mobile m)
         {
-            return true;
+            if (Deleted || m == null || string.IsNullOrEmpty(m_SiteKey))
+                return false;
+
+            ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(m, false);
+            return progress != null && progress.HasClue(m_SiteKey);
         }
 
         public void OnRevealed(Mobile m)
         {
-            if (Deleted || m == null)
+            if (Deleted || m == null || !CheckReveal(m))
                 return;
 
             bool wasHidden = !Visible;
@@ -1272,6 +1286,14 @@ namespace Server.Custom.ChampionLore
         public ChampionLoreHiddenCache(Serial serial)
             : base(serial)
         {
+        }
+
+        public override void SendInfoTo(NetState state, bool sendOplPacket)
+        {
+            if (!Visible)
+                return;
+
+            base.SendInfoTo(state, sendOplPacket);
         }
 
         public override void OnDelete()

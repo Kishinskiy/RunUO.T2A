@@ -130,7 +130,7 @@ namespace Server.Custom.ChampionLore
                 HeadstoneName = "повреждённое надгробие на старом кладбище Британии",
                 HeadstoneLocation = new Point3D(1378, 1445, 10),
                 TrapDoorLocation = new Point3D(1369, 1465, 10),
-                BasementArrival = new Point3D(6242, 2892, 0),
+                BasementArrival = new Point3D(6658, 3521, 0),
                 RoomIndex = 0,
                 RegionHint = "Старое кладбище к югу от Британии: среди могил чернеет расколотое надгробие, которого стараются избегать могильщики. Говорят, рядом с ним на каменных плитах иногда видны свежие царапины.",
                 HeadstoneText = L(
@@ -160,7 +160,7 @@ namespace Server.Custom.ChampionLore
                 HeadstoneName = "обугленное надгробие на кладбище Мунглоу",
                 HeadstoneLocation = new Point3D(4545, 1316, 8),
                 TrapDoorLocation = new Point3D(4550, 1306, 8),
-                BasementArrival = new Point3D(6198, 2893, 0),
+                BasementArrival = new Point3D(6614, 3522, 0),
                 RoomIndex = 1,
                 RegionHint = "Кладбище на острове Мунглоу: у старой ограды стоит надгробие, тронутое гарью, хотя вокруг нет пожаров. У северной тропы иногда замечают свежие подпалины на камнях.",
                 HeadstoneText = L(
@@ -190,7 +190,7 @@ namespace Server.Custom.ChampionLore
                 HeadstoneName = "покрытое паутиной надгробие на кладбище Веспера",
                 HeadstoneLocation = new Point3D(2747, 882, 0),
                 TrapDoorLocation = new Point3D(2762, 848, 0),
-                BasementArrival = new Point3D(6154, 2898, 0),
+                BasementArrival = new Point3D(6570, 3527, 0),
                 RoomIndex = 2,
                 RegionHint = "Кладбище у болот Веспера: одно из надгробий густо оплетено паутиной, хотя вокруг нет ни деревьев, ни старых стен. К северо-востоку от него тянется заброшенная тропа.",
                 HeadstoneText = L(
@@ -220,7 +220,7 @@ namespace Server.Custom.ChampionLore
                 HeadstoneName = "замшелое надгробие на кладбище Йева",
                 HeadstoneLocation = new Point3D(723, 1104, 0),
                 TrapDoorLocation = new Point3D(712, 1104, 0),
-                BasementArrival = new Point3D(6294, 2891, 0),
+                BasementArrival = new Point3D(6710, 3520, 0),
                 RoomIndex = 3,
                 RegionHint = "Кладбище близ Йева: среди старых могил под вековыми деревьями стоит замшелое надгробие, увитое живыми побегами. В нескольких шагах к западу земля кажется слишком ровной.",
                 HeadstoneText = L(

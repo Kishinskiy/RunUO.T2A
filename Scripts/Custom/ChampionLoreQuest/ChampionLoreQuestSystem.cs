@@ -12,6 +12,8 @@ namespace Server.Custom.ChampionLore
     {
         private static KhaldunDecorationAddon m_Dungeon;
 
+        private static readonly Point3D ChampionDungeonAnchor = new Point3D(6648, 3516, -1);
+
         private sealed class EvidenceDefinition
         {
             public string Id;
@@ -448,7 +450,14 @@ namespace Server.Custom.ChampionLore
             if (m_Dungeon == null || m_Dungeon.Deleted)
             {
                 m_Dungeon = new KhaldunDecorationAddon();
-                m_Dungeon.MoveToWorld(new Point3D(6232, 2887, -1), Map.Felucca);
+                m_Dungeon.MoveToWorld(ChampionDungeonAnchor, Map.Felucca);
+            }
+            else if (m_Dungeon.Map != Map.Felucca ||
+                     m_Dungeon.X != ChampionDungeonAnchor.X ||
+                     m_Dungeon.Y != ChampionDungeonAnchor.Y ||
+                     m_Dungeon.Z != ChampionDungeonAnchor.Z)
+            {
+                m_Dungeon.MoveToWorld(ChampionDungeonAnchor, Map.Felucca);
             }
         }
 
@@ -617,11 +626,11 @@ namespace Server.Custom.ChampionLore
         {
             switch (roomKey)
             {
-                case "britain": return new Point3D(6242, 2893, 0);
-                case "moonglow": return new Point3D(6198, 2892, 0);
-                case "vesper": return new Point3D(6154, 2899, 0);
-                case "yew": return new Point3D(6294, 2890, 0);
-                default: return new Point3D(6242, 2893, 0);
+                case "britain": return new Point3D(6658, 3522, 0);
+                case "moonglow": return new Point3D(6614, 3521, 0);
+                case "vesper": return new Point3D(6570, 3528, 0);
+                case "yew": return new Point3D(6710, 3519, 0);
+                default: return new Point3D(6658, 3522, 0);
             }
         }
 
@@ -725,11 +734,11 @@ namespace Server.Custom.ChampionLore
         {
             switch (roomKey)
             {
-                case "britain": return new Point3D(6244, 2891, 0);
-                case "moonglow": return new Point3D(6200, 2891, 0);
-                case "vesper": return new Point3D(6158, 2896, 0);
-                case "yew": return new Point3D(6297, 2889, 0);
-                default: return new Point3D(6244, 2891, 0);
+                case "britain": return new Point3D(6660, 3520, 0);
+                case "moonglow": return new Point3D(6616, 3520, 0);
+                case "vesper": return new Point3D(6574, 3525, 0);
+                case "yew": return new Point3D(6713, 3518, 0);
+                default: return new Point3D(6660, 3520, 0);
             }
         }
 
@@ -831,10 +840,10 @@ namespace Server.Custom.ChampionLore
 
             Point3D[][] roomPositions = new Point3D[][]
             {
-                new Point3D[] { new Point3D(6242, 2888, 0), new Point3D(6243, 2888, 0), new Point3D(6244, 2888, 0), new Point3D(6245, 2888, 0), new Point3D(6246, 2888, 0), new Point3D(6246, 2889, 0) },
-                new Point3D[] { new Point3D(6198, 2894, 0), new Point3D(6199, 2894, 0), new Point3D(6200, 2894, 0), new Point3D(6201, 2894, 0), new Point3D(6202, 2894, 0), new Point3D(6202, 2895, 0) },
-                new Point3D[] { new Point3D(6154, 2897, 0), new Point3D(6155, 2897, 0), new Point3D(6156, 2897, 0), new Point3D(6157, 2897, 0), new Point3D(6158, 2897, 0), new Point3D(6159, 2897, 0) },
-                new Point3D[] { new Point3D(6295, 2892, 0), new Point3D(6296, 2892, 0), new Point3D(6297, 2892, 0), new Point3D(6298, 2892, 0), new Point3D(6299, 2892, 0), new Point3D(6300, 2892, 0) }
+                new Point3D[] { new Point3D(6658, 3517, 0), new Point3D(6659, 3517, 0), new Point3D(6660, 3517, 0), new Point3D(6661, 3517, 0), new Point3D(6662, 3517, 0), new Point3D(6662, 3518, 0) },
+                new Point3D[] { new Point3D(6614, 3523, 0), new Point3D(6615, 3523, 0), new Point3D(6616, 3523, 0), new Point3D(6617, 3523, 0), new Point3D(6618, 3523, 0), new Point3D(6618, 3524, 0) },
+                new Point3D[] { new Point3D(6570, 3526, 0), new Point3D(6571, 3526, 0), new Point3D(6572, 3526, 0), new Point3D(6573, 3526, 0), new Point3D(6574, 3526, 0), new Point3D(6575, 3526, 0) },
+                new Point3D[] { new Point3D(6711, 3521, 0), new Point3D(6712, 3521, 0), new Point3D(6713, 3521, 0), new Point3D(6714, 3521, 0), new Point3D(6715, 3521, 0), new Point3D(6716, 3521, 0) }
             };
 
             return roomPositions[roomIndex][entryIndex];
@@ -844,11 +853,11 @@ namespace Server.Custom.ChampionLore
         {
             switch (roomKey)
             {
-                case "britain": return new Point3D(6244, 2894, 0);
-                case "moonglow": return new Point3D(6200, 2896, 0);
-                case "vesper": return new Point3D(6158, 2898, 0);
-                case "yew": return new Point3D(6298, 2891, 0);
-                default: return new Point3D(6244, 2894, 0);
+                case "britain": return new Point3D(6660, 3523, 0);
+                case "moonglow": return new Point3D(6616, 3525, 0);
+                case "vesper": return new Point3D(6574, 3527, 0);
+                case "yew": return new Point3D(6714, 3520, 0);
+                default: return new Point3D(6660, 3523, 0);
             }
         }
 
@@ -856,11 +865,11 @@ namespace Server.Custom.ChampionLore
         {
             switch (roomKey)
             {
-                case "britain": return new Point3D(6243, 2895, 0);
-                case "moonglow": return new Point3D(6199, 2896, 0);
-                case "vesper": return new Point3D(6159, 2898, 0);
-                case "yew": return new Point3D(6299, 2891, 0);
-                default: return new Point3D(6243, 2895, 0);
+                case "britain": return new Point3D(6659, 3524, 0);
+                case "moonglow": return new Point3D(6615, 3525, 0);
+                case "vesper": return new Point3D(6575, 3527, 0);
+                case "yew": return new Point3D(6715, 3520, 0);
+                default: return new Point3D(6659, 3524, 0);
             }
         }
 
@@ -869,13 +878,13 @@ namespace Server.Custom.ChampionLore
             switch (roomKey)
             {
                 case "britain":
-                    return new Point3D[] { new Point3D(6242, 2896, 0), new Point3D(6243, 2896, 0), new Point3D(6244, 2896, 0), new Point3D(6245, 2896, 0), new Point3D(6246, 2896, 0) };
+                    return new Point3D[] { new Point3D(6658, 3525, 0), new Point3D(6659, 3525, 0), new Point3D(6660, 3525, 0), new Point3D(6661, 3525, 0), new Point3D(6662, 3525, 0) };
                 case "moonglow":
-                    return new Point3D[] { new Point3D(6198, 2897, 0), new Point3D(6199, 2897, 0), new Point3D(6200, 2897, 0), new Point3D(6201, 2897, 0), new Point3D(6202, 2897, 0) };
+                    return new Point3D[] { new Point3D(6614, 3526, 0), new Point3D(6615, 3526, 0), new Point3D(6616, 3526, 0), new Point3D(6617, 3526, 0), new Point3D(6618, 3526, 0) };
                 case "vesper":
-                    return new Point3D[] { new Point3D(6160, 2898, 0), new Point3D(6154, 2896, 0), new Point3D(6155, 2896, 0), new Point3D(6156, 2896, 0), new Point3D(6157, 2896, 0) };
+                    return new Point3D[] { new Point3D(6576, 3527, 0), new Point3D(6570, 3525, 0), new Point3D(6571, 3525, 0), new Point3D(6572, 3525, 0), new Point3D(6573, 3525, 0) };
                 case "yew":
-                    return new Point3D[] { new Point3D(6295, 2890, 0), new Point3D(6296, 2890, 0), new Point3D(6297, 2890, 0), new Point3D(6298, 2890, 0), new Point3D(6299, 2890, 0) };
+                    return new Point3D[] { new Point3D(6711, 3519, 0), new Point3D(6712, 3519, 0), new Point3D(6713, 3519, 0), new Point3D(6714, 3519, 0), new Point3D(6715, 3519, 0) };
                 default:
                     return new Point3D[0];
             }
