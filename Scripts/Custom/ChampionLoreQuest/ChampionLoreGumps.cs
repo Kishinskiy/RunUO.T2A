@@ -1,0 +1,182 @@
+using System;
+using System.Text;
+using Server;
+using Server.Gumps;
+using Server.Mobiles;
+
+namespace Server.Custom.ChampionLore
+{
+    public static class ChampionLoreHtml
+    {
+        public static string Escape(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return string.Empty;
+
+            return text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+        }
+
+        public static string ToHtml(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return string.Empty;
+
+            string escaped = Escape(text);
+            escaped = escaped.Replace("\r\n", "\n").Replace("\r", "\n");
+            return escaped.Replace("\n", "<br>");
+        }
+    }
+
+    public class ChampionLoreTextGump : Gump
+    {
+        public ChampionLoreTextGump(string title, string text)
+            : base(100, 70)
+        {
+            AddPage(0);
+            AddBackground(0, 0, 620, 460, 0x1E46);
+            AddAlphaRegion(12, 12, 596, 436);
+
+            AddHtml(25, 20, 570, 35,
+                "<CENTER><BASEFONT COLOR=#FFD700><B>" + ChampionLoreHtml.Escape(title) + "</B></BASEFONT></CENTER>",
+                false, false);
+            AddImageTiled(25, 58, 570, 2, 0x2424);
+            AddHtml(25, 70, 570, 320, ChampionLoreHtml.ToHtml(text), false, true);
+
+            AddButton(280, 412, 0x15E1, 0x15E5, 0, GumpButtonType.Reply, 0);
+            AddLabel(315, 414, 0x35, "Закрыть");
+        }
+    }
+
+    public class ChampionLoreJournalGump : Gump
+    {
+        public ChampionLoreJournalGump(Mobile from)
+            : base(70, 45)
+        {
+            ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(from, true);
+
+            AddPage(0);
+            AddBackground(0, 0, 640, 480, 0x1E46);
+            AddAlphaRegion(12, 12, 616, 456);
+
+            AddHtml(25, 16, 590, 30,
+                "<CENTER><BASEFONT COLOR=#FFD700><B>ПОЛЕВОЙ ДНЕВНИК ИСКАТЕЛЯ АЛТАРЕЙ</B></BASEFONT></CENTER>",
+                false, false);
+            AddImageTiled(25, 52, 590, 2, 0x2424);
+
+            string summary = string.Format(
+                "Найдено внешних улик: <B>{0}/6</B><br>Расшифровано осколков: <B>{1}/18</B><br>Полных записей собрано: <B>{2}/6</B>",
+                progress.TotalClues, progress.TotalFragments, progress.CompletedEntries);
+
+            AddHtml(35, 62, 570, 48, summary, false, false);
+
+            int y = 124;
+
+            for (int i = 0; i < ChampionLoreData.Entries.Length; i++)
+            {
+                ChampionLoreEntry entry = ChampionLoreData.Entries[i];
+                bool hasClue = progress.HasClue(entry.Key);
+                int fragments = progress.GetFragmentCount(entry.Key);
+                bool complete = fragments >= 3;
+
+                int hue = complete ? 0x35 : (hasClue ? 0x59 : 0x481);
+                string status = complete
+                    ? string.Format("Полная запись собрана ({0}/3)", fragments)
+                    : (hasClue ? string.Format("Улика найдена, осколков: {0}/3", fragments) : "Улика ещё не найдена");
+
+                AddLabel(45, y, hue, entry.Title);
+                AddLabel(320, y, 0x481, status);
+                AddButton(570, y + 2, 4005, 4007, 0, GumpButtonType.Page, i + 1);
+                y += 36;
+            }
+
+            string instructions = string.Format(
+                "Внешние улики осматриваются навыком <B>Forensics</B> (требуется {0:F1}+), а осколки свитков расшифровываются навыком <B>Evaluating Intelligence</B> (требуется {1:F1}+).<br>" +
+                "Каждая найденная улика открывает портал в тайное хранилище. В хранилище находятся три осколка свитка: место алтаря, слово пробуждения и печать ритуала.<br>" +
+                "Команда <B>[ChampionLore</B> всегда открывает этот дневник.",
+                ChampionLoreConfig.ClueRequiredSkill, ChampionLoreConfig.FragmentRequiredEvalInt);
+
+            AddHtml(35, 352, 570, 76, instructions, false, false);
+
+            AddButton(290, 438, 0x15E1, 0x15E5, 0, GumpButtonType.Reply, 0);
+            AddLabel(325, 440, 0x35, "Закрыть");
+
+            for (int i = 0; i < ChampionLoreData.Entries.Length; i++)
+                AddEntryPage(i, ChampionLoreData.Entries[i], progress);
+        }
+
+        private void AddEntryPage(int index, ChampionLoreEntry entry, ChampionLoreProgress progress)
+        {
+            AddPage(index + 1);
+            AddBackground(0, 0, 640, 480, 0x1E46);
+            AddAlphaRegion(12, 12, 616, 456);
+
+            AddHtml(25, 16, 590, 34,
+                "<CENTER><BASEFONT COLOR=#FFD700><B>" + ChampionLoreHtml.Escape(entry.Title) + "</B></BASEFONT></CENTER>",
+                false, false);
+            AddImageTiled(25, 54, 590, 2, 0x2424);
+
+            StringBuilder sb = new StringBuilder();
+            bool hasClue = progress.HasClue(entry.Key);
+
+            sb.Append("<BASEFONT COLOR=#FFD700><B>ВНЕШНЯЯ УЛИКА</B></BASEFONT><br>");
+
+            if (hasClue)
+            {
+                sb.Append("<BASEFONT COLOR=#99FF99>Улика найдена и занесена в дневник.</BASEFONT><br>");
+                sb.Append("<BASEFONT COLOR=#E8E0D0>").Append(ChampionLoreHtml.ToHtml(entry.ClueText)).Append("</BASEFONT><br><br>");
+            }
+            else
+            {
+                sb.Append("<BASEFONT COLOR=#FF9999>Улика ещё не найдена.</BASEFONT><br>");
+                sb.Append("<BASEFONT COLOR=#E8E0D0>").Append(ChampionLoreHtml.ToHtml(entry.RegionHint)).Append("</BASEFONT><br>");
+                sb.Append("<BASEFONT COLOR=#AAAAAA>Требуется Forensics ").Append(ChampionLoreConfig.ClueRequiredSkill.ToString("F1")).Append("+.</BASEFONT><br><br>");
+            }
+
+            for (int part = 1; part <= 3; part++)
+            {
+                bool found = progress.HasFragment(entry.Key, part);
+
+                sb.Append("<BASEFONT COLOR=#FFD700><B>")
+                  .Append(ChampionLoreData.GetRomanPart(part))
+                  .Append(". ")
+                  .Append(ChampionLoreHtml.Escape(entry.GetPartTitle(part)))
+                  .Append("</B></BASEFONT><br>");
+
+                if (found)
+                {
+                    sb.Append("<BASEFONT COLOR=#E8E0D0>")
+                      .Append(ChampionLoreHtml.ToHtml(entry.GetFragmentText(part)))
+                      .Append("</BASEFONT><br><br>");
+                }
+                else
+                {
+                    if (hasClue)
+                    {
+                        sb.Append("<BASEFONT COLOR=#999999>Осколок ещё не расшифрован. Ищите его в тайном хранилище, куда ведёт портал от внешней улики (Evaluating Intelligence ")
+                          .Append(ChampionLoreConfig.FragmentRequiredEvalInt.ToString("F1"))
+                          .Append("+).</BASEFONT><br><br>");
+                    }
+                    else
+                    {
+                        sb.Append("<BASEFONT COLOR=#999999>Осколок ещё не найден. Сначала отыщите внешнюю улику.</BASEFONT><br><br>");
+                    }
+                }
+            }
+
+            if (progress.IsComplete(entry.Key))
+            {
+                sb.Append("<BASEFONT COLOR=#66FF66><B>=== ПОЛНАЯ ЗАПИСЬ СОБРАНА ===</B></BASEFONT><br>");
+                sb.Append("<BASEFONT COLOR=#E8E0D0>")
+                  .Append(ChampionLoreHtml.ToHtml(entry.FullSummary))
+                  .Append("</BASEFONT>");
+            }
+
+            AddHtml(25, 64, 590, 356, sb.ToString(), false, true);
+
+            AddButton(35, 438, 4014, 4016, 0, GumpButtonType.Page, 0);
+            AddLabel(70, 440, 0x35, "К списку записей");
+            AddButton(290, 438, 0x15E1, 0x15E5, 0, GumpButtonType.Reply, 0);
+            AddLabel(325, 440, 0x35, "Закрыть");
+        }
+    }
+}

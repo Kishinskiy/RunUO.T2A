@@ -3,6 +3,7 @@ using System.Text;
 using Server.Mobiles;
 using Server.Targeting;
 using Server.Items;
+using Server.Custom.ChampionLore;
 
 namespace Server.SkillHandlers
 {
@@ -31,6 +32,9 @@ namespace Server.SkillHandlers
 
 			protected override void OnTarget( Mobile from, object target )
 			{
+				if ( ChampionLoreQuestSystem.TryForensicInvestigate( from, target ) )
+					return;
+
 				if ( target is Mobile )
 				{
 					if ( from.CheckTargetSkill( SkillName.Forensics, target, 40.0, 100.0 ) )

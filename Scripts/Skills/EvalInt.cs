@@ -3,6 +3,7 @@ using Server.Mobiles;
 using Server.Network;
 using Server.Targeting;
 using Server.Custom.AvatarRitual;
+using Server.Custom.ChampionLore;
 
 
 namespace Server.SkillHandlers
@@ -32,6 +33,9 @@ namespace Server.SkillHandlers
 			protected override void OnTarget( Mobile from, object targeted )
             {
                 if (RitualBookFinder.TrySearchBookcase(from, targeted))
+                    return;
+
+                if (ChampionLoreQuestSystem.TryEvaluateLore(from, targeted))
                     return;
                     
 				if ( from == targeted )
