@@ -333,11 +333,20 @@ namespace Server.Custom.ChampionLore
             return null;
         }
 
+        public bool IsVisibleTo(Mobile m)
+        {
+            if (Deleted || m == null || !Visible || (!m_HintRevealed && !m_HasBeenExamined))
+                return false;
+
+            ChampionLoreProgress progress = ChampionLoreProgressManager.GetProgress(m, false);
+            return progress != null && progress.HasClue(m_SiteKey);
+        }
+
         public override void SendInfoTo(NetState state, bool sendOplPacket)
         {
-            // Скрытый лаз не должен быть виден даже персонажам с правами
-            // администратора до обнаружения подсказки.
-            if (!Visible || (!m_HintRevealed && !m_HasBeenExamined))
+            // Скрытый лаз виден только тем игрокам, которые уже нашли
+            // соответствующую подсказку; остальным он не отправляется.
+            if (state == null || !IsVisibleTo(state.Mobile))
                 return;
 
             base.SendInfoTo(state, sendOplPacket);
@@ -372,6 +381,10 @@ namespace Server.Custom.ChampionLore
             m_HintRevealed = true;
             UpdateAppearance();
             StartHideTimer();
+
+            // Если предмет уже был видим другому игроку, всё равно отправляем
+            // update — SendInfoTo отфильтрует его по прогрессу каждого клиента.
+            Delta(ItemDelta.Update);
         }
 
         public bool CheckReveal(Mobile m)
@@ -393,6 +406,7 @@ namespace Server.Custom.ChampionLore
             m_HintRevealed = true;
             UpdateAppearance();
             StartHideTimer();
+            Delta(ItemDelta.Update);
 
             if (wasHidden)
                 m.SendMessage(0x3B2, "Ваше чутьё подсказывает, что под старыми плитами что-то скрыто. Осмотрите плиту навыком Forensics.");
