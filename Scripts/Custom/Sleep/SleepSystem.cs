@@ -4,9 +4,9 @@ using System.Globalization;
 using System.IO;
 using Server;
 using Server.Commands;
-using Server.ContextMenus;
 using Server.Items;
 using Server.Mobiles;
+using Server.Network;
 
 namespace Server.Custom.Sleep
 {
@@ -96,6 +96,23 @@ namespace Server.Custom.Sleep
 			return defaultValue;
 		}
 
+		public static int Get( string key, int defaultValue )
+		{
+			EnsureLoaded();
+
+			string value;
+
+			if( TryGetValue( key, out value ) )
+			{
+				int parsed;
+
+				if( int.TryParse( value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed ) )
+					return parsed;
+			}
+
+			return defaultValue;
+		}
+
 		public static double Get( string key, double defaultValue )
 		{
 			EnsureLoaded();
@@ -117,17 +134,27 @@ namespace Server.Custom.Sleep
 	public static class SleepSystem
 	{
 		private const int BedSearchRange = 3;
-		private static readonly Dictionary<Serial, SleepState> m_States = new Dictionary<Serial, SleepState>();
+		private const int SaveVersion = 1;
+
+		private static readonly string SavePath = Path.Combine( Core.BaseDirectory, "Saves/Custom/Sleep.bin" );
+		private static readonly Dictionary<Serial, PlayerSleepRecord> m_Players = new Dictionary<Serial, PlayerSleepRecord>();
 		private static RegenRateHandler m_PreviousStamRegen;
 		private static Timer m_Timer;
 		private static bool m_Started;
+		private static bool m_Loaded;
 
-		private class SleepState
+		private class PlayerSleepRecord
 		{
+			public bool Sleeping;
 			public Point3D BedLocation;
 			public Map BedMap;
 			public int LastHits;
 			public DateTime NextSnore;
+
+			public int Fatigue;
+			public double FatigueProgress;
+			public DateTime LastFatigueUpdate;
+			public DateTime RestedUntil;
 		}
 
 		public static bool Enabled
@@ -148,14 +175,83 @@ namespace Server.Custom.Sleep
 			}
 		}
 
+		public static double RestedStaminaRegenMultiplier
+		{
+			get
+			{
+				double value = SleepConfig.Get( "Sleep.RestedStaminaRegenMultiplier", 1.5 );
+
+				if( value < 1.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 1.5;
+
+				return value;
+			}
+		}
+
+		public static int FatigueMax
+		{
+			get
+			{
+				int value = SleepConfig.Get( "Sleep.FatigueMax", 20 );
+
+				if( value < 1 )
+					value = 20;
+
+				return value;
+			}
+		}
+
+		private static double FatigueMinutesPerPoint
+		{
+			get
+			{
+				double value = SleepConfig.Get( "Sleep.FatigueMinutesPerPoint", 5.0 );
+
+				if( value <= 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 5.0;
+
+				return value;
+			}
+		}
+
+		private static double FatigueRecoverySecondsPerPoint
+		{
+			get
+			{
+				double value = SleepConfig.Get( "Sleep.FatigueRecoverySecondsPerPoint", 30.0 );
+
+				if( value <= 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 30.0;
+
+				return value;
+			}
+		}
+
+		private static double RestedDurationMinutes
+		{
+			get
+			{
+				double value = SleepConfig.Get( "Sleep.RestedDurationMinutes", 10.0 );
+
+				if( value < 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 10.0;
+
+				return value;
+			}
+		}
+
 		public static void Initialize()
 		{
 			CommandSystem.Register( "Sleep", AccessLevel.Player, new CommandEventHandler( Sleep_OnCommand ) );
+			CommandSystem.Register( "Fatigue", AccessLevel.Player, new CommandEventHandler( Fatigue_OnCommand ) );
+			CommandSystem.Register( "SetFatigue", AccessLevel.GameMaster, new CommandEventHandler( SetFatigue_OnCommand ) );
 
 			EventSink.Movement += OnMovement;
 			EventSink.Speech += OnSpeech;
 			EventSink.Logout += OnLogout;
 			EventSink.ServerStarted += OnServerStarted;
+			EventSink.WorldSave += OnWorldSave;
+			EventSink.Shutdown += OnShutdown;
 		}
 
 		// Подключаемся после RegenRates (10), SoloBalance (100) и SeasonSystem (200).
@@ -178,12 +274,25 @@ namespace Server.Custom.Sleep
 		{
 			TimeSpan original = m_PreviousStamRegen != null ? m_PreviousStamRegen( m ) : Mobile.DefaultStamRate;
 
-			if( m == null || !m.Player || !IsSleeping( m ) )
+			if( m == null || !m.Player )
 				return original;
 
-			double multiplier = StaminaRegenMultiplier;
+			PlayerSleepRecord record;
 
-			if( multiplier <= 0.0 )
+			if( !m_Players.TryGetValue( m.Serial, out record ) )
+				return original;
+
+			if( record.Fatigue >= FatigueMax )
+				return original;
+
+			double multiplier = 1.0;
+
+			if( record.Sleeping )
+				multiplier = StaminaRegenMultiplier;
+			else if( record.RestedUntil > DateTime.UtcNow )
+				multiplier = RestedStaminaRegenMultiplier;
+
+			if( multiplier <= 1.0 )
 				return original;
 
 			long ticks = (long)Math.Round( original.Ticks / multiplier );
@@ -192,6 +301,8 @@ namespace Server.Custom.Sleep
 
 		private static void OnServerStarted()
 		{
+			LoadState();
+
 			if( !Enabled || m_Started )
 				return;
 
@@ -200,9 +311,151 @@ namespace Server.Custom.Sleep
 			m_Timer.Start();
 		}
 
+		private static void OnWorldSave( WorldSaveEventArgs e )
+		{
+			if( Enabled )
+				SaveState();
+		}
+
+		private static void OnShutdown( ShutdownEventArgs e )
+		{
+			if( Enabled )
+				SaveState();
+		}
+
+		private static PlayerSleepRecord GetOrCreateRecord( Mobile m )
+		{
+			PlayerSleepRecord record;
+
+			if( !m_Players.TryGetValue( m.Serial, out record ) )
+			{
+				record = new PlayerSleepRecord();
+				record.LastFatigueUpdate = DateTime.MinValue;
+				record.RestedUntil = DateTime.MinValue;
+				m_Players[m.Serial] = record;
+			}
+
+			return record;
+		}
+
 		public static bool IsSleeping( Mobile m )
 		{
-			return m != null && m_States.ContainsKey( m.Serial );
+			if( m == null )
+				return false;
+
+			PlayerSleepRecord record;
+			return m_Players.TryGetValue( m.Serial, out record ) && record.Sleeping;
+		}
+
+		public static bool IsRested( Mobile m )
+		{
+			if( m == null )
+				return false;
+
+			PlayerSleepRecord record;
+			return m_Players.TryGetValue( m.Serial, out record )
+				&& !record.Sleeping
+				&& record.Fatigue < FatigueMax
+				&& record.RestedUntil > DateTime.UtcNow;
+		}
+
+		public static int GetFatigue( Mobile m )
+		{
+			if( m == null )
+				return 0;
+
+			PlayerSleepRecord record;
+			return m_Players.TryGetValue( m.Serial, out record ) ? record.Fatigue : 0;
+		}
+
+		public static void SetFatigue( Mobile m, int value )
+		{
+			if( m == null )
+				return;
+
+			value = Math.Max( 0, Math.Min( FatigueMax, value ) );
+			PlayerSleepRecord record = GetOrCreateRecord( m );
+			record.Fatigue = value;
+			record.FatigueProgress = 0.0;
+
+			if( value >= FatigueMax )
+				record.RestedUntil = DateTime.MinValue;
+		}
+
+		private static void LoadState()
+		{
+			if( m_Loaded )
+				return;
+
+			m_Loaded = true;
+
+			if( !File.Exists( SavePath ) || new FileInfo( SavePath ).Length == 0 )
+				return;
+
+			try
+			{
+				using( FileStream stream = new FileStream( SavePath, FileMode.Open, FileAccess.Read, FileShare.Read ) )
+				using( BinaryReader binReader = new BinaryReader( stream ) )
+				{
+					GenericReader reader = new BinaryFileReader( binReader );
+					int version = reader.ReadInt();
+
+					if( version != SaveVersion )
+						return;
+
+					int count = reader.ReadInt();
+
+					for( int i = 0; i < count; ++i )
+					{
+						Serial serial = (Serial)reader.ReadInt();
+						int fatigue = reader.ReadInt();
+						long restedTicks = reader.ReadLong();
+
+						PlayerSleepRecord record = new PlayerSleepRecord();
+						record.Fatigue = Math.Max( 0, Math.Min( FatigueMax, fatigue ) );
+						record.RestedUntil = restedTicks > 0 ? new DateTime( restedTicks, DateTimeKind.Utc ) : DateTime.MinValue;
+						record.LastFatigueUpdate = DateTime.MinValue;
+						m_Players[serial] = record;
+					}
+				}
+			}
+			catch( Exception ex )
+			{
+				Console.WriteLine( "[Sleep] Ошибка загрузки: {0}", ex.Message );
+			}
+		}
+
+		private static void SaveState()
+		{
+			BinaryFileWriter writer = null;
+
+			try
+			{
+				string folder = Path.GetDirectoryName( SavePath );
+
+				if( !String.IsNullOrEmpty( folder ) && !Directory.Exists( folder ) )
+					Directory.CreateDirectory( folder );
+
+				writer = new BinaryFileWriter( SavePath, true );
+				writer.Write( (int)SaveVersion );
+				writer.Write( (int)m_Players.Count );
+
+				foreach( KeyValuePair<Serial, PlayerSleepRecord> kvp in m_Players )
+				{
+					writer.Write( (int)kvp.Key );
+					writer.Write( (int)kvp.Value.Fatigue );
+					writer.Write( (long)( kvp.Value.RestedUntil != DateTime.MinValue ? kvp.Value.RestedUntil.Ticks : 0L ) );
+				}
+			}
+			catch( Exception ex )
+			{
+				Console.WriteLine( "[Sleep] Ошибка сохранения: {0}", ex.Message );
+			}
+			finally
+			{
+				if( writer != null )
+					writer.Close();
+			}
 		}
 
 		public static bool TrySleepNearBed( Mobile from, bool notify )
@@ -256,15 +509,22 @@ namespace Server.Custom.Sleep
 				return false;
 			}
 
-			SleepState state = new SleepState();
-			state.BedLocation = bedLocation;
-			state.BedMap = bedMap;
-			state.LastHits = from.Hits;
-			state.NextSnore = DateTime.UtcNow.AddSeconds( 30.0 );
-			m_States[from.Serial] = state;
+			PlayerSleepRecord record = GetOrCreateRecord( from );
+			record.Sleeping = true;
+			record.BedLocation = bedLocation;
+			record.BedMap = bedMap;
+			record.LastHits = from.Hits;
+			record.NextSnore = DateTime.UtcNow.AddSeconds( 30.0 );
+			record.FatigueProgress = 0.0;
+			record.LastFatigueUpdate = DateTime.UtcNow;
 
 			from.Emote( "*ложится на кровать и закрывает глаза*" );
-			from.SendMessage( 0x35, "Вы легли и заснули. Выносливость восстанавливается быстрее. Движение, бой или команда [Sleep разбудят вас." );
+
+			if( record.Fatigue >= FatigueMax )
+				from.SendMessage( 0x35, "Вы легли и заснули, но сейчас полностью вымотаны: пока усталость не спадёт, восстановление выносливости идёт как обычно." );
+			else
+				from.SendMessage( 0x35, "Вы легли и заснули. Выносливость восстанавливается быстрее. Движение, бой или команда [Sleep разбудят вас." );
+
 			return true;
 		}
 
@@ -314,13 +574,32 @@ namespace Server.Custom.Sleep
 			if( m == null )
 				return;
 
-			if( !m_States.Remove( m.Serial ) )
+			PlayerSleepRecord record;
+
+			if( !m_Players.TryGetValue( m.Serial, out record ) || !record.Sleeping )
 				return;
+
+			record.Sleeping = false;
+			record.FatigueProgress = 0.0;
+			record.LastFatigueUpdate = DateTime.UtcNow;
+
+			bool gotRest = !m.Deleted && m.Alive && record.Fatigue < FatigueMax;
+
+			if( gotRest && RestedDurationMinutes > 0.0 )
+				record.RestedUntil = DateTime.UtcNow.AddMinutes( RestedDurationMinutes );
+			else
+				record.RestedUntil = DateTime.MinValue;
 
 			if( notify && !m.Deleted && m.Alive )
 			{
-				m.SendMessage( 0x35, "Вы просыпаетесь и встаёте с кровати." );
 				m.Emote( "*просыпается*" );
+
+				if( gotRest && RestedDurationMinutes > 0.0 )
+					m.SendMessage( 0x35, "Вы отдохнули! Восстановление выносливости ускорено на {0:F0} мин.", RestedDurationMinutes );
+				else if( gotRest )
+					m.SendMessage( 0x35, "Вы проснулись и встаёте с кровати." );
+				else
+					m.SendMessage( 0x22, "Вы просыпаетесь, но всё ещё измотаны — отдых не ускорит восстановление выносливости." );
 			}
 		}
 
@@ -486,6 +765,133 @@ namespace Server.Custom.Sleep
 				WakeUp( e.Mobile, false );
 		}
 
+		private static void UpdateFatigue( Mobile m, PlayerSleepRecord record, DateTime now )
+		{
+			if( record.LastFatigueUpdate == DateTime.MinValue )
+			{
+				record.LastFatigueUpdate = now;
+				return;
+			}
+
+			double dt = ( now - record.LastFatigueUpdate ).TotalSeconds;
+			record.LastFatigueUpdate = now;
+
+			if( dt <= 0.0 )
+				return;
+
+			if( dt > 300.0 )
+				dt = 300.0;
+
+			if( record.Sleeping )
+			{
+				if( record.Fatigue > 0 )
+				{
+					record.FatigueProgress += dt / FatigueRecoverySecondsPerPoint;
+
+					int points = (int)Math.Floor( record.FatigueProgress );
+
+					if( points > 0 )
+					{
+						record.FatigueProgress -= points;
+
+						int old = record.Fatigue;
+						record.Fatigue = Math.Max( 0, record.Fatigue - points );
+
+						if( old >= FatigueMax && record.Fatigue < FatigueMax )
+							m.SendMessage( 0x35, "Усталость начала отступать — вы больше не измотаны." );
+					}
+				}
+				else
+				{
+					record.FatigueProgress = 0.0;
+				}
+			}
+			else
+			{
+				if( record.Fatigue < FatigueMax )
+				{
+					record.FatigueProgress += dt / ( FatigueMinutesPerPoint * 60.0 );
+
+					int points = (int)Math.Floor( record.FatigueProgress );
+
+					if( points > 0 )
+					{
+						record.FatigueProgress -= points;
+
+						int old = record.Fatigue;
+						record.Fatigue = Math.Min( FatigueMax, record.Fatigue + points );
+
+						if( old < FatigueMax && record.Fatigue >= FatigueMax )
+						{
+							record.RestedUntil = DateTime.MinValue;
+							m.SendMessage( 0x22, "Вы полностью вымотаны. Баф отдыха больше не действует — восстановление выносливости обычное." );
+						}
+					}
+				}
+				else
+				{
+					record.FatigueProgress = 0.0;
+				}
+			}
+
+			if( record.Fatigue >= FatigueMax )
+				record.RestedUntil = DateTime.MinValue;
+
+			if( record.RestedUntil != DateTime.MinValue && now >= record.RestedUntil )
+			{
+				record.RestedUntil = DateTime.MinValue;
+				m.SendMessage( 0x35, "Действие бафа отдыха закончилось." );
+			}
+		}
+
+		private static void ValidateSleepers( DateTime now )
+		{
+			foreach( NetState state in NetState.Instances )
+			{
+				if( state == null )
+					continue;
+
+				Mobile m = state.Mobile;
+
+				if( m == null || m.Deleted || !m.Player )
+					continue;
+
+				PlayerSleepRecord record = GetOrCreateRecord( m );
+
+				if( !m.Alive )
+				{
+					if( record.Sleeping )
+					{
+						record.Sleeping = false;
+						record.FatigueProgress = 0.0;
+						record.RestedUntil = DateTime.MinValue;
+					}
+
+					continue;
+				}
+
+				if( record.Sleeping )
+				{
+					if( m.Map != record.BedMap || !m.InRange( record.BedLocation, BedSearchRange + 1 ) || m.Combatant != null || m.Hits < record.LastHits )
+					{
+						WakeUp( m, true );
+					}
+					else
+					{
+						record.LastHits = m.Hits;
+
+						if( now >= record.NextSnore )
+						{
+							record.NextSnore = now.AddSeconds( 30.0 );
+							m.Emote( "*тихо сопит во сне*" );
+						}
+					}
+				}
+
+				UpdateFatigue( m, record, now );
+			}
+		}
+
 		private static void Sleep_OnCommand( CommandEventArgs e )
 		{
 			if( e.Mobile == null )
@@ -500,50 +906,49 @@ namespace Server.Custom.Sleep
 			TrySleepNearBed( e.Mobile, true );
 		}
 
-		private static void ValidateSleepers()
+		private static void Fatigue_OnCommand( CommandEventArgs e )
 		{
-			if( !Enabled )
+			Mobile m = e.Mobile;
+
+			if( m == null )
+				return;
+
+			PlayerSleepRecord record = GetOrCreateRecord( m );
+			string restState = "нет";
+
+			if( record.Sleeping )
+				restState = "сон";
+			else if( record.Fatigue < FatigueMax && record.RestedUntil > DateTime.UtcNow )
+				restState = String.Format( "отдых ещё {0:F0} мин", ( record.RestedUntil - DateTime.UtcNow ).TotalMinutes );
+			else if( record.Fatigue >= FatigueMax )
+				restState = "измотан";
+
+			m.SendMessage( 0x35, "Усталость: {0}/{1}. Состояние: {2}.", record.Fatigue, FatigueMax, restState );
+		}
+
+		private static void SetFatigue_OnCommand( CommandEventArgs e )
+		{
+			Mobile m = e.Mobile;
+
+			if( m == null )
+				return;
+
+			if( e.Arguments.Length < 1 )
 			{
-				m_States.Clear();
+				m.SendMessage( "Использование: [SetFatigue <0-{0}>", FatigueMax );
 				return;
 			}
 
-			DateTime now = DateTime.UtcNow;
-			List<Serial> keys = new List<Serial>( m_States.Keys );
+			int value;
 
-			for( int i = 0; i < keys.Count; ++i )
+			if( !Int32.TryParse( e.Arguments[0], out value ) )
 			{
-				SleepState state;
-
-				if( !m_States.TryGetValue( keys[i], out state ) )
-					continue;
-
-				Mobile m = World.FindMobile( keys[i] );
-
-				if( m == null || m.Deleted || !m.Alive || m.Map == null || m.Map != state.BedMap || !m.InRange( state.BedLocation, BedSearchRange + 1 ) )
-				{
-					m_States.Remove( keys[i] );
-
-					if( m != null && !m.Deleted && m.Alive )
-						m.SendMessage( 0x35, "Вы просыпаетесь и встаёте с кровати." );
-
-					continue;
-				}
-
-				if( m.Combatant != null || m.Hits < state.LastHits )
-				{
-					WakeUp( m, true );
-					continue;
-				}
-
-				state.LastHits = m.Hits;
-
-				if( now >= state.NextSnore )
-				{
-					state.NextSnore = now.AddSeconds( 30.0 );
-					m.Emote( "*тихо сопит во сне*" );
-				}
+				m.SendMessage( 0x22, "Укажите число от 0 до {0}.", FatigueMax );
+				return;
 			}
+
+			SetFatigue( m, value );
+			m.SendMessage( 0x35, "Установлена усталость: {0}/{1}.", GetFatigue( m ), FatigueMax );
 		}
 
 		private class SleepValidationTimer : Timer
@@ -555,7 +960,10 @@ namespace Server.Custom.Sleep
 
 			protected override void OnTick()
 			{
-				ValidateSleepers();
+				if( !Enabled )
+					return;
+
+				ValidateSleepers( DateTime.UtcNow );
 			}
 		}
 	}
