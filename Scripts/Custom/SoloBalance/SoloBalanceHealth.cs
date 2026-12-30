@@ -1,5 +1,6 @@
 using System;
 using Server;
+using Server.Custom.KarmaVirtueSystem;
 using Server.Custom.Seasons;
 using Server.Items;
 using Server.Mobiles;
@@ -109,6 +110,14 @@ namespace Server.Custom
                 return multiplier;
 
             return multiplier * MonsterDangerMultiplier;
+        }
+
+        private static double ApplyDungeonStrengthMultiplier(BaseCreature bc, double multiplier)
+        {
+            if (bc == null)
+                return multiplier;
+
+            return multiplier * KarmaVirtueManager.GetDungeonMonsterStrengthModifier(bc.Region);
         }
 
         public static bool IsUndead(BaseCreature bc)
@@ -400,6 +409,7 @@ namespace Server.Custom
                 multiplier = ParagonHealthMultiplier;
 
             multiplier = ApplyMonsterDangerMultiplier(bc, multiplier);
+            multiplier = ApplyDungeonStrengthMultiplier(bc, multiplier);
 
             return Math.Max(10, (int)Math.Round(originalHits * multiplier));
         }
@@ -423,6 +433,7 @@ namespace Server.Custom
 
             multiplier = ApplyMonsterDangerMultiplier(attacker, multiplier);
             multiplier = ApplyNightUndeadDamageMultiplier(attacker, multiplier);
+            multiplier = ApplyDungeonStrengthMultiplier(attacker, multiplier);
 
             damage = Math.Max(1, (int)Math.Round(damage * multiplier));
         }
@@ -584,8 +595,56 @@ namespace Server.Custom
                 multiplier = ParagonManaPoolMultiplier;
 
             multiplier = ApplyMonsterDangerMultiplier(bc, multiplier);
+            multiplier = ApplyDungeonStrengthMultiplier(bc, multiplier);
 
             return Math.Max(10, (int)Math.Round(originalMana * multiplier));
+        }
+
+        // Динамическое обновление здоровья/маны существ в подземелье при смене
+        // состояния алтаря добродетели (свет/тьма/нейтрально).
+        public static void RefreshDungeonShrineScaling(BaseCreature bc)
+        {
+            if (bc == null || bc.Deleted || !IsValidTarget(bc) || !bc.SoloBalanceScaled)
+                return;
+
+            int baseHits = bc.SoloBalanceBaseHitsMax;
+            int baseMana = bc.SoloBalanceBaseManaMax;
+
+            if (baseHits <= 0 && baseMana <= 0)
+                return;
+
+            int oldHitsSeed = bc.HitsMaxSeed;
+            int oldManaSeed = bc.ManaMaxSeed;
+            int newHitsSeed = baseHits > 0 ? ScaleHits(bc, baseHits) : oldHitsSeed;
+            int newManaSeed = baseMana > 0 ? ScaleMana(bc, baseMana) : oldManaSeed;
+
+            if (newHitsSeed == oldHitsSeed && newManaSeed == oldManaSeed)
+                return;
+
+            int oldHitsMax = bc.HitsMax;
+            int oldManaMax = bc.ManaMax;
+            double hitsRatio = oldHitsMax > 0 ? (double)bc.Hits / oldHitsMax : 1.0;
+            double manaRatio = oldManaMax > 0 ? (double)bc.Mana / oldManaMax : 1.0;
+            hitsRatio = Math.Max(0.0, Math.Min(1.0, hitsRatio));
+            manaRatio = Math.Max(0.0, Math.Min(1.0, manaRatio));
+
+            if (baseHits > 0 && newHitsSeed != oldHitsSeed)
+            {
+                bc.HitsMaxSeed = newHitsSeed;
+                int newHits = (int)Math.Round(bc.HitsMax * hitsRatio);
+                if (bc.Hits > 0 && newHits < 1)
+                    newHits = 1;
+                bc.Hits = newHits;
+            }
+
+            if (baseMana > 0 && newManaSeed != oldManaSeed)
+            {
+                bc.ManaMaxSeed = newManaSeed;
+                int newMana = (int)Math.Round(bc.ManaMax * manaRatio);
+                if (bc.Mana > 0 && newMana < 1)
+                    newMana = 1;
+                bc.Mana = newMana;
+            }
         }
     }
 }

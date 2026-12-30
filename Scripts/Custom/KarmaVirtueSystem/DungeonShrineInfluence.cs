@@ -65,6 +65,22 @@ namespace Server.Custom.KarmaVirtueSystem
                     ApplyStateToSpawner(spawner, targetState);
                 }
             }
+
+            // 3. Обновляем силу уже существующих монстров в подземельях алтарей:
+            //    здоровье/мана пересчитываются с сохранением текущего процента,
+            //    урон применяется динамически при ударах.
+            foreach (Mobile mobile in World.Mobiles.Values)
+            {
+                BaseCreature creature = mobile as BaseCreature;
+
+                if (creature == null || creature.Deleted || creature.Map == null || creature.Map == Map.Internal)
+                    continue;
+
+                if (!KarmaVirtueManager.IsInShrineDungeon(creature.Region))
+                    continue;
+
+                Server.Custom.SoloBalanceHealth.RefreshDungeonShrineScaling(creature);
+            }
         }
 
         private static void ApplyStateToSpawner(Spawner spawner, int state)

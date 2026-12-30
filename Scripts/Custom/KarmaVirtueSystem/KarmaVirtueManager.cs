@@ -39,6 +39,10 @@ namespace Server.Custom.KarmaVirtueSystem
             KarmaVirtueConfig.Get("KarmaVirtue.DungeonRespawnTimeLightMultiplier", 1.50);
         public static readonly double DungeonRespawnTimeDarkMultiplier =
             KarmaVirtueConfig.Get("KarmaVirtue.DungeonRespawnTimeDarkMultiplier", 0.70);
+        public static readonly double DungeonMonsterStrengthLightMultiplier =
+            KarmaVirtueConfig.Get("KarmaVirtue.DungeonMonsterStrengthLightMultiplier", 0.75);
+        public static readonly double DungeonMonsterStrengthDarkMultiplier =
+            KarmaVirtueConfig.Get("KarmaVirtue.DungeonMonsterStrengthDarkMultiplier", 1.30);
         private static readonly string _savePath = Path.Combine(Core.BaseDirectory, "Saves/Custom/KarmaVirtueSystem.bin");
         private static Dictionary<Mobile, Dictionary<int, DateTime>> _shrineCooldowns = new Dictionary<Mobile, Dictionary<int, DateTime>>();
         private static readonly Dictionary<Mobile, Dictionary<int, ShrineBuffState>> _activeBuffs = new Dictionary<Mobile, Dictionary<int, ShrineBuffState>>();
@@ -233,6 +237,7 @@ namespace Server.Custom.KarmaVirtueSystem
 
             _shrineCooldowns[from][shrine.ID] = DateTime.UtcNow + TimeSpan.FromHours(22.0);
             Save();
+            DungeonShrineInfluence.UpdateAllDungeons();
         }
 
         private static void ApplyMantraKarma(Mobile from, bool isDark)
@@ -762,6 +767,33 @@ namespace Server.Custom.KarmaVirtueSystem
                         return DungeonSpawnCountLightMultiplier;
                     if (shrineState == 2) // Тьма увеличивает количество монстров (1.50)
                         return DungeonSpawnCountDarkMultiplier;
+                    break;
+                }
+            }
+            return 1.0;
+        }
+        public static bool IsInShrineDungeon(Region region)
+        {
+            if (region == null) return false;
+            foreach (ShrineData shrine in Shrines)
+            {
+                if (IsRegionWithin(region, shrine.DungeonRegionName))
+                    return true;
+            }
+            return false;
+        }
+        public static double GetDungeonMonsterStrengthModifier(Region region)
+        {
+            if (region == null) return 1.0;
+            foreach (ShrineData shrine in Shrines)
+            {
+                if (IsRegionWithin(region, shrine.DungeonRegionName))
+                {
+                    int shrineState = GetShrineWorldState(shrine.ID);
+                    if (shrineState == 1) // Светлый алтарь ослабляет монстров подземелья
+                        return DungeonMonsterStrengthLightMultiplier;
+                    if (shrineState == 2) // Тёмный алтарь усиливает монстров подземелья
+                        return DungeonMonsterStrengthDarkMultiplier;
                     break;
                 }
             }
