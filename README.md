@@ -207,6 +207,19 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - Даты, включение событий и глобальный выключатель настраиваются в `Config/HolidayEvents.cfg` (`HolidayEvents.Enabled`, `HolidayEvents.Halloween.*`, `HolidayEvents.Christmas.*`, `HolidayEvents.Valentine.*`). Формат дат `MM-DD`, конечный день включается в событие.
 - `HolidayTreeDeed` по-прежнему автоматически разрешён в декабре; остальные праздничные предметы (Easter/Egg, снег, подарки, маски и т. п.) доступны как обычные предметы.
 
+## Deep Sewers (Глубокие канализации Британии)
+
+В `Scripts/Custom/BritainSewer` реализовано полноценное скрытое подземелье Deep Sewers:
+
+- Вход: произнести `charvory` у знака в комнате с рычагами в канализации Британии (`6049, 1430`, радиус 3). Телепорт автоматически создаётся/обновляется при старте сервера, поэтому работает и в уже сохранённом мире.
+- **Уровень 1 — газовый лабиринт:** комната с ядовитым газом и невидимыми стенами; газ наносит периодический урон и может отравить.
+- **Уровень 2 — кислотный зал:** кислотный бассейн наносит сильный урон и отравление; обитают `AcidElemental` и `PoisonElemental` с автоматическим респавном.
+- **Уровень 3 — орочий лабиринт:** видимые каменные стены-лабиринт, `Orc`, `OrcishLord`, `OrcishMage`, `OrcCaptain` и `OrcBrute`.
+- **Уровень 4 — кристаллическая пещера:** `CrystalElemental`, `Quagmire` и декоративные остатки мунгейта; выход через валун в запечатанную комнату.
+- **Уровень 5 — выход:** лестница/телепорт возвращает в канализацию Британии (`6050, 1430, 5`).
+- Все переходы между уровнями автоматические (лестницы/телепорты), мобы возрождаются автоматически; `AcidProofRobe` снижает урон от газа/кислоты вдвое и защищает от отравления.
+- Для T2A добавлены совместимые `AcidElemental`, `CrystalElemental`, `Quagmire`, `OrcBrute`; геометрия уровней и маркер подземелья создаются один раз и сохраняются в мире.
+
 ## SmartNpcSystem (живые NPC и случайные поручения)
 
 В `Scripts/Custom/SmartNpcSystem` перенесён `SmartNpcSystem` с системой случайных поручений, адаптированный под T2A:
@@ -355,7 +368,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Config/HolidayEvents.cfg` — даты и переключатели автоматических сезонных событий Holiday Stuff.
 - `Scripts/Custom/MercenarySystem/` — наёмники: классы, контракты, капитаны, прогрессия, выкуп павших и сохранение `Saves/Custom/MercenaryRescue.bin`; команда `[GenMercenaryCaptains`.
 - `Data/Monsters/felucca/MercenaryCaptains.map` — карта спавнов капитанов наёмников для Nerun's Distro (SpawnID `229`).
-- `Scripts/Custom/BritainSewer/` — секрет канализации Британии: произнесение `charvory` у знака (`6049, 1430`) телепортирует в Deep Sewers, повторное `charvory` возвращает к знаку.
+- `Scripts/Custom/BritainSewer/` — секрет канализации Британии и полноценные Deep Sewers: пароль `charvory`, 5 уровней, газ/кислота, орочий лабиринт, кристаллы/quagmire, переходы и автоматические респавны (`DeepSewersSystem.cs`, `DeepSewersMobiles.cs`, `BritainSewerSecret.cs`).
 - `Scripts/Custom/MerchantBot/` — торговцы MerchantBot: 12 профессий, 4 уровня, динамический ассортимент, скупка предметов у игроков и рыночная спекуляция; `BaseMerchantBot`, `GuildMerchants`.
 - `Data/Monsters/felucca/MerchantBots.map` — карта спавнов торговцев MerchantBot для Nerun's Distro (SpawnID `230`).
 - `Scripts/Custom/SmartNpcSystem/` — живые NPC, реплики, торговля/обучение/сопровождение и случайные поручения.
