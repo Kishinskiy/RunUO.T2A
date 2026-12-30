@@ -2,18 +2,25 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Убраны классы наёмников Necromancer и Samurai
+
+### Исправлено
+
+- Из системы наёмников удалены классы `Necromancer` и `Samurai` (отсутствуют в T2A): убраны из `MercenaryClass`, создания `BaseMercenary`, прогрессии, контрактов, ассортимента капитана и обёрток `MercenaryNecromancer`/`MercenarySamurai`. В магазине осталось 6 классов (18 контрактов вместо 24).
+- Старые сериализованные значения классов `6`, `7`, `8`, `9` безопасно преобразуются в `Mage`/`Knight`, чтобы старые сохранения не падали при загрузке.
+
 ## [2026-12-30] — Перенос системы наёмников из ServUO
 
 ### Добавлено
 
 - В `Scripts/Custom/MercenarySystem/` перенесены `BaseMercenary`, `MercenaryContract`, `MercenaryCaptain`/`SBMercenaryCaptain`, `MercenaryDatabase` (классы и прогрессия), `MercenaryBuybackGump` и `MercenaryRescueSystem`.
-- Восемь классов наёмников (`Knight`, `Mage`, `Ranger`, `Bard`, `Thief`, `Paladin`, `Necromancer`, `Samurai`), контракты уровней 1–3 у капитана (65 000 / 74 750 / 85 963 золотых), прокачка до 10 уровня, 2 слота контроля, экипировка владельцем и рюкзак наёмника.
+- Шесть классов наёмников (`Knight`, `Mage`, `Ranger`, `Bard`, `Thief`, `Paladin`), контракты уровней 1–3 у капитана (65 000 / 74 750 / 85 963 золотых), прокачка до 10 уровня, 2 слота контроля, экипировка владельцем и рюкзак наёмника.
 - Сохранение павших наёмников в `Saves/Custom/MercenaryRescue.bin` с выкупом у капитана за половину цены контракта из банка и возвратом экипировки/рюкзака.
 - Команда `[GenMercenaryCaptains` (Administrator) и пункт «Mercenary captains (Felucca)» в `[Createworld` — идемпотентно расставляют 14 капитанов у банков городов Felucca; `SmartNpcSystem` открывает магазин капитана по команде «нанять»/`hire`.
 
 ### Адаптация под T2A
 
-- Убраны недоступные в T2A расы (только `Human`), Chivalry/Necromancy/Bushido и отсутствующие предметы: `Paladin` использует Swords/Tactics/Healing/Anatomy/Parry/MagicResist, `Necromancer` — Magery/EvalInt/SpiritSpeak/MagicResist/Meditation с `BlackStaff`, `Samurai` — Swords/Tactics/Parry/Anatomy с `Katana`. Значения `SetHits` пересчитаны под T2A-масштабирование, статы классов соответствуют источнику.
+- Убраны недоступные в T2A расы (только `Human`), Chivalry/Necromancy/Bushido и отсутствующие предметы: `Paladin` использует Swords/Tactics/Healing/Anatomy/Parry/MagicResist. Значения `SetHits` пересчитаны под T2A-масштабирование, статы классов соответствуют источнику.
 - `EventSink.CreatureDeath` заменён ранним хуком `MercenaryRescueSystem.HandleCreatureDeath` в `BaseCreature.OnDeath` до удаления не-игрока; предметы павшего наёмника изымаются из мира в `Map.Internal` и очищаются с трупа, чтобы не было дублей.
 - `MercenaryRescueSystem` сохраняет строки с префиксом (`BinaryFileWriter(..., true)`), совместимым с `BinaryFileReader.ReadString()`; `MageAI.RunTo` сделан `virtual` для `MercenaryMageAI`.
 - `BaseHire` (и `BaseMercenary`) исключены из `SoloBalance.IsValidTarget`, чтобы дружественные наёмники не получали масштабирование монстров.

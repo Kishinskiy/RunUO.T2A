@@ -81,7 +81,7 @@ namespace Server.Custom.MercenarySystem
 		}
 
 		[Constructable]
-		public BaseMercenary() : this( (MercenaryClass)Utility.Random( 8 ) )
+		public BaseMercenary() : this( (MercenaryClass)Utility.Random( 6 ) )
 		{
 		}
 
@@ -164,23 +164,6 @@ namespace Server.Custom.MercenarySystem
 				SetSkill( SkillName.Swords, 80.0 ); SetSkill( SkillName.Tactics, 75.0 ); SetSkill( SkillName.Healing, 75.0 ); SetSkill( SkillName.Anatomy, 70.0 ); SetSkill( SkillName.Parry, 70.0 ); SetSkill( SkillName.MagicResist, 50.0 );
 				AddItem( new PlateChest { Movable = true, Hue = 1266 } );
 				AddItem( new Broadsword { Movable = true } );
-			}
-			else if ( mClass == MercenaryClass.Necromancer )
-			{
-				AI = AIType.AI_Mage;
-				RangeFight = 6;
-				SetStr( 90 ); SetDex( 80 ); SetInt( 140 ); SetHits( 108 ); SetMana( 280 ); SetDamage( 12, 20 );
-				SetSkill( SkillName.Magery, 80.0 ); SetSkill( SkillName.EvalInt, 70.0 ); SetSkill( SkillName.SpiritSpeak, 80.0 ); SetSkill( SkillName.MagicResist, 70.0 ); SetSkill( SkillName.Meditation, 70.0 );
-				AddItem( new BoneChest { Movable = true, Hue = 1102 } );
-				AddItem( new BlackStaff { Movable = true } );
-			}
-			else if ( mClass == MercenaryClass.Samurai )
-			{
-				AI = AIType.AI_Melee;
-				SetStr( 130 ); SetDex( 110 ); SetInt( 60 ); SetHits( 156 ); SetDamage( 22, 32 );
-				SetSkill( SkillName.Swords, 85.0 ); SetSkill( SkillName.Tactics, 80.0 ); SetSkill( SkillName.Parry, 70.0 ); SetSkill( SkillName.Anatomy, 70.0 );
-				AddItem( new LeatherChest { Movable = true, Hue = 2211 } );
-				AddItem( new Katana { Movable = true } );
 			}
 		}
 
@@ -387,7 +370,7 @@ namespace Server.Custom.MercenarySystem
 		{
 			get
 			{
-				return m_Class == MercenaryClass.Mage || m_Class == MercenaryClass.Necromancer || m_Class == MercenaryClass.Bard;
+				return m_Class == MercenaryClass.Mage || m_Class == MercenaryClass.Bard;
 			}
 		}
 	}
@@ -436,22 +419,6 @@ namespace Server.Custom.MercenarySystem
 	{
 		[Constructable] public MercenaryPaladin() : base( MercenaryClass.Paladin ) { }
 		public MercenaryPaladin( Serial s ) : base( s ) { }
-		public override void Serialize( GenericWriter w ) { base.Serialize( w ); }
-		public override void Deserialize( GenericReader r ) { base.Deserialize( r ); }
-	}
-
-	public class MercenaryNecromancer : BaseMercenary
-	{
-		[Constructable] public MercenaryNecromancer() : base( MercenaryClass.Necromancer ) { }
-		public MercenaryNecromancer( Serial s ) : base( s ) { }
-		public override void Serialize( GenericWriter w ) { base.Serialize( w ); }
-		public override void Deserialize( GenericReader r ) { base.Deserialize( r ); }
-	}
-
-	public class MercenarySamurai : BaseMercenary
-	{
-		[Constructable] public MercenarySamurai() : base( MercenaryClass.Samurai ) { }
-		public MercenarySamurai( Serial s ) : base( s ) { }
 		public override void Serialize( GenericWriter w ) { base.Serialize( w ); }
 		public override void Deserialize( GenericReader r ) { base.Deserialize( r ); }
 	}

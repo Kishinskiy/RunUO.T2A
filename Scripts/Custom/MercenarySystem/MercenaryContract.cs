@@ -73,8 +73,6 @@ namespace Server.Custom.MercenarySystem
 				case MercenaryClass.Bard: Hue = 1161; break;
 				case MercenaryClass.Thief: Hue = 1109; break;
 				case MercenaryClass.Paladin: Hue = 1266; break;
-				case MercenaryClass.Necromancer: Hue = 1102; break;
-				case MercenaryClass.Samurai: Hue = 2211; break;
 				default: Hue = 0; break;
 			}
 

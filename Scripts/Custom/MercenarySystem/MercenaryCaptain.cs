@@ -104,8 +104,6 @@ namespace Server.Items
 			AddContractLevels( MercenaryClass.Bard, 1161 );
 			AddContractLevels( MercenaryClass.Thief, 1109 );
 			AddContractLevels( MercenaryClass.Paladin, 1266 );
-			AddContractLevels( MercenaryClass.Necromancer, 1102 );
-			AddContractLevels( MercenaryClass.Samurai, 2211 );
 		}
 
 		private void AddContractLevels( MercenaryClass mercenaryClass, int hue )

@@ -11,9 +11,7 @@ namespace Server.Custom.MercenarySystem
 		Ranger = 2,
 		Bard = 3,
 		Thief = 4,
-		Paladin = 5,
-		Necromancer = 6,
-		Samurai = 7
+		Paladin = 5
 	}
 
 	public static class MercenaryClassUtility
@@ -22,7 +20,10 @@ namespace Server.Custom.MercenarySystem
 		{
 			switch ( value )
 			{
+				// Legacy values from removed Necromancer (6) / Samurai (7) and old class order (8/9).
+				case 6:
 				case 8: return MercenaryClass.Mage;
+				case 7:
 				case 9: return MercenaryClass.Knight;
 				default:
 					if ( Enum.IsDefined( typeof( MercenaryClass ), value ) )
@@ -94,9 +95,9 @@ namespace Server.Custom.MercenarySystem
 
 			merc.AddStatMod( new StatMod( StatType.Str, "MercLevelUpHP_" + level, hpBonus * 2, TimeSpan.Zero ) );
 
-			if ( mClass == MercenaryClass.Knight || mClass == MercenaryClass.Samurai )
+			if ( mClass == MercenaryClass.Knight )
 				merc.RawStr += 15;
-			else if ( mClass == MercenaryClass.Mage || mClass == MercenaryClass.Necromancer )
+			else if ( mClass == MercenaryClass.Mage )
 				merc.RawInt += 15;
 			else if ( mClass == MercenaryClass.Ranger || mClass == MercenaryClass.Thief )
 				merc.RawDex += 15;
