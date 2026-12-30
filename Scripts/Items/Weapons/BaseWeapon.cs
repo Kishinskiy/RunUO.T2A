@@ -790,15 +790,15 @@ namespace Server.Items
 
             /// STR Bonuses to Damage Dealt ( FORMULA: 1% bonus for every 5 points of strength )
             //////////////////////////////////////////////////////////////////////////////////////////////////////
-            int bonusDamage = attacker.Str / 5;
+            double bonusDamage = attacker.Str / 5.0;
 
             /// Anatomy Bonuses to Damage Dealt ( FORMULA: 1% bonus for every 5 points of anatomy )
             //////////////////////////////////////////////////////////////////////////////////////////////////////
-            bonusDamage += (int)attacker.Skills[SkillName.Anatomy].Value / 5;
+            bonusDamage += attacker.Skills[SkillName.Anatomy].Value / 5.0;
 
             /// Calculate Damage with damage level, skill and stat bonus
             //////////////////////////////////////////////////////////////////////////////////////////////////////            
-            int damage = ((bonusDamage / 100) + 1) * baseDamage;
+            int damage = (int)((1.0 + (bonusDamage / 100.0)) * baseDamage);
 
             // Add Slayer Damage (FORMULA: Damage x2)
             //////////////////////////////////////////////////////////////////////////////////////////////////////            
