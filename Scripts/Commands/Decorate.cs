@@ -26,6 +26,12 @@ namespace Server.Commands
 			Generate( "Data/Decoration/Felucca", Map.Felucca );
 			Generate( "Data/Decoration/Mondain's Legacy/Felucca", Map.Felucca );
 
+			if ( Map.Ilshenar != null && Map.Ilshenar != Map.Internal )
+			{
+				Generate( "Data/Decoration/Ilshenar", Map.Ilshenar );
+				Generate( "Data/Decoration/Mondain's Legacy/Ilshenar", Map.Ilshenar );
+			}
+
 			m_Mobile.SendMessage( "World generating complete. {0} items were generated.", m_Count );
 		}
 

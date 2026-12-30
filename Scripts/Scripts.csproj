@@ -1735,6 +1735,7 @@
     <Compile Include=".\Targets\BladedItemTarget.cs" />
     <Compile Include=".\Targets\MoveTarget.cs" />
     <Compile Include=".\Targets\PickMoveTarget.cs" />
+    <Compile Include=".\Custom\Ilshenar\IlshenarVirtueTravel.cs" />
     <Compile Include=".\Custom\KarmaVirtueSystem\AnkhPendant.cs" />
     <Compile Include=".\Custom\KarmaVirtueSystem\AnkhPendantExtension.cs" />
     <Compile Include=".\Custom\KarmaVirtueSystem\BaseShrineBuff.cs" />

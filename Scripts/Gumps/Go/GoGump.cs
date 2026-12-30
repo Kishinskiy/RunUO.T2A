@@ -6,6 +6,7 @@ namespace Server.Gumps
     public class GoGump : Gump
 	{
 		public static readonly LocationTree Felucca = new LocationTree( "felucca.xml", Map.Felucca );
+		public static readonly LocationTree Ilshenar = new LocationTree( "ilshenar.xml", Map.Ilshenar );
 
 		public static bool OldStyle = PropsConfig.OldStyle;
 
@@ -60,7 +61,7 @@ namespace Server.Gumps
 
 		public static void DisplayTo( Mobile from )
 		{
-			LocationTree tree = Felucca;
+			LocationTree tree = from.Map == Map.Ilshenar ? Ilshenar : Felucca;
 
 			ParentNode branch = null;
 			tree.LastBranch.TryGetValue( from, out branch );
