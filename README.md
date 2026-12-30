@@ -246,6 +246,7 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - **Баф отдыха после сна**: при пробуждении, если усталость меньше 20, на `Sleep.RestedDurationMinutes` минут (по умолчанию 10) даётся баф ускорения восстановления выносливости ×`Sleep.RestedStaminaRegenMultiplier` (по умолчанию `1.5`: 7с → 4.67с). Если усталость достигает 20, баф снимается; усталость и баф сохраняются между перезапусками.
 - Здоровье и мана не ускоряются. Зимний холод/жара по-прежнему замедляют регенерацию, но сон/отдых ускоряют Stam-реген относительно текущего значения (например, зимний холод 14с → 7с во сне). Для проверки/настройки: `[Fatigue` (Player), `[SetFatigue <0-20>` (GameMaster).
 - Свёрнутая лежанка (`Bedroll`) рядом с игроком автоматически расстилается при попытке лечь; развёрнутая лежанка остаётся на земле.
+- **Анимация сна**: при засыпании персонаж проигрывает анимацию падения/укладывания (`HumanAnimation` 21, 6 кадров) и остаётся лежать в кровати; поза периодически обновляется для новых наблюдателей. При пробуждении проигрывается обратная анимация подъёма. Настройки: `Sleep.LieAnimation`, `Sleep.LieAnimationAction` (21 — вперёд, 22 — назад), `Sleep.LieAnimationFrames`, `Sleep.LieAnimationFreezeDelayMs`, `Sleep.LieAnimationRefreshSeconds`; для нечеловеческих тел анимация пропускается.
 - Раз в ~30 секунд спящий персонаж издаёт над головой `*тихо сопит во сне*`.
 
 ## Алкоголь и опьянение
@@ -560,7 +561,7 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - `Config/SoloBalance.cfg` — настройки соло-баланса.
 - `Config/Seasons.cfg` — настройки сезонов, погоды и влияния холода/жары.
 - `Scripts/Custom/Sleep/` — сон/лежание на кровати и ускорение восстановления выносливости.
-- `Config/Sleep.cfg` — настройки сна, усталости и аренды кроватей (`Sleep.Enabled`, `Sleep.StaminaRegenMultiplier`, `Sleep.RestedStaminaRegenMultiplier`, `Sleep.FatigueMax`, `Sleep.FatigueMinutesPerPoint`, `Sleep.FatigueRecoverySecondsPerPoint`, `Sleep.RestedDurationMinutes`, `Sleep.BedRentalPrice`, `Sleep.BedRentalMinutes`, `Sleep.BedRentalRadius`).
+- `Config/Sleep.cfg` — настройки сна, усталости, аренды кроватей и анимации лежачего положения (`Sleep.Enabled`, `Sleep.StaminaRegenMultiplier`, `Sleep.RestedStaminaRegenMultiplier`, `Sleep.FatigueMax`, `Sleep.FatigueMinutesPerPoint`, `Sleep.FatigueRecoverySecondsPerPoint`, `Sleep.RestedDurationMinutes`, `Sleep.BedRentalPrice`, `Sleep.BedRentalMinutes`, `Sleep.BedRentalRadius`, `Sleep.LieAnimation`, `Sleep.LieAnimationAction`, `Sleep.LieAnimationFrames`, `Sleep.LieAnimationFreezeDelayMs`, `Sleep.LieAnimationRefreshSeconds`).
 - `Scripts/Custom/Alcohol/` — опьянение (BAC) без прямого дренажа маны: мягкое замедление регенерации маны и выносливости.
 - `Config/Alcohol.cfg` — настройки алкоголя (`Alcohol.Enabled`, `Alcohol.MaxBAC`, `Alcohol.TickSeconds`, `Alcohol.SoberChancePercent`, `Alcohol.ManaDrainPerTick`, `Alcohol.StaminaDrainPerTick`, `Alcohol.MaxManaRegenPenalty`, `Alcohol.MaxStaminaRegenPenalty`).
 - `Scripts/Engines/CannedEvil/` — система алтарей чемпионов: `ChampionSpawn`, `ChampionAltar`, `ChampionPlatform`, черепа, Harrower и порталы.

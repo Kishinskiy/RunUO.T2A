@@ -160,6 +160,9 @@ namespace Server.Custom.Sleep
 			public Point3D RentAnchor;
 			public Map RentMap;
 			public DateTime RentUntil;
+
+			public DateTime NextLieRefresh;
+			public int SleepSequence;
 		}
 
 		public static bool Enabled
@@ -279,6 +282,65 @@ namespace Server.Custom.Sleep
 
 				if( value < 1 )
 					value = 25;
+
+				return value;
+			}
+		}
+
+		private static bool LieAnimation
+		{
+			get { return SleepConfig.Get( "Sleep.LieAnimation", true ); }
+		}
+
+		private static int LieAnimationAction
+		{
+			get
+			{
+				int value = SleepConfig.Get( "Sleep.LieAnimationAction", 21 );
+
+				if( value < 0 || value > 65535 )
+					value = 21;
+
+				return value;
+			}
+		}
+
+		private static int LieAnimationFrames
+		{
+			get
+			{
+				int value = SleepConfig.Get( "Sleep.LieAnimationFrames", 6 );
+
+				if( value < 1 || value > 255 )
+					value = 6;
+
+				return value;
+			}
+		}
+
+		private static int LieAnimationFreezeDelayMs
+		{
+			get
+			{
+				int value = SleepConfig.Get( "Sleep.LieAnimationFreezeDelayMs", 900 );
+
+				if( value < 0 )
+					value = 0;
+				else if( value > 10000 )
+					value = 10000;
+
+				return value;
+			}
+		}
+
+		private static int LieAnimationRefreshSeconds
+		{
+			get
+			{
+				int value = SleepConfig.Get( "Sleep.LieAnimationRefreshSeconds", 2 );
+
+				if( value < 1 )
+					value = 2;
 
 				return value;
 			}
@@ -601,6 +663,9 @@ namespace Server.Custom.Sleep
 			record.NextSnore = DateTime.UtcNow.AddSeconds( 30.0 );
 			record.FatigueProgress = 0.0;
 			record.LastFatigueUpdate = DateTime.UtcNow;
+			record.NextLieRefresh = DateTime.MinValue;
+
+			PlayLieAnimation( from, record );
 
 			from.Emote( "*ложится на кровать и закрывает глаза*" );
 
@@ -668,6 +733,8 @@ namespace Server.Custom.Sleep
 			record.Sleeping = false;
 			record.FatigueProgress = 0.0;
 			record.LastFatigueUpdate = DateTime.UtcNow;
+			record.NextLieRefresh = DateTime.MinValue;
+			record.SleepSequence++;
 
 			bool gotRest = !m.Deleted && m.Alive && record.Fatigue < FatigueMax;
 
@@ -675,6 +742,9 @@ namespace Server.Custom.Sleep
 				record.RestedUntil = DateTime.UtcNow.AddMinutes( RestedDurationMinutes );
 			else
 				record.RestedUntil = DateTime.MinValue;
+
+			if( m.Alive )
+				PlayRiseAnimation( m );
 
 			if( notify && !m.Deleted && m.Alive )
 			{
@@ -940,6 +1010,64 @@ namespace Server.Custom.Sleep
 			return true;
 		}
 
+		private static bool CanUseLieAnimation( Mobile m )
+		{
+			return LieAnimation
+				&& m != null
+				&& !m.Deleted
+				&& !m.Mounted
+				&& m.Map != null
+				&& m.Map != Map.Internal
+				&& m.Body.IsHuman;
+		}
+
+		private static void PlayLieAnimation( Mobile m, PlayerSleepRecord record )
+		{
+			if( !CanUseLieAnimation( m ) || record == null )
+				return;
+
+			int sequence = ++record.SleepSequence;
+			int action = LieAnimationAction;
+			int frames = LieAnimationFrames;
+
+			// Сначала проигрываем падение на кровать (стандартная человеческая анимация 21/22).
+			m.Animate( action, frames, 1, true, false, 0 );
+
+			Timer.DelayCall( TimeSpan.FromMilliseconds( LieAnimationFreezeDelayMs ), delegate
+			{
+				if( m == null || m.Deleted || !IsSleeping( m ) )
+					return;
+
+				PlayerSleepRecord rec;
+
+				if( !m_Players.TryGetValue( m.Serial, out rec ) || !rec.Sleeping || rec.SleepSequence != sequence )
+					return;
+
+				SendLieHold( m );
+
+				rec.NextLieRefresh = DateTime.UtcNow.AddSeconds( LieAnimationRefreshSeconds );
+			} );
+		}
+
+		private static void SendLieHold( Mobile m )
+		{
+			if( !CanUseLieAnimation( m ) )
+				return;
+
+			// Фиксируем последний кадр анимации лежачего положения.
+			// delay=255 растягивает переход на ~20 секунд, а ValidateSleepers периодически обновляет позу.
+			m.Animate( LieAnimationAction, LieAnimationFrames, 0, false, false, 255 );
+		}
+
+		private static void PlayRiseAnimation( Mobile m )
+		{
+			if( !CanUseLieAnimation( m ) )
+				return;
+
+			// Обратная анимация подъёма с кровати.
+			m.Animate( LieAnimationAction, LieAnimationFrames, 1, false, false, 0 );
+		}
+
 		private static void OnMovement( MovementEventArgs e )
 		{
 			if( e == null || e.Mobile == null )
@@ -1092,6 +1220,8 @@ namespace Server.Custom.Sleep
 						record.Sleeping = false;
 						record.FatigueProgress = 0.0;
 						record.RestedUntil = DateTime.MinValue;
+						record.NextLieRefresh = DateTime.MinValue;
+						record.SleepSequence++;
 					}
 
 					continue;
@@ -1106,6 +1236,12 @@ namespace Server.Custom.Sleep
 					else
 					{
 						record.LastHits = m.Hits;
+
+						if( record.NextLieRefresh != DateTime.MinValue && now >= record.NextLieRefresh )
+						{
+							SendLieHold( m );
+							record.NextLieRefresh = now.AddSeconds( LieAnimationRefreshSeconds );
+						}
 
 						if( now >= record.NextSnore )
 						{
