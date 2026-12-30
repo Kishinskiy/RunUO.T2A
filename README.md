@@ -365,6 +365,20 @@ DataPath: /Users/oleg/UOClients/UOAOS
   - `[GiveRandomRunes` (GameMaster) — выдать 5 случайных рун тайников в рюкзак.
 - XML читается через `System.Xml.XmlDocument` (без `System.Xml.Linq`, которого нет в проекте); формат — теги `<Spot title="..." x="..." y="..." z="..." map="Felucca" hue="0x..." radius="..."/>` в секциях `<FixedSpots>` и `<DungeonDeepPoints>`.
 
+## Inu the Crone: квестовая цепочка пароля Charvory
+
+В `Scripts/Custom/InuTheCrone/` добавлена сюжетная цепочка получения пароля `charvory` для знака в канализации Британии (по мотивам события Inu the Crone):
+
+1. **Inu the Crone** (`1422, 1690`, у Первого банка Британии) просит найти **Одду** у доков Нужельма (`3795, 1279`).
+2. **Одда** отправляет к старой хижине дикарей чуть к западу от входа в Дестард (`1168, 2640`) — найти и прочитать каменную табличку «Studies: The Shattering» с рунами `KWYBCE`.
+3. Вернуться к Одде: она складывает буквы `KWYBCE` с `NUJELM` (K+N=Y, W+U=R, Y+J=I, B+E=G, C+L=O, E+M=R) и получает слово **`yrigor`**.
+4. Произнести **`yrigor`** рядом с Ину: она раскрывает слово `manifestationsofwisdom` и просит найти её жука **Курая Кабуто** (`1420, 1690`).
+5. Поговорить с Кураем: он выстукивает пароль **`charvory`** и даёт записку с паролем. После этого знак в канализации (`6049, 1430`) начинает телепортировать в большое подземелье.
+
+- RPG-взаимодействие: двойной клик по NPC/табличке либо ключевые слова рядом с NPC (`ину`/`inu`, `одда`/`odda`, `курай`/`kurai`/`кабуто`); пароль `charvory` у знака до завершения цепочки блокируется с подсказкой.
+- Прогресс сохраняется в `Saves/Custom/InuTheCroneQuest.bin` по `Serial` игрока; NPC, жук и табличка автоматически создаются при старте мира, если отсутствуют.
+- Команды: `[InuQuest` (Player) — журнал цепочки и текущая подсказка/пароль; `[InuQuestReset` (GameMaster) — сбросить свой прогресс, `[InuQuestReset Имя]` / `[InuQuestReset all]`; `[InuQuestComplete` (GameMaster) — выдать пароль себе или игроку по имени (для проверки/восстановления).
+
 ## Основные файлы
 
 - `Scripts/Items/Misc/PublicMoongate.cs` — врата, кольцо T2A, расписание и команды `[MoonGen`, `[MoonTime`, `[MoonStep`.
@@ -388,7 +402,8 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Config/HolidayEvents.cfg` — даты и переключатели автоматических сезонных событий Holiday Stuff.
 - `Scripts/Custom/MercenarySystem/` — наёмники: классы, контракты, капитаны, прогрессия, выкуп павших и сохранение `Saves/Custom/MercenaryRescue.bin`; команда `[GenMercenaryCaptains`.
 - `Data/Monsters/felucca/MercenaryCaptains.map` — карта спавнов капитанов наёмников для Nerun's Distro (SpawnID `229`).
-- `Scripts/Custom/BritainSewer/` — секрет канализации Британии: `charvory` у знака (`6049, 1430`) телепортирует в большой данж на Felucca (`6519, 479, -40`), повторное `charvory` возвращает к знаку.
+- `Scripts/Custom/BritainSewer/` — секрет канализации Британии: `charvory` у знака (`6049, 1430`) телепортирует в большой данж на Felucca (`6519, 479, -40`), повторное `charvory` возвращает к знаку. До завершения квестовой цепочки Inu the Crone знак не отвечает.
+- `Scripts/Custom/InuTheCrone/` — квестовая цепочка получения пароля `charvory` (Ину, Одда, Курай Кабуто, каменная табличка у Дестарда), журнал `[InuQuest` и сохранение `Saves/Custom/InuTheCroneQuest.bin`.
 - `Scripts/Custom/MerchantBot/` — торговцы MerchantBot: 12 профессий, 4 уровня, динамический ассортимент, скупка предметов у игроков и рыночная спекуляция; `BaseMerchantBot`, `GuildMerchants`.
 - `Data/Monsters/felucca/MerchantBots.map` — карта спавнов торговцев MerchantBot для Nerun's Distro (SpawnID `230`).
 - `Scripts/Custom/SmartNpcSystem/` — живые NPC, реплики, торговля/обучение/сопровождение и случайные поручения.

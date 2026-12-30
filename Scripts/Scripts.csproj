@@ -1741,6 +1741,9 @@
     <Compile Include=".\Targets\MoveTarget.cs" />
     <Compile Include=".\Targets\PickMoveTarget.cs" />
     <Compile Include=".\Custom\Ilshenar\IlshenarVirtueTravel.cs" />
+    <Compile Include=".\Custom\InuTheCrone\InuTheCroneItems.cs" />
+    <Compile Include=".\Custom\InuTheCrone\InuTheCroneMobiles.cs" />
+    <Compile Include=".\Custom\InuTheCrone\InuTheCroneQuestSystem.cs" />
     <Compile Include=".\Custom\KarmaVirtueSystem\AnkhPendant.cs" />
     <Compile Include=".\Custom\KarmaVirtueSystem\AnkhPendantExtension.cs" />
     <Compile Include=".\Custom\KarmaVirtueSystem\BaseShrineBuff.cs" />
