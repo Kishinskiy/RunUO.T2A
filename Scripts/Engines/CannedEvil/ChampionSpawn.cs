@@ -1162,6 +1162,13 @@ namespace Server.Engines.CannedEvil
 					bool active = reader.ReadBool();
 					m_Type = (ChampionSpawnType)reader.ReadInt();
 					m_Creatures = reader.ReadStrongMobileList();
+					foreach( Mobile mob in m_Creatures )
+					{
+						BaseCreature bc = mob as BaseCreature;
+
+						if( bc != null )
+							bc.IsChampionSpawn = true;
+					}
 					m_RedSkulls = reader.ReadStrongItemList();
 					m_WhiteSkulls = reader.ReadStrongItemList();
 					m_Platform = reader.ReadItem<ChampionPlatform>();

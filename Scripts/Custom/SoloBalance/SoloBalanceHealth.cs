@@ -50,6 +50,24 @@ namespace Server.Custom
             get { return SoloBalanceConfig.Get("SoloBalance.Enabled", true); }
         }
 
+        public static double MonsterDangerMultiplier
+        {
+            get { return Math.Max(0.0, SoloBalanceConfig.Get("SoloBalance.MonsterDangerMultiplier", 1.10)); }
+        }
+
+        private static bool IsChampion(BaseCreature bc)
+        {
+            return bc != null && (bc is BaseChampion || bc.IsChampionSpawn);
+        }
+
+        private static double ApplyMonsterDangerMultiplier(BaseCreature bc, double multiplier)
+        {
+            if (IsChampion(bc))
+                return multiplier;
+
+            return multiplier * MonsterDangerMultiplier;
+        }
+
         // Подключаемся после RegenRates.Configure (у него CallPriority(10)),
         // чтобы обернуть штатные обработчики регенерации, а не перезаписать их.
         [CallPriority(100)]
@@ -266,6 +284,8 @@ namespace Server.Custom
             else if (bc.IsParagon)
                 multiplier = ParagonHealthMultiplier;
 
+            multiplier = ApplyMonsterDangerMultiplier(bc, multiplier);
+
             return Math.Max(10, (int)Math.Round(originalHits * multiplier));
         }
 
@@ -287,6 +307,8 @@ namespace Server.Custom
             else if (attacker.IsParagon)
                 multiplier = ParagonDamageMultiplier;
 
+            multiplier = ApplyMonsterDangerMultiplier(attacker, multiplier);
+
             damage = Math.Max(1, (int)Math.Round(damage * multiplier));
         }
 
@@ -302,6 +324,8 @@ namespace Server.Custom
                 multiplier = BossRegenMultiplier;
             else if (bc.IsParagon)
                 multiplier = ParagonRegenMultiplier;
+
+            multiplier = ApplyMonsterDangerMultiplier(bc, multiplier);
 
             return ScaleRegenDelay(originalRate, multiplier);
         }
@@ -352,6 +376,8 @@ namespace Server.Custom
             else if (bc.IsParagon)
                 multiplier = ParagonPassiveHealMultiplier;
 
+            multiplier = ApplyMonsterDangerMultiplier(bc, multiplier);
+
             amount = (int)Math.Round(amount * multiplier);
         }
 
@@ -400,6 +426,8 @@ namespace Server.Custom
             else if (bc.IsParagon)
                 multiplier = ParagonManaRegenMultiplier;
 
+            multiplier = ApplyMonsterDangerMultiplier(bc, multiplier);
+
             return ScaleRegenDelay(originalRate, multiplier);
         }
 
@@ -415,6 +443,8 @@ namespace Server.Custom
                 multiplier = BossManaPoolMultiplier;
             else if (bc.IsParagon)
                 multiplier = ParagonManaPoolMultiplier;
+
+            multiplier = ApplyMonsterDangerMultiplier(bc, multiplier);
 
             return Math.Max(10, (int)Math.Round(originalMana * multiplier));
         }
