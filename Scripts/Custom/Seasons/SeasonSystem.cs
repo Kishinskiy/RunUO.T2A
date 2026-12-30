@@ -32,6 +32,20 @@ namespace Server.Custom.Seasons
 		private static RegenRateHandler m_PreviousHitsRegen;
 		private static RegenRateHandler m_PreviousStamRegen;
 
+		private static readonly string[] ColdPhrases = new string[]
+		{
+			"Мне холодно...",
+			"Брр, как холодно!",
+			"Я совсем замёрз..."
+		};
+
+		private static readonly string[] HotPhrases = new string[]
+		{
+			"Мне жарко...",
+			"Уф, какая жара...",
+			"Как же жарко!"
+		};
+
 		private class PlayerClimateState
 		{
 			public bool Cold;
@@ -984,6 +998,16 @@ namespace Server.Custom.Seasons
 			}
 		}
 
+		private static void SayCold( Mobile m )
+		{
+			m.Say( ColdPhrases[Utility.Random( ColdPhrases.Length )] );
+		}
+
+		private static void SayHot( Mobile m )
+		{
+			m.Say( HotPhrases[Utility.Random( HotPhrases.Length )] );
+		}
+
 		private static void ProcessPlayer( Mobile m, DateTime now )
 		{
 			PlayerClimateState state;
@@ -1044,6 +1068,7 @@ namespace Server.Custom.Seasons
 				{
 					state.Cold = true;
 					state.NextColdWarning = now.AddSeconds( warningSeconds );
+					SayCold( m );
 
 					if( blizzard )
 						m.SendMessage( 0x22, "Началась метель: холод усиливается вдвое, а костёр больше не согревает!" );
@@ -1076,6 +1101,7 @@ namespace Server.Custom.Seasons
 				if( now >= state.NextColdWarning )
 				{
 					state.NextColdWarning = now.AddSeconds( warningSeconds );
+					SayCold( m );
 
 					if( blizzard )
 						m.SendMessage( 0x22, "Метель вытягивает последние силы! Срочно найдите укрытие или тёплую одежду." );
@@ -1109,11 +1135,13 @@ namespace Server.Custom.Seasons
 				{
 					state.Hot = true;
 					state.NextHeatWarning = now.AddSeconds( warningSeconds );
+					SayHot( m );
 					m.SendMessage( 0x22, "Стоит невыносимая жара. Без дождя жажда утоляется быстрее — держите при себе воду или ищите тень." );
 				}
 				else if( now >= state.NextHeatWarning )
 				{
 					state.NextHeatWarning = now.AddSeconds( warningSeconds );
+					SayHot( m );
 					m.SendMessage( 0x22, "Жара усиливает жажду." );
 				}
 			}
