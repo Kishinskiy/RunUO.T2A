@@ -5,6 +5,7 @@ using Server;
 using Server.Commands;
 using Server.Items;
 using Server.Misc;
+using Server.Multis;
 using Server.Regions;
 using Server.Network;
 
@@ -800,6 +801,9 @@ namespace Server.Custom.Seasons
 		public static bool IsSheltered( Mobile m )
 		{
 			if( m == null || m.Map == null || m.Map == Map.Internal )
+				return true;
+
+			if( BaseHouse.FindHouseAt( m ) != null )
 				return true;
 
 			Region region = m.Region;
