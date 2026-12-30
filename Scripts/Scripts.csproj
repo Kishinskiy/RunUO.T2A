@@ -1903,6 +1903,7 @@
     <Compile Include=".\Custom\MercenarySystem\BaseMercenary.cs" />
     <Compile Include=".\Custom\MercenarySystem\MercenaryBuybackGump.cs" />
     <Compile Include=".\Custom\MercenarySystem\MercenaryCaptain.cs" />
+    <Compile Include=".\Custom\MercenarySystem\MercenaryCommands.cs" />
     <Compile Include=".\Custom\MercenarySystem\MercenaryContract.cs" />
     <Compile Include=".\Custom\MercenarySystem\MercenaryDatabase.cs" />
     <Compile Include=".\Custom\MercenarySystem\MercenaryRescueSystem.cs" />

@@ -42,6 +42,17 @@ namespace Server.Custom.MercenarySystem
 
 		private MercenaryClass m_Class;
 		private MercenaryProgression m_Progression;
+		private bool m_CommandBusy;
+
+		public bool IsCommandBusy
+		{
+			get { return m_CommandBusy; }
+		}
+
+		internal void SetCommandBusy( bool busy )
+		{
+			m_CommandBusy = busy;
+		}
 
 		protected override BaseAI ForcedAI
 		{
@@ -200,8 +211,10 @@ namespace Server.Custom.MercenarySystem
 				AI = AIType.AI_Melee;
 				SetStr( 90 ); SetDex( 160 ); SetInt( 50 ); SetHits( 120 ); SetDamage( 18, 28 );
 				SetSkill( SkillName.Fencing, 85.0 ); SetSkill( SkillName.Tactics, 75.0 ); SetSkill( SkillName.Stealth, 80.0 );
+				SetSkill( SkillName.Lockpicking, 85.0 ); SetSkill( SkillName.RemoveTrap, 80.0 ); SetSkill( SkillName.DetectHidden, 75.0 );
 				AddItem( new LeatherChest { Movable = true, Hue = 1109 } );
 				AddItem( CreateRandomWeapon( ThiefWeaponTypes ) );
+				PackItem( new Lockpick( MercenaryCommands.StarterLockpickAmount ) );
 			}
 			else if ( mClass == MercenaryClass.Paladin )
 			{
@@ -293,7 +306,7 @@ namespace Server.Custom.MercenarySystem
 			return base.OnDragDrop( from, dropped );
 		}
 
-		private bool IsMercenaryOwner( Mobile from )
+		public bool IsMercenaryOwner( Mobile from )
 		{
 			return from != null && !from.Deleted && Controlled && ControlMaster == from;
 		}
@@ -381,6 +394,14 @@ namespace Server.Custom.MercenarySystem
 
 		public override bool ClickTitle { get { return true; } }
 
+		public override void OnSpeech( SpeechEventArgs e )
+		{
+			if ( MercenaryCommands.HandleSpeech( this, e ) )
+				return;
+
+			base.OnSpeech( e );
+		}
+
 		public BaseMercenary( Serial s ) : base( s )
 		{
 		}
@@ -388,7 +409,7 @@ namespace Server.Custom.MercenarySystem
 		public override void Serialize( GenericWriter writer )
 		{
 			base.Serialize( writer );
-			writer.Write( (int)0 );
+			writer.Write( (int)1 );
 			writer.Write( (int)m_Class );
 			writer.Write( (int)m_Progression.Level );
 			writer.Write( (int)m_Progression.Experience );
@@ -412,6 +433,21 @@ namespace Server.Custom.MercenarySystem
 			}
 
 			EnsureBackpack();
+
+			if ( version < 1 && m_Class == MercenaryClass.Thief )
+			{
+				if ( Skills[SkillName.Lockpicking].Base < 85.0 )
+					Skills[SkillName.Lockpicking].Base = 85.0;
+
+				if ( Skills[SkillName.RemoveTrap].Base < 80.0 )
+					Skills[SkillName.RemoveTrap].Base = 80.0;
+
+				if ( Skills[SkillName.DetectHidden].Base < 75.0 )
+					Skills[SkillName.DetectHidden].Base = 75.0;
+
+				if ( Backpack != null && Backpack.FindItemByType( typeof( Lockpick ) ) == null )
+					PackItem( new Lockpick( MercenaryCommands.StarterLockpickAmount ) );
+			}
 
 			foreach ( Item item in Items )
 			{

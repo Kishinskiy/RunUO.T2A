@@ -248,6 +248,9 @@ namespace Server.Custom.MercenarySystem
 				}
 			}
 
+			if ( merc.Class == MercenaryClass.Thief && merc.Backpack != null && merc.Backpack.FindItemByType( typeof( Lockpick ) ) == null )
+				merc.PackItem( new Lockpick( MercenaryCommands.StarterLockpickAmount ) );
+
 			merc.MoveToWorld( owner.Location, owner.Map );
 
 			if ( !merc.SetControlMaster( owner ) )
