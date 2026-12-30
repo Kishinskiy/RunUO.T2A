@@ -229,6 +229,31 @@ namespace Server.Custom
 			}
 		}
 
+		public static bool AddCarryWeight
+		{
+			get { return MountedStaminaConfig.Get( "MountedStamina.AddCarryWeight", true ); }
+		}
+
+		public static double CarryWeightBase
+		{
+			get { return Math.Max( 0.0, MountedStaminaConfig.Get( "MountedStamina.CarryWeightBase", 40.0 ) ); }
+		}
+
+		public static double CarryWeightPerStrength
+		{
+			get { return Math.Max( 0.0, MountedStaminaConfig.Get( "MountedStamina.CarryWeightPerStrength", 3.5 ) ); }
+		}
+
+		public static int EtherealCarryWeight
+		{
+			get { return Math.Max( 0, MountedStaminaConfig.Get( "MountedStamina.EtherealCarryWeight", 150 ) ); }
+		}
+
+		public static int DefaultCarryWeight
+		{
+			get { return Math.Max( 0, MountedStaminaConfig.Get( "MountedStamina.DefaultCarryWeight", 0 ) ); }
+		}
+
 		public static void Initialize()
 		{
 			CommandSystem.Register( "MountStamina", AccessLevel.Player, new CommandEventHandler( MountStamina_OnCommand ) );
@@ -265,6 +290,50 @@ namespace Server.Custom
 				return EtherealStamina;
 
 			return DefaultMountStamina;
+		}
+
+		public static int GetMountCarryWeight( IMount mount )
+		{
+			if( mount == null )
+				return 0;
+
+			if( mount is EtherealMount )
+				return Math.Min( 65000, EtherealCarryWeight );
+
+			Mobile mob = mount as Mobile;
+
+			if( mob != null && !mob.Deleted )
+			{
+				int native = mob.MaxWeight;
+
+				if( native > 0 && native < 100000 )
+					return Math.Min( 65000, native );
+
+				double value = CarryWeightBase + ( CarryWeightPerStrength * mob.Str );
+				int result = (int)Math.Floor( value );
+
+				if( result < 0 )
+					result = 0;
+				else if( result > 65000 )
+					result = 65000;
+
+				return result;
+			}
+
+			return Math.Min( 65000, DefaultCarryWeight );
+		}
+
+		public static int GetCarryWeightBonus( PlayerMobile rider )
+		{
+			if( rider == null || rider.Deleted || !Enabled || !AddCarryWeight )
+				return 0;
+
+			IMount mount = rider.Mount;
+
+			if( mount == null )
+				return 0;
+
+			return GetMountCarryWeight( mount );
 		}
 
 		public static double GetWeightFactor( PlayerMobile rider )
@@ -418,7 +487,7 @@ namespace Server.Custom
 				}
 				else
 				{
-					rider.Delta( MobileDelta.Stam );
+					rider.Delta( MobileDelta.Stam | MobileDelta.Weight );
 				}
 			}
 			else if( rider.Stam > rider.StamMax )
@@ -427,7 +496,7 @@ namespace Server.Custom
 			}
 			else
 			{
-				rider.Delta( MobileDelta.Stam );
+				rider.Delta( MobileDelta.Stam | MobileDelta.Weight );
 			}
 
 			return state;
@@ -455,7 +524,7 @@ namespace Server.Custom
 			state = EnsureState( pm, true );
 
 			if( state != null && state.Bonus > 0 )
-				pm.Delta( MobileDelta.Stam );
+				pm.Delta( MobileDelta.Stam | MobileDelta.Weight );
 		}
 
 		public static void OnDismounted( Mobile rider )
@@ -508,7 +577,7 @@ namespace Server.Custom
 			if( target != rider.Stam )
 				SetInternalStam( rider, target );
 
-			rider.Delta( MobileDelta.Stam );
+			rider.Delta( MobileDelta.Stam | MobileDelta.Weight );
 		}
 
 		public static void OnStamChanged( PlayerMobile rider, int oldValue )
@@ -590,7 +659,7 @@ namespace Server.Custom
 				if( pm.Stam > newMax )
 					SetInternalStam( pm, newMax );
 
-				pm.Delta( MobileDelta.Stam );
+				pm.Delta( MobileDelta.Stam | MobileDelta.Weight );
 			}
 			else if( wasFull )
 			{
@@ -603,7 +672,7 @@ namespace Server.Custom
 			}
 			else
 			{
-				pm.Delta( MobileDelta.Stam );
+				pm.Delta( MobileDelta.Stam | MobileDelta.Weight );
 			}
 		}
 
@@ -622,19 +691,20 @@ namespace Server.Custom
 
 			IMount mount = pm.Mount;
 
+			int currentWeight = Mobile.BodyWeight + pm.TotalWeight;
+
 			if( mount == null )
 			{
-				pm.SendMessage( 0x22, String.Format( "Вы не верхом. Выносливость: {0}/{1}.", pm.Stam, pm.StamMax ) );
+				pm.SendMessage( 0x22, String.Format( "Вы не верхом. Выносливость: {0}/{1}, вес: {2}/{3}.", pm.Stam, pm.StamMax, currentWeight, pm.MaxWeight ) );
 				return;
 			}
 
 			int mountStamina = GetMountStamina( mount );
-			int weight = Mobile.BodyWeight + pm.TotalWeight;
 			double factor = GetWeightFactor( pm );
 
 			pm.SendMessage( 0x35, String.Format(
-				"Маунт: выносливость {0}, вес всадника {1}, коэффициент {2:0.00}, бонус +{3}. Выносливость: {4}/{5}.",
-				mountStamina, weight, factor, GetBonus( pm ), pm.Stam, pm.StamMax ) );
+				"Маунт: выносливость {0}, вес всадника {1}, коэффициент {2:0.00}, бонус +{3}, переносимый вес +{4}. Выносливость: {5}/{6}, вес: {7}/{8}.",
+				mountStamina, currentWeight, factor, GetBonus( pm ), GetMountCarryWeight( mount ), pm.Stam, pm.StamMax, currentWeight, pm.MaxWeight ) );
 		}
 	}
 }

@@ -631,7 +631,7 @@ namespace Server.Mobiles
 			ValidateEquipment();
 		}
 
-		public override int MaxWeight { get { return (40 + (int)(3.5 * this.Str)); } }
+		public override int MaxWeight { get { return (40 + (int)(3.5 * this.Str)) + MountedStamina.GetCarryWeightBonus( this ); } }
 
 		public override int StamMax { get { return base.StamMax + MountedStamina.GetBonus( this ); } }
 

@@ -2,6 +2,14 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-31] — Переносимый вес маунта добавляется всаднику
+
+### Добавлено
+
+- Верхом `PlayerMobile.MaxWeight` теперь увеличивается на переносимый вес маунта (`MountedStamina.GetCarryWeightBonus`): для обычных маунтов считается по формуле `CarryWeightBase + CarryWeightPerStrength × Str` (`MountedStamina.CarryWeightBase=40`, `CarryWeightPerStrength=3.5`, как у игрока), для эфирного — `MountedStamina.EtherealCarryWeight=150`; если у маунта есть собственный осмысленный `MaxWeight`, используется он. Отключается параметром `MountedStamina.AddCarryWeight=false`.
+- Вес всадника (`BodyWeight + TotalWeight`) уже входит в общий вес, поэтому он расходует дополнительный запас маунта; при спешивании переносимый вес возвращается к базовому. Бонус автоматически влияет на проверки перегруза в `WeightOverloading.GetMaxWeight`/`IsOverloaded` и сообщения о весе.
+- В `Config/MountedStamina.cfg` добавлены `MountedStamina.AddCarryWeight`, `CarryWeightBase`, `CarryWeightPerStrength`, `EtherealCarryWeight`, `DefaultCarryWeight`; команда `[MountStamina` теперь показывает и переносимый вес.
+
 ## [2026-12-31] — Выносливость маунта добавляется всаднику с учётом веса
 
 ### Добавлено
