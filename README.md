@@ -230,6 +230,19 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 
 В отдельной группе портного **«Дождевики»** добавлен **плащ от дождя** (`RainCloak`): 12 ткани + 1 промасленная ткань (`OilCloth`), навык 55–80. В свойствах указано «Защита от дождя»; такой плащ даёт полную защиту от холода дождя и ливня.
 
+## Сон на кровати и лежанке
+
+В `Scripts/Custom/Sleep/` добавлена система сна/отдыха на кровати (`Config/Sleep.cfg`).
+
+- **Как лечь спать**:
+  - дважды щёлкнуть по аддонной кровати (`SmallBedEastAddon`, `SmallBedSouthAddon`, `LargeBedEastAddon`, `LargeBedSouthAddon`);
+  - сказать рядом с кроватью/лежанкой/статичной кроватью `спать`, `уснуть`, `лечь`, `sleep` или `lie down` (радиус 3 клетки; статичные кровати в тавернах и домах тоже поддерживаются);
+  - использовать команду `[Sleep` (Player).
+- **Как проснуться**: `[Sleep` ещё раз, сказать `встать` / `проснуться` / `wake` / `get up`, либо просто начать двигаться. Сон также прерывается при получении урона, входе в бой, смерти, выходе из игры или если отойти от кровати.
+- **Эффект**: во сне скорость восстановления выносливости умножается на `Sleep.StaminaRegenMultiplier` (по умолчанию `2.0`: интервал Stam-регена 7с → 3.5с). Здоровье и мана не ускоряются. Зимний холод/жара по-прежнему замедляют регенерацию, но сон всё равно ускоряет Stam-реген относительно текущего значения (например, 14с → 7с в зимний холод).
+- Свёрнутая лежанка (`Bedroll`) рядом с игроком автоматически расстилается при попытке лечь; развёрнутая лежанка остаётся на земле.
+- Раз в ~30 секунд спящий персонаж издаёт над головой `*тихо сопит во сне*`.
+
 ## Bulk Order Deeds (BOD)
 
 В сервер возвращена и расширена система Bulk Order Deeds для всех восьми ремесленных профессий T2A:
@@ -530,6 +543,8 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - `Scripts/Skills/ForensicEval.cs`, `Scripts/Skills/EvalInt.cs`, `Scripts/Skills/Inscribe.cs`, `Scripts/Skills/DetectHidden.cs` — хуки для осмотра мест-подсказок (`Forensics`/`Evaluating Intelligence`), копирования книги (`Inscription`) и поиска скрытых лавов/свитков (`Detect Hidden`).
 - `Config/SoloBalance.cfg` — настройки соло-баланса.
 - `Config/Seasons.cfg` — настройки сезонов, погоды и влияния холода/жары.
+- `Scripts/Custom/Sleep/` — сон/лежание на кровати и ускорение восстановления выносливости.
+- `Config/Sleep.cfg` — настройки сна (`Sleep.Enabled`, `Sleep.StaminaRegenMultiplier`).
 - `Scripts/Engines/CannedEvil/` — система алтарей чемпионов: `ChampionSpawn`, `ChampionAltar`, `ChampionPlatform`, черепа, Harrower и порталы.
 - `Scripts/Items/Champion Artifacts/` — награды-артефакты чемпионов.
 - `Scripts/Mobiles/Special/` — боссы чемпионов (`Barracoon`, `Neira`, `Semidar`, `Mephitis`, `Rikktor`, `LordOaks`, `Harrower` и другие).

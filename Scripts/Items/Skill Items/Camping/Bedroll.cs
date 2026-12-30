@@ -37,6 +37,8 @@ namespace Server.Items
 					this.ItemID = 0xA55;
 				else
 					this.ItemID = 0xA56;
+
+				from.SendMessage( 0x35, "Лежанка расстелена. Скажите «спать» или используйте [Sleep, чтобы лечь." );
 			}
 			else // unrolled
 			{

@@ -17,6 +17,12 @@ namespace Server.Items
 		{
 		}
 
+		public override void OnComponentUsed( AddonComponent c, Mobile from )
+		{
+			if( c != null && from != null )
+				Server.Custom.Sleep.SleepSystem.TryUseBed( from, c );
+		}
+
 		public override void Serialize( GenericWriter writer )
 		{
 			base.Serialize( writer );
