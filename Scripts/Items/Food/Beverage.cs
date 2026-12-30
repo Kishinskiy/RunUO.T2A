@@ -750,36 +750,6 @@ namespace Server.Items
 			return false;
 		}
 
-		private static bool TryGetTargetLocation( object targ, out Point3D loc )
-		{
-			if( targ is Item )
-			{
-				loc = ((Item)targ).GetWorldLocation();
-				return true;
-			}
-
-			if( targ is LandTarget )
-			{
-				loc = ((LandTarget)targ).Location;
-				return true;
-			}
-
-			if( targ is StaticTarget )
-			{
-				loc = ((StaticTarget)targ).Location;
-				return true;
-			}
-
-			if( targ is IPoint3D )
-			{
-				loc = new Point3D( (IPoint3D)targ );
-				return true;
-			}
-
-			loc = Point3D.Zero;
-			return false;
-		}
-
 		private void FillSaltWater( Mobile from )
 		{
 			Content = BeverageType.SaltWater;
@@ -788,7 +758,7 @@ namespace Server.Items
 			Quantity = MaxQuantity;
 
 			from.PlaySound( 0x4E );
-			from.SendMessage( 0x35, "Вы наполняете {0} солёной водой. Пить её нельзя — сначала вскипятите воду на огне (Cooking).", ( this is Pitcher ) ? "кувшин" : "сосуд" );
+			from.SendMessage( 0x35, "Вы наполняете {0} солёной водой. Пить её нельзя — вскипятите её в меню Cooking по рецепту «Кипячёная вода» у огня.", ( this is Pitcher ) ? "кувшин" : "сосуд" );
 		}
 
 		private void FillFreshWater( Mobile from )
@@ -1104,7 +1074,7 @@ namespace Server.Items
 			{
 				if( Content == BeverageType.SaltWater )
 				{
-					from.SendMessage( 0x22, "Солёную воду нельзя пить: она только усилит жажду. Вскипятите её на огне, используя Cooking (двойной клик по сосуду)." );
+					from.SendMessage( 0x22, "Солёную воду нельзя пить: она только усилит жажду. Вскипятите её в меню Cooking по рецепту «Кипячёная вода» у огня." );
 					return;
 				}
 
@@ -1183,96 +1153,12 @@ namespace Server.Items
 			{
 				if( Content == BeverageType.SaltWater )
 				{
-					from.BeginTarget( -1, true, TargetFlags.None, new TargetCallback( Boil_OnTarget ) );
-					from.SendMessage( 0x35, "Выберите источник огня, чтобы вскипятить солёную воду (используется навык Cooking)." );
+					from.SendMessage( 0x22, "Солёную воду нельзя пить. Вскипятите её в меню Cooking по рецепту «Кипячёная вода» у огня." );
 				}
 				else
 				{
 					from.BeginTarget( -1, true, TargetFlags.None, new TargetCallback( Pour_OnTarget ) );
 					from.SendLocalizedMessage( 1010086 ); // What do you want to use this on?
-				}
-			}
-		}
-
-		public virtual void Boil_OnTarget( Mobile from, object targ )
-		{
-			if( Deleted || IsEmpty || Content != BeverageType.SaltWater || !ValidateUse( from, false ) )
-				return;
-
-			if( !CookableFood.IsHeatSource( targ ) )
-			{
-				from.SendMessage( 0x22, "Для кипячения нужен источник огня: костёр, очаг, печь или жаровня." );
-				return;
-			}
-
-			Point3D loc;
-
-			if( !TryGetTargetLocation( targ, out loc ) )
-				return;
-
-			if( from.Map != Map || !from.InRange( loc, 3 ) )
-			{
-				from.LocalOverheadMessage( MessageType.Regular, 0x3B2, 1019045 ); // I can't reach that.
-				return;
-			}
-
-			if( !from.BeginAction( typeof( BaseBeverage ) ) )
-			{
-				from.SendLocalizedMessage( 500119 ); // You must wait to perform another action.
-				return;
-			}
-
-			from.PlaySound( 0x225 );
-			new BoilTimer( from, this, targ, loc, from.Map ).Start();
-		}
-
-		private class BoilTimer : Timer
-		{
-			private Mobile m_From;
-			private BaseBeverage m_Beverage;
-			private object m_HeatSource;
-			private Point3D m_HeatLocation;
-			private Map m_Map;
-
-			public BoilTimer( Mobile from, BaseBeverage beverage, object heatSource, Point3D heatLocation, Map map ) : base( TimeSpan.FromSeconds( 5.0 ) )
-			{
-				m_From = from;
-				m_Beverage = beverage;
-				m_HeatSource = heatSource;
-				m_HeatLocation = heatLocation;
-				m_Map = map;
-			}
-
-			protected override void OnTick()
-			{
-				m_From.EndAction( typeof( BaseBeverage ) );
-
-				if( m_From.Deleted || m_Beverage.Deleted || m_Beverage.IsEmpty || m_Beverage.Content != BeverageType.SaltWater )
-					return;
-
-				Item heatItem = m_HeatSource as Item;
-
-				if( m_From.Map != m_Map || !m_From.InRange( m_HeatLocation, 3 ) || ( heatItem != null && heatItem.Deleted ) || !CookableFood.IsHeatSource( m_HeatSource ) )
-				{
-					m_From.SendMessage( 0x22, "Огонь погас или вы отошли слишком далеко — вода осталась солёной." );
-					return;
-				}
-
-				double cooking = m_From.Skills[SkillName.Cooking].Value;
-				double chance = Math.Min( 1.0, 0.5 + cooking * 0.005 );
-
-				if( m_From.CheckSkill( SkillName.Cooking, chance ) )
-				{
-					m_Beverage.Content = BeverageType.Water;
-					m_Beverage.Poison = null;
-					m_Beverage.Poisoner = null;
-
-					m_From.PlaySound( 0x57 );
-					m_From.SendMessage( 0x35, "Солёная вода вскипела и стала пресной. Теперь её можно пить." );
-				}
-				else
-				{
-					m_From.SendMessage( 0x22, "Вода ещё не вскипела. Попробуйте подержать сосуд над огнём подольше." );
 				}
 			}
 		}

@@ -188,6 +188,11 @@ namespace Server.Engines.Craft
 			index = AddCraft( typeof( Ribs ), 1044498, 1022546, 0.0, 100.0, typeof( RawRibs ), 1044485, 1, 1044253 );
 			SetNeedHeat( index, true );
 			SetUseAllRes( index, true );
+
+			index = AddCraft( typeof( BoilSaltWaterCraft ), 1044498, "Кипячёная вода", 0.0, 50.0, typeof( Pitcher ), "кувшин с солёной водой", 1, "Нужен кувшин с солёной водой." );
+			SetNeedHeat( index, true );
+			SetBeverageType( index, BeverageType.SaltWater );
+			ForceNonExceptional( index );
 			/* End Barbecue */
 		}
 	}
