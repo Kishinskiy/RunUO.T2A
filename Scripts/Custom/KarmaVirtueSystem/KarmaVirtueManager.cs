@@ -16,6 +16,8 @@ namespace Server.Custom.KarmaVirtueSystem
             KarmaVirtueConfig.Get("KarmaVirtue.ShrineEffectDuration", TimeSpan.FromHours(2.0));
         private static readonly TimeSpan ChaosCooldown =
             KarmaVirtueConfig.Get("KarmaVirtue.ChaosCooldown", TimeSpan.FromDays(3.0));
+        private static readonly double AnkhPendantDespiseDropChance =
+            Math.Max(0.0, Math.Min(1.0, KarmaVirtueConfig.Get("KarmaVirtue.AnkhPendantDespiseDropChance", 0.001)));
         public static readonly double TownDevelopmentLightMultiplier =
             KarmaVirtueConfig.Get("KarmaVirtue.TownDevelopmentLightMultiplier", 1.25);
         public static readonly double TownDevelopmentDarkMultiplier =
@@ -581,7 +583,7 @@ namespace Server.Custom.KarmaVirtueSystem
         }
         public static void HandleMonsterLoot(Mobile victim, Container lootContainer)
         {
-            if (victim == null || lootContainer == null) return;
+            if (victim == null || lootContainer == null || lootContainer.Deleted) return;
             Mobile killer = victim.FindMostRecentDamager(false);
             if (killer is BaseCreature) killer = ((BaseCreature)killer).GetMaster();
             if (killer == null || !killer.Player) return;
@@ -592,6 +594,27 @@ namespace Server.Custom.KarmaVirtueSystem
                 foreach (Gold gold in goldPiles)
                     gold.Amount = (int)Math.Ceiling(gold.Amount * 1.30);
             }
+
+            TryDropDespiseAnkhPendant(victim, killer, lootContainer);
+        }
+
+        private static void TryDropDespiseAnkhPendant(Mobile victim, Mobile killer, Container lootContainer)
+        {
+            double chance = AnkhPendantDespiseDropChance;
+            if (chance <= 0.0) return;
+
+            BaseCreature creature = victim as BaseCreature;
+            if (creature == null || creature.Controlled || creature.Summoned || creature.IsBonded || creature.NoKillAwards)
+                return;
+
+            if (creature.Map != Map.Felucca || !IsRegionWithin(creature.Region, "Despise"))
+                return;
+
+            if (Utility.RandomDouble() >= chance)
+                return;
+
+            lootContainer.DropItem(new AnkhPendant());
+            killer.SendMessage(0x35, "В трупе монстра Despise вы замечаете древний Кулон Анкха!");
         }
         // Проверяем готовность к ритуалу Аватара исключительно по надетому амулету
         public static bool CheckAvatarStatus(Mobile from, bool sendMessages)
