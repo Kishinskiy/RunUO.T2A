@@ -1,4 +1,5 @@
 using System;
+using Server.Custom;
 using Server.Items;
 using Server.Spells;
 using Server.Engines.VeteranRewards;
@@ -254,6 +255,8 @@ namespace Server.Mobiles
 			{
 				if( value != m_Rider )
 				{
+					Mobile oldRider = m_Rider;
+
 					if( value == null )
 					{
 						Internalize();
@@ -275,6 +278,12 @@ namespace Server.Mobiles
 
 						MountMe();
 					}
+
+					if( oldRider != null && oldRider != value )
+						MountedStamina.OnDismounted( oldRider );
+
+					if( value != null )
+						MountedStamina.OnMounted( value, this );
 				}
 			}
 		}

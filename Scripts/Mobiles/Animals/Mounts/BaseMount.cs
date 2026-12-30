@@ -1,4 +1,5 @@
 using System;
+using Server.Custom;
 using Server.Items;
 using Server.Targeting;
 
@@ -219,6 +220,8 @@ namespace Server.Mobiles
 			{
 				if ( m_Rider != value )
 				{
+					Mobile oldRider = m_Rider;
+
 					if ( value == null )
 					{
 						Point3D loc = m_Rider.Location;
@@ -255,6 +258,12 @@ namespace Server.Mobiles
 					}
 
 					m_Rider = value;
+
+					if( oldRider != null && oldRider != value )
+						MountedStamina.OnDismounted( oldRider );
+
+					if( value != null )
+						MountedStamina.OnMounted( value, this );
 				}
 			}
 		}

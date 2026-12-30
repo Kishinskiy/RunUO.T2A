@@ -132,6 +132,7 @@
     <Compile Include=".\Context Menus\OpenBankEntry.cs" />
     <Compile Include=".\Context Menus\TeachEntry.cs" />
     <Compile Include=".\Custom\RunningStamina.cs" />
+    <Compile Include=".\Custom\MountedStamina.cs" />
     <Compile Include=".\Custom\MonsterBounty\MonsterBountySystem.cs" />
     <Compile Include=".\Custom\AvatarRitual\AvatarRitualLootHook.cs" />
     <Compile Include=".\Custom\AvatarRitual\AvatarRitualSystem.cs" />

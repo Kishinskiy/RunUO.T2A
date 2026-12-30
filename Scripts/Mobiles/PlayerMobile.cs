@@ -15,6 +15,7 @@ using Server.Targeting;
 using Server.Regions;
 using Server.Accounting;
 using Server.Engines.Craft;
+using Server.Custom;
 using Server.Custom.KarmaVirtueSystem;
 
 
@@ -632,6 +633,20 @@ namespace Server.Mobiles
 
 		public override int MaxWeight { get { return (40 + (int)(3.5 * this.Str)); } }
 
+		public override int StamMax { get { return base.StamMax + MountedStamina.GetBonus( this ); } }
+
+		public override void OnStamChange( int oldValue )
+		{
+			base.OnStamChange( oldValue );
+			MountedStamina.OnStamChanged( this, oldValue );
+		}
+
+		public override void OnWeightChange( int oldValue )
+		{
+			base.OnWeightChange( oldValue );
+			MountedStamina.Refresh( this );
+		}
+
 		private int m_LastGlobalLight = -1, m_LastPersonalLight = -1;
 
 		public override void OnNetStateChanged()
@@ -1024,6 +1039,9 @@ namespace Server.Mobiles
 			{
 				Hits=Hits; Stam=Stam; Mana=Mana;
 			}
+
+			if ( item.Layer == Layer.Mount )
+				MountedStamina.OnMountItemRemoved( this );
 
 			if ( this.NetState != null )
 				CheckLightLevels( false );

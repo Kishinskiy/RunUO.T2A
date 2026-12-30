@@ -191,6 +191,13 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - Если клиент не даёт выбрать маунта, используйте команду `[Dismount` (Player): она спешивает только самого игрока без выбора цели. Обычная лошадь остаётся рядом, эфирный маунт возвращается в рюкзак.
 - Для администраторов принудительное спешивание другого персонажа доступно командой `[ForceDismount` (GameMaster) с выбором цели.
 
+## Выносливость маунта
+
+- Верхом к текущей и максимальной выносливости игрока добавляется часть выносливости маунта (`Scripts/Custom/MountedStamina.cs`, `Config/MountedStamina.cfg`). Для обычных маунтов берётся их `StamMax` (лошадь ~56–75, остард ~56–75 и т.д.), для эфирных — `MountedStamina.EtherealStamina=70`.
+- Бонус зависит от веса всадника (тело + вещи): при весе до `MountedStamina.FreeWeight=50` даётся полная выносливость маунта, затем бонус линейно снижается до `MountedStamina.MinWeightFactor=0.25` при весе `MountedStamina.HeavyWeight=150`. Долю можно изменить параметром `MountedStamina.MountStaminaShare=1.0`.
+- Запас выносливости маунта расходуется первым и не сохраняется после спешивания: при спешивании остаток бонуса снимается, базовая выносливость игрока сохраняется. При изменении веса бонус пересчитывается автоматически; при перегрузе максимум и текущая выносливость уменьшаются, при облегчении — максимум растёт (полная шкала сразу заполняется, если была полной).
+- Команда `[MountStamina` (Player) показывает выносливость маунта, вес всадника, коэффициент и текущий бонус. `MountedStamina.Enabled=false` отключает систему.
+
 ## Сезоны, погода и тепло/холод
 
 В `Scripts/Custom/Seasons/` добавлена система смены сезонов и влияния погоды на игроков. Настройки находятся в `Config/Seasons.cfg`.
@@ -601,6 +608,7 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - `Scripts/Custom/Seasons/` — сезоны, сезонная погода, дебафы холода/жары и тёплая одежда.
 - `Scripts/Custom/DarkDungeon/` — штраф к меткости в тёмных подземельях без источника света.
 - `Scripts/Custom/Dismount/` — игровая команда `[Dismount` для спешивания самого игрока.
+- `Scripts/Custom/MountedStamina.cs` — бонус к выносливости всадника от выносливости маунта с учётом веса игрока; `Config/MountedStamina.cfg`, команда `[MountStamina`.
 - `Scripts/Custom/ChampionMantraSystem/` — пробуждение алтарей чемпионов мантрами, кулдаун и `[SyncMantraAltar`.
 - `Scripts/Custom/AcidChampion/` — кислотный алтарь чемпиона `Acid Cavern` (`6284, 434, -5`), его автосоздание при старте и босс `AcidChampion` (`Vitriol the Corrosive`).
 - `Scripts/Custom/ChampionLoreQuest/` — 18 обычных и 11 блуждающих мест-подсказок, скрытые лазы с кодовыми словами, четыре хранилища `KhaldunDecorationAddon`, 11 мини-подземелий `WanderingAltarDungeonAddon`, скрытые свитки с `Detect Hidden` и дневник с подсказками об алтарях и мантрах; команды `[ChampionLore`, `[ChampionLoreStatus`.
