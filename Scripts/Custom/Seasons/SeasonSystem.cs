@@ -28,6 +28,8 @@ namespace Server.Custom.Seasons
 		private static long m_NextChangeUtcTicks;
 		private static Timer m_ChangeTimer;
 		private static Timer m_EffectTimer;
+		private static RegenRateHandler m_PreviousHitsRegen;
+		private static RegenRateHandler m_PreviousStamRegen;
 
 		private class PlayerClimateState
 		{
@@ -108,24 +110,24 @@ namespace Server.Custom.Seasons
 			}
 		}
 
-		private static double ColdStaminaDrainMultiplier
+		private static double ColdRegenPenalty
 		{
 			get
 			{
-				double value = SeasonConfig.Get( "Seasons.ColdStaminaDrainMultiplier", 2.0 );
+				double value = SeasonConfig.Get( "Seasons.ColdRegenPenalty", 1.0 );
 
 				if( value < 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
-					value = 2.0;
+					value = 1.0;
 
 				return value;
 			}
 		}
 
-		private static double ColdDamageMultiplier
+		private static double HeatStaminaRegenPenalty
 		{
 			get
 			{
-				double value = SeasonConfig.Get( "Seasons.ColdDamageMultiplier", 1.0 );
+				double value = SeasonConfig.Get( "Seasons.HeatStaminaRegenPenalty", 1.0 );
 
 				if( value < 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
 					value = 1.0;
@@ -191,6 +193,76 @@ namespace Server.Custom.Seasons
 			EventSink.ServerStarted += OnServerStarted;
 			EventSink.WorldSave += OnWorldSave;
 			EventSink.Shutdown += OnShutdown;
+		}
+
+		// Подключаемся после RegenRates (10) и SoloBalance (100), чтобы обернуть их обработчики.
+		[CallPriority( 200 )]
+		public static void Configure()
+		{
+			if( !Enabled )
+				return;
+
+			if( Mobile.HitsRegenRateHandler != (RegenRateHandler)OnHitsRegenRate )
+			{
+				if( Mobile.HitsRegenRateHandler != null )
+					m_PreviousHitsRegen = Mobile.HitsRegenRateHandler;
+
+				Mobile.HitsRegenRateHandler = OnHitsRegenRate;
+			}
+
+			if( Mobile.StamRegenRateHandler != (RegenRateHandler)OnStamRegenRate )
+			{
+				if( Mobile.StamRegenRateHandler != null )
+					m_PreviousStamRegen = Mobile.StamRegenRateHandler;
+
+				Mobile.StamRegenRateHandler = OnStamRegenRate;
+			}
+		}
+
+		private static TimeSpan OnHitsRegenRate( Mobile m )
+		{
+			TimeSpan original = m_PreviousHitsRegen != null ? m_PreviousHitsRegen( m ) : Mobile.DefaultHitsRate;
+
+			if( m == null || !m.Player )
+				return original;
+
+			double cold = GetColdExposure( m );
+
+			if( cold <= 0.0 )
+				return original;
+
+			return ScaleRegenRate( original, cold * ColdRegenPenalty );
+		}
+
+		private static TimeSpan OnStamRegenRate( Mobile m )
+		{
+			TimeSpan original = m_PreviousStamRegen != null ? m_PreviousStamRegen( m ) : Mobile.DefaultStamRate;
+
+			if( m == null || !m.Player )
+				return original;
+
+			double penalty = 0.0;
+			double cold = GetColdExposure( m );
+
+			if( cold > 0.0 )
+				penalty += cold * ColdRegenPenalty;
+
+			if( IsHot( m ) )
+				penalty += HeatStaminaRegenPenalty;
+
+			if( penalty <= 0.0 )
+				return original;
+
+			return ScaleRegenRate( original, penalty );
+		}
+
+		private static TimeSpan ScaleRegenRate( TimeSpan original, double penalty )
+		{
+			if( penalty <= 0.0 || original <= TimeSpan.Zero )
+				return original;
+
+			long ticks = (long)Math.Round( original.Ticks * ( 1.0 + penalty ) );
+			return ticks > 0 ? TimeSpan.FromTicks( ticks ) : original;
 		}
 
 		private static void OnServerStarted()
@@ -892,16 +964,6 @@ namespace Server.Custom.Seasons
 						m.SendMessage( 0x22, "Холод пробирает всё сильнее. Найдите тепло." );
 				}
 
-				int staminaLoss = Math.Max( 1, (int)Math.Round( cold * ColdStaminaDrainMultiplier ) );
-
-				if( m.Stam > 0 )
-					m.Stam = Math.Max( 0, m.Stam - staminaLoss );
-
-				if( m.Stam == 0 && ColdDamageMultiplier > 0.0 )
-				{
-					int damage = Math.Max( 1, (int)Math.Round( cold * ColdDamageMultiplier ) );
-					m.Damage( damage );
-				}
 			}
 			else
 			{
