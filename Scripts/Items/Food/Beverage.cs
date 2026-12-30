@@ -1030,6 +1030,41 @@ namespace Server.Items
 
 		#endregion
 
+		public static bool FillThirst( Mobile from, int fillFactor )
+		{
+			if( from == null || from.Deleted )
+				return false;
+
+			if( from.Thirst >= 20 )
+			{
+				from.SendMessage( 0x22, "Вы уже не хотите пить." );
+				return false;
+			}
+
+			int iThirst = from.Thirst + fillFactor;
+
+			if( iThirst >= 20 )
+			{
+				from.Thirst = 20;
+				from.SendMessage( 0x35, "Вы пьёте воду и полностью утоляете жажду." );
+			}
+			else
+			{
+				from.Thirst = iThirst;
+
+				if( iThirst < 5 )
+					from.SendMessage( 0x35, "Вы делаете глоток, но жажда почти не утолена." );
+				else if( iThirst < 10 )
+					from.SendMessage( 0x35, "Вы пьёте воду, и жажда начинает отступать." );
+				else if( iThirst < 15 )
+					from.SendMessage( 0x35, "После воды вы чувствуете, что жажда заметно уменьшилась." );
+				else
+					from.SendMessage( 0x35, "Вы почти утолили жажду." );
+			}
+
+			return true;
+		}
+
 		public virtual void Pour_OnTarget( Mobile from, object targ )
 		{
 			if( IsEmpty || !Pourable || !ValidateUse( from, false ) )
@@ -1078,8 +1113,15 @@ namespace Server.Items
 					return;
 				}
 
-				if( from.Thirst < 20 )
+				if( Content == BeverageType.Water )
+				{
+					if( !FillThirst( from, 1 ) )
+						return;
+				}
+				else if( from.Thirst < 20 )
+				{
 					from.Thirst += 1;
+				}
 
 				if( ContainsAlchohol )
 				{
