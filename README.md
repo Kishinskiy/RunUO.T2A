@@ -576,6 +576,7 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - RPG-взаимодействие: двойной клик по NPC/табличке либо ключевые слова рядом с NPC (`ину`/`inu`, `одда`/`odda`, `курай`/`kurai`/`кабуто`); пароль `charvory` у знака до завершения цепочки блокируется с подсказкой.
 - Подсказка, как добраться до Нужельма: Ину и любые ближайшие NPC объясняют, что это город-остров и общественные лунные врата туда не ведут (нужен корабль, руна с реколлом или гейт); спросить можно словами `Нужельм`/`Nujelm`/`Nujel'm`.
 - Прогресс сохраняется в `Saves/Custom/InuTheCroneQuest.bin` по `Serial` игрока; NPC, жук и табличка автоматически создаются при старте мира, если отсутствуют.
+- Квест можно отключить в `Config/InuTheCrone.cfg`: `InuTheCrone.Enabled=false`. При этом участники квеста (Ину, Курай Кабуто, Одда, каменная табличка) не спавнятся, уже сохранённые в мире удаляются при старте, диалоги и команда `[InuQuest` отключаются, а знак в канализации снова принимает `charvory` без прохождения цепочки. Прогресс игроков при этом не стирается — после `Enabled=true` участники и квест вернутся.
 - Команды: `[InuQuest` (Player) — журнал цепочки и текущая подсказка/пароль; `[InuQuestReset` (GameMaster) — сбросить свой прогресс, `[InuQuestReset Имя]` / `[InuQuestReset all]`; `[InuQuestComplete` (GameMaster) — выдать пароль себе или игроку по имени (для проверки/восстановления).
 
 ## Основные файлы
@@ -602,7 +603,7 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - `Scripts/Custom/MercenarySystem/` — наёмники: классы, контракты, капитаны, прогрессия, выкуп павших и сохранение `Saves/Custom/MercenaryRescue.bin`; команда `[GenMercenaryCaptains`.
 - `Data/Monsters/felucca/MercenaryCaptains.map` — карта спавнов капитанов наёмников для Nerun's Distro (SpawnID `229`).
 - `Scripts/Custom/BritainSewer/` — секрет канализации Британии: `charvory` у знака (`6049, 1430`) телепортирует в большой данж на Felucca (`6519, 479, -40`), повторное `charvory` возвращает к знаку. До завершения квестовой цепочки Inu the Crone знак не отвечает.
-- `Scripts/Custom/InuTheCrone/` — квестовая цепочка получения пароля `charvory` (Ину, Одда, Курай Кабуто, каменная табличка у Дестарда), журнал `[InuQuest` и сохранение `Saves/Custom/InuTheCroneQuest.bin`.
+- `Scripts/Custom/InuTheCrone/` — квестовая цепочка получения пароля `charvory` (Ину, Одда, Курай Кабуто, каменная табличка у Дестарда), журнал `[InuQuest`, сохранение `Saves/Custom/InuTheCroneQuest.bin` и выключатель `Config/InuTheCrone.cfg` (`InuTheCrone.Enabled`).
 - `Scripts/Custom/MerchantBot/` — торговцы MerchantBot: 12 профессий, 4 уровня, динамический ассортимент, скупка предметов у игроков и рыночная спекуляция; `BaseMerchantBot`, `GuildMerchants`.
 - `Data/Monsters/felucca/MerchantBots.map` — карта спавнов торговцев MerchantBot для Nerun's Distro (SpawnID `230`).
 - `Scripts/Custom/SmartNpcSystem/` — живые NPC, реплики, торговля/обучение/сопровождение и случайные поручения.

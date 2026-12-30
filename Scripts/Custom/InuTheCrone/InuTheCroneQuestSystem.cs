@@ -42,6 +42,11 @@ namespace Server.Custom.InuTheCrone
 		private static OddaTheScribe m_Odda;
 		private static InuRuneTablet m_Tablet;
 
+		public static bool Enabled
+		{
+			get { return InuTheCroneConfig.Get( "InuTheCrone.Enabled", true ); }
+		}
+
 		public static void Initialize()
 		{
 			CommandSystem.Register( "InuQuest", AccessLevel.Player, new CommandEventHandler( InuQuest_OnCommand ) );
@@ -62,6 +67,12 @@ namespace Server.Custom.InuTheCrone
 
 		public static void EnsureWorld()
 		{
+			if ( !Enabled )
+			{
+				RemoveWorld();
+				return;
+			}
+
 			Map map = Map.Felucca;
 
 			if ( map == null || map == Map.Internal )
@@ -130,6 +141,35 @@ namespace Server.Custom.InuTheCrone
 			return null;
 		}
 
+		public static void RemoveWorld()
+		{
+			List<Mobile> mobiles = new List<Mobile>();
+			List<Item> items = new List<Item>();
+
+			foreach ( Mobile m in World.Mobiles.Values )
+			{
+				if ( !m.Deleted && ( m is InuCrone || m is KuraiKabuto || m is OddaTheScribe ) )
+					mobiles.Add( m );
+			}
+
+			foreach ( Item item in World.Items.Values )
+			{
+				if ( !item.Deleted && item is InuRuneTablet )
+					items.Add( item );
+			}
+
+			for ( int i = 0; i < mobiles.Count; ++i )
+				mobiles[i].Delete();
+
+			for ( int i = 0; i < items.Count; ++i )
+				items[i].Delete();
+
+			m_Inu = null;
+			m_Kurai = null;
+			m_Odda = null;
+			m_Tablet = null;
+		}
+
 		public static int GetStage( Mobile m )
 		{
 			if ( m == null )
@@ -159,7 +199,7 @@ namespace Server.Custom.InuTheCrone
 
 		private static void OnSpeech( SpeechEventArgs e )
 		{
-			if ( e.Handled )
+			if ( e.Handled || !Enabled )
 				return;
 
 			Mobile from = e.Mobile;
@@ -270,7 +310,7 @@ namespace Server.Custom.InuTheCrone
 
 		public static void InteractInu( Mobile from )
 		{
-			if ( from == null || !from.Player || !from.Alive )
+			if ( from == null || !from.Player || !from.Alive || !Enabled )
 				return;
 
 			EnsureWorld();
@@ -309,7 +349,7 @@ namespace Server.Custom.InuTheCrone
 
 		public static void InteractOdda( Mobile from )
 		{
-			if ( from == null || !from.Player || !from.Alive )
+			if ( from == null || !from.Player || !from.Alive || !Enabled )
 				return;
 
 			int stage = GetStage( from );
@@ -359,7 +399,7 @@ namespace Server.Custom.InuTheCrone
 
 		public static void ReadTablet( Mobile from )
 		{
-			if ( from == null || !from.Player || !from.Alive )
+			if ( from == null || !from.Player || !from.Alive || !Enabled )
 				return;
 
 			int stage = GetStage( from );
@@ -379,7 +419,7 @@ namespace Server.Custom.InuTheCrone
 
 		public static void InteractKurai( Mobile from )
 		{
-			if ( from == null || !from.Player || !from.Alive )
+			if ( from == null || !from.Player || !from.Alive || !Enabled )
 				return;
 
 			int stage = GetStage( from );
@@ -421,6 +461,12 @@ namespace Server.Custom.InuTheCrone
 		{
 			if ( e.Mobile == null )
 				return;
+
+			if ( !Enabled )
+			{
+				e.Mobile.SendMessage( 0x22, "Квест Inu the Crone отключён в Config/InuTheCrone.cfg." );
+				return;
+			}
 
 			e.Mobile.SendGump( new InuTheCroneQuestGump( e.Mobile ) );
 		}

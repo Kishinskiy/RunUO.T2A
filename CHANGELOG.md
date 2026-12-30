@@ -2,6 +2,13 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-31] — Квест Inu the Crone можно отключить
+
+### Добавлено
+
+- Добавлен `Config/InuTheCrone.cfg` и `Scripts/Custom/InuTheCrone/InuTheCroneConfig.cs`: параметр `InuTheCrone.Enabled` (по умолчанию `true`). При `false` участники квеста (`InuCrone`, `KuraiKabuto`, `OddaTheScribe`, `InuRuneTablet`) не создаются, а уже сохранённые в мире удаляются при старте через `InuTheCroneQuestSystem.EnsureWorld()`; диалоги, чтение таблички, `charvory`-блокировка у знака и команда `[InuQuest` отключаются. Прогресс в `Saves/Custom/InuTheCroneQuest.bin` сохраняется.
+- При отключённом квесте знак в канализации снова принимает `charvory` без прохождения цепочки. После возврата `Enabled=true` участники и квест восстанавливаются автоматически. Новый файл добавлен в `Scripts/Scripts.csproj`.
+
 ## [2026-12-31] — Исправлено повторное зависание сохранения из-за устаревшего RunUO.exe
 
 ### Исправлено

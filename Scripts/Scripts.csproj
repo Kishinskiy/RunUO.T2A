@@ -1742,6 +1742,7 @@
     <Compile Include=".\Targets\MoveTarget.cs" />
     <Compile Include=".\Targets\PickMoveTarget.cs" />
     <Compile Include=".\Custom\Ilshenar\IlshenarVirtueTravel.cs" />
+    <Compile Include=".\Custom\InuTheCrone\InuTheCroneConfig.cs" />
     <Compile Include=".\Custom\InuTheCrone\InuTheCroneItems.cs" />
     <Compile Include=".\Custom\InuTheCrone\InuTheCroneMobiles.cs" />
     <Compile Include=".\Custom\InuTheCrone\InuTheCroneQuestSystem.cs" />
