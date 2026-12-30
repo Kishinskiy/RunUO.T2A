@@ -1,0 +1,63 @@
+##############################
+## Merchant Bots            ##
+## Nerun's Distro spawns    ##
+##############################
+overrideid 230
+overridemap 1
+overridemintime 5
+overridemaxtime 10
+##
+## Britain (Tier 1)
+##
+*|BlacksmithMerchantT1||||||1428|1696|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|TailorMerchantT1||||||1428|1696|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|MageMerchantT1||||||1428|1696|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|HealerMerchantT1||||||1428|1696|0|1|5|10|5|5|1|1|0|0|0|0|0
+##
+## Minoc (Tier 1-2)
+##
+*|BlacksmithMerchantT2||||||2498|562|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|MinerMerchantT1||||||2498|562|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|TinkerMerchantT1||||||2498|562|0|1|5|10|5|5|1|1|0|0|0|0|0
+##
+## Vesper (Tier 1-2)
+##
+*|TailorMerchantT2||||||2895|685|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|BardMerchantT1||||||2895|685|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|FishermanMerchantT1||||||2895|685|0|1|5|10|5|5|1|1|0|0|0|0|0
+##
+## Yew (Tier 1-2)
+##
+*|CarpenterMerchantT1||||||545|990|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|RangerMerchantT1||||||545|990|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|RangerMerchantT2||||||545|990|0|1|5|10|5|5|1|1|0|0|0|0|0
+##
+## Trinsic (Tier 1-2)
+##
+*|WarriorMerchantT1||||||1825|2820|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|WarriorMerchantT2||||||1825|2820|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|HealerMerchantT2||||||1825|2820|0|1|5|10|5|5|1|1|0|0|0|0|0
+##
+## Buccaneer's Den (Tier 1-3)
+##
+*|ThiefMerchantT1||||||2715|2165|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|ThiefMerchantT2||||||2715|2165|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|ThiefMerchantT3||||||2715|2165|0|1|5|10|5|5|1|1|0|0|0|0|0
+##
+## Britain (Tier 3)
+##
+*|WarriorMerchantT3||||||1428|1696|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|BlacksmithMerchantT3||||||1428|1696|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|FishermanMerchantT3||||||1428|1696|0|1|5|10|5|5|1|1|0|0|0|0|0
+##
+## Skara Brae (Tier 3, adapted from Mistas)
+##
+*|RangerMerchantT3||||||587|2146|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|BardMerchantT3||||||587|2146|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|HealerMerchantT3||||||587|2146|0|1|5|10|5|5|1|1|0|0|0|0|0
+##
+## Minoc (Tier 3, adapted from Gargoyle City)
+##
+*|CarpenterMerchantT3||||||2503|552|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|MinerMerchantT3||||||2503|552|0|1|5|10|5|5|1|1|0|0|0|0|0
+*|TinkerMerchantT3||||||2503|552|0|1|5|10|5|5|1|1|0|0|0|0|0

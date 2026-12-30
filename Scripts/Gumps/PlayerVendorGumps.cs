@@ -44,6 +44,9 @@ namespace Server.Gumps
 			if ( !m_Vendor.CanInteractWith( from, false ) )
 				return;
 
+			if ( !m_Vendor.CanBuyFrom( from ) )
+				return;
+
 			if ( m_Vendor.IsOwner( from ) )
 			{
 				m_Vendor.SayTo( from, 503212 ); // You own this shop, just take what you want.

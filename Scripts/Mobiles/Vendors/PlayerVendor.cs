@@ -493,6 +493,11 @@ namespace Server.Mobiles
 			return m == Owner;
 		}
 
+		public virtual bool CanBuyFrom( Mobile from )
+		{
+			return true;
+		}
+
 		protected List<Item> GetItems()
 		{
 			List<Item> list = new List<Item>();
@@ -845,6 +850,9 @@ namespace Server.Mobiles
 			PlayerVendor vendor = item.RootParent as PlayerVendor;
 
 			if ( vendor == null || !vendor.CanInteractWith( from, false ) )
+				return;
+
+			if ( !vendor.CanBuyFrom( from ) )
 				return;
 
 			if ( vendor.IsOwner( from ) )

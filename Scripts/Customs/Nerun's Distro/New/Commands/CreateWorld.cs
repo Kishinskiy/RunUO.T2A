@@ -39,8 +39,7 @@ namespace Server.Gumps
 			new string[] { "SignGen",     "Signs" },
 			new string[] { "TelGen",      "Teleporters" },
 			new string[] { "GenChampions", "Champion altars" },
-			new string[] { "GenChampionLore", "Champion lore & dungeons" },
-			new string[] { "GenMercenaryCaptains", "Mercenary captains (Felucca)" }
+			new string[] { "GenChampionLore", "Champion lore & dungeons" }
 		};
 
 		public CreateWorldGump( CommandEventArgs e ) : base( 50, 50 )

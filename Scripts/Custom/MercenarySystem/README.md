@@ -10,7 +10,7 @@
 
 - в меню `[SpawnFelucca` отметить «Mercenary Captains» (или в `[PremiumSpawner` выбрать спавн Felucca);
 - выполнить `[SpawnGen felucca/MercenaryCaptains.map`;
-- выполнить `[GenMercenaryCaptains` (Administrator) или отметить «Mercenary captains (Felucca)» в `[Createworld` — команда идемпотентно удаляет старые спавнеры с ID `229` и оставшихся капитанов, затем пересоздаёт спавнеры из той же карты;
+- выполнить `[GenMercenaryCaptains` (Administrator) — команда идемпотентно удаляет старые спавнеры с ID `229` и оставшихся капитанов, затем пересоздаёт спавнеры из той же карты; в меню `[Createworld` капитан не отображается;
 - выгрузить спавны можно в `[UnloadFelucca` (ID `229`) или командой `[SpawnGen unload 229`.
 
 ## Игровой цикл

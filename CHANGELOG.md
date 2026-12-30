@@ -2,6 +2,20 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Система торговцев MerchantBot и спавны в SpawnFelucca
+
+### Добавлено
+
+- В `Scripts/Custom/MerchantBot/` перенесены `BaseMerchantBot` и `GuildMerchants` из ServUO, адаптированные под T2A/Felucca. Доступны 12 профессий (`Tailor`, `Carpenter`, `Mage`, `Warrior`, `Ranger`, `Thief`, `Tinker`, `Healer`, `Bard`, `Miner`, `Fisherman`, `Blacksmith`) по 4 уровня (T1–T4).
+- Торговцы используют `PlayerVendor`: динамически обновляют ассортимент каждые 4 часа (до 15 позиций), скупают подходящие предметы у игроков перетаскиванием в рюкзак и с шансом выкупают товары у других `PlayerVendor` на той же карте. T2+ получают исключительное качество, усиленные свойства оружия/брони и множитель цены `1/3/8/20`.
+- Доступ к T3/T4 ограничен NPC-гильдией профессии и рангом по сумме навыков персонажа (замена отсутствующего в T2A `GuildRankSystem`/`QuestGuildRank`); T1/T2 доступны всем, администраторы имеют доступ всегда. Добавлен хук `PlayerVendor.CanBuyFrom(Mobile)` и проверки в `PlayerVendor.TryToBuy`/`PlayerVendorBuyGump`, чтобы запрет действовал также для контекстного меню и gump покупки.
+- Добавлена карта `Data/Monsters/felucca/MerchantBots.map` (SpawnID `230`) с 28 `PremiumSpawner` в городах Felucca и пункт «Merchant Bots» в `SpawnMapCatalog.Felucca` (меню `[SpawnFelucca`/`[UnloadFelucca`, `[SpawnGen felucca/MerchantBots.map`).
+
+### Изменено
+
+- Из меню `[Createworld` удалён пункт `GenMercenaryCaptains` («Mercenary captains (Felucca)»): капитаны наёмников и торговцы добавляются только через карты спавнов Nerun's Distro в `[SpawnFelucca`; команда `[GenMercenaryCaptains` и карта `MercenaryCaptains.map` (ID `229`) сохранены.
+- Обновлены `Scripts/Scripts.csproj`, `README.md`, `CHANGELOG.md`, `Scripts/Custom/MercenarySystem/README.md` и добавлен `Scripts/Custom/MerchantBot/README.md`.
+
 ## [2026-12-30] — Все навыки наёмников стали прокачиваемыми
 
 ### Изменено
