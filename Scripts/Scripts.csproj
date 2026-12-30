@@ -80,6 +80,7 @@
     <Compile Include=".\Commands\Decorate.cs" />
     <Compile Include=".\Customs\Nerun's Distro\New\Commands\DecorateML.cs" />
     <Compile Include=".\Customs\Nerun's Distro\New\Commands\SpawnMaps.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Commands\SpawnMapCatalog.cs" />
     <Compile Include=".\Customs\Nerun's Distro\New\Commands\NerunSpawnRestorer.cs" />
     <Compile Include=".\Commands\Docs.cs" />
     <Compile Include=".\Commands\DragEffects.cs" />
@@ -647,6 +648,10 @@
     <Compile Include=".\Items\Misc\BankCheck.cs" />
     <Compile Include=".\Items\Misc\Beeswax.cs" />
     <Compile Include=".\Items\Misc\Blocker.cs" />
+    <Compile Include=".\Items\Addons\WaterVat.cs" />
+    <Compile Include=".\Engines\Khaldun\PuzzleChest.cs" />
+    <Compile Include=".\Engines\Khaldun\KhaldunPitTeleporter.cs" />
+    <Compile Include=".\Engines\Khaldun\Books\TavarasJournal.cs" />
     <Compile Include=".\Items\Misc\Blood.cs" />
     <Compile Include=".\Items\Misc\BulletinBoards.cs" />
     <Compile Include=".\Items\Misc\CommunicationCrystals.cs" />

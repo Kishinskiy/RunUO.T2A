@@ -2,6 +2,16 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Nerun's Distro возвращён к оригинальному состоянию
+
+### Изменено
+
+- `Scripts/Customs/Nerun's Distro` возвращён к оригинальному импорту Nerun's Distro v5.2.1 (`92775c2`): восстановлены полные `SpawnMaps.cs`, `UnloadMaps.cs`, `PremiumSpawnerMainGump.cs` и `CreateWorld.cs` со всеми оригинальными фасетами, картами и пунктами меню. Поверх оригинала сохранены все наши добавления: `MercenaryCaptains` и `MerchantBots` в меню спавна/выгрузки, `Champion Lore & Dungeons`, `GenChampionLore`, кнопки генерации алтарей и лора чемпионов, проверка доступности фасета по эпохе, `SpawnMapCatalog`, `NerunSpawnRestorer`, `DecorateML`, `GenChampion`, `GenMercenaryCaptains` и обновлённый `ChampionSpawnController`.
+- В `Disabled/Nerun's Distro/Commands` возвращены оригинальные копии `GenChampion.cs`, `ChampionSpawnController.cs` и `RandomizeTimer.cs` (активные версии с нашими доработками остались в `Scripts/Customs/Nerun's Distro`).
+- Восстановлены все 27 удалённых файлов оригинальных декораций (`Data/Decoration/Felucca` — Khaldun, чемпионские телепорты, старые квесты; `Data/Decoration/Britannia` — Solen/Witch Apprentice; `Trammel`, `Malas`, `Tokuno`, `RuinedMaginciaFel`/`RuinedMaginciaTram`) и `Data/Locations/malas.xml`/`tokuno.xml`.
+- Для генерации старых декораций возвращены и адаптированы под текущий T2A-код `KhaldunPitTeleporter`, `PuzzleChest` (`MetalGoldenPuzzleChest`, `StrongBoxPuzzle`), `TavarasJournal` и `WaterVat`.
+- Авто-миграция декораций Felucca поднята до v3 (`Saves/Custom/MondainsLegacyFelucca.v3.initialized`): в существующих сохранениях при старте добавляются отсутствующие `Britannia`, `Felucca` (включая Khaldun и чемпионские телепорты) и `Mondain's Legacy/Felucca`.
+
 ## [2026-12-30] — Включён Ильшенар с входом через Зал Добродетелей
 
 ### Добавлено

@@ -49,58 +49,56 @@ namespace Server.Gumps
 			Closable = true;
 			Dragable = true;
 
-			SpawnMapFacet[] facets = SpawnMapCatalog.GetAvailableFacets();
-			int spawnRows = facets.Length + 2; // facet spawn buttons + champion altars + champion lore
-			int spawnTop = 106;
-			int spawnHeight = 20 + ( spawnRows * 18 ) + 8;
-			int unloadTop = spawnTop + spawnHeight + 6;
-			int unloadHeight = 20 + ( facets.Length * 18 ) + 8;
-
 			AddPage(1);
 
 			AddBackground( 0, 0, 267, 450, 5054 );
 
-			AddHtml( 8, 8, 250, 42, "        PREMIUM SPAWNER<BR>" + "by Nerun  v5.2.1  |  " + ExpansionInfo.CurrentExpansion.Name, true, false );
+			AddHtml( 8, 8, 250, 42, "        PREMIUM SPAWNER<BR>" + "by Nerun                   v5.2.1", true, false );
 
-			AddBlackAlpha( 8, 58, 250, 42 );
+			AddBlackAlpha( 8, 58, 250, 50 );
 
-			AddBlackAlpha( 8, spawnTop, 250, spawnHeight );
+			AddBlackAlpha( 8, 116, 250, 130 );
 
-			AddBlackAlpha( 8, unloadTop, 250, unloadHeight );
+			AddBlackAlpha( 8, 254, 250, 130 );
 
 			AddButton( 220, 405, 0x158A, 0x158B, 10000, GumpButtonType.Reply, 1 ); //Quit Button
 //Options---------------------
 			AddLabel( 10, 60, 52, "WORLD CREATION OPTIONS" );
-			AddLabel( 10, spawnTop + 2, 52, "SPAWN OPTIONS" );
-			AddLabel( 10, unloadTop + 2, 52, "UNLOAD SPAWNS" );
+			AddLabel( 10, 118, 52, "SPAWN OPTIONS" );
+			AddLabel( 10, 256, 52, "UNLOAD SPAWNS" );
 
-			AddLabel( 45, 78, 52, "Create World gump" );
-			AddButton( 25, 78, 0x845, 0x846, 10001, GumpButtonType.Reply, 0 );
+			AddLabel( 45, 80, 52, "Create World gump" );
+			AddButton( 25, 80, 0x845, 0x846, 10001, GumpButtonType.Reply, 0 );
 
-			int y = spawnTop + 20;
+			AddLabel( 45, 138, 52, "Spawn Trammel" );
+			AddButton( 25, 138, 0x845, 0x846, 10002, GumpButtonType.Reply, 0 );
 
-			for( int i = 0; i < facets.Length; ++i )
-			{
-				AddLabel( 45, y, 52, "Spawn " + facets[i].Name );
-				AddButton( 25, y, 0x845, 0x846, facets[i].SpawnButtonId, GumpButtonType.Reply, 0 );
-				y += 18;
-			}
+			AddLabel( 45, 158, 52, "Spawn Felucca" );
+			AddButton( 25, 158, 0x845, 0x846, 10003, GumpButtonType.Reply, 0 );
 
-			AddLabel( 45, y, 52, "Generate Champion Altars" );
-			AddButton( 25, y, 0x845, 0x846, 10020, GumpButtonType.Reply, 0 );
-			y += 18;
+			AddLabel( 45, 178, 52, "Spawn Ilshenar" );
+			AddButton( 25, 178, 0x845, 0x846, 10004, GumpButtonType.Reply, 0 );
 
-			AddLabel( 45, y, 52, "Generate Champion Lore & Dungeons" );
-			AddButton( 25, y, 0x845, 0x846, 10021, GumpButtonType.Reply, 0 );
+			AddLabel( 45, 198, 52, "Spawn Malas" );
+			AddButton( 25, 198, 0x845, 0x846, 10104, GumpButtonType.Reply, 0 );
 
-			y = unloadTop + 20;
+			AddLabel( 45, 218, 52, "Spawn Tokuno" );
+			AddButton( 25, 218, 0x845, 0x846, 10105, GumpButtonType.Reply, 0 );
 
-			for( int i = 0; i < facets.Length; ++i )
-			{
-				AddLabel( 45, y, 52, "Unload " + facets[i].Name + " spawns" );
-				AddButton( 25, y, 0x845, 0x846, facets[i].UnloadButtonId, GumpButtonType.Reply, 0 );
-				y += 18;
-			}
+			AddLabel( 45, 278, 52, "Unload Trammel spawns" );
+			AddButton( 25, 278, 0x845, 0x846, 10005, GumpButtonType.Reply, 0 );
+
+			AddLabel( 45, 298, 52, "Unload Felucca spawns" );
+			AddButton( 25, 298, 0x845, 0x846, 10006, GumpButtonType.Reply, 0 );
+
+			AddLabel( 45, 318, 52, "Unload Ilshenar spawns" );
+			AddButton( 25, 318, 0x845, 0x846, 10007, GumpButtonType.Reply, 0 );
+
+			AddLabel( 45, 338, 52, "Unload Malas spawns" );
+			AddButton( 25, 338, 0x845, 0x846, 10107, GumpButtonType.Reply, 0 );
+
+			AddLabel( 45, 358, 52, "Unload Tokuno spawns" );
+			AddButton( 25, 358, 0x845, 0x846, 10108, GumpButtonType.Reply, 0 );
 
 			AddLabel( 120, 410, 200, "1/3" );
 			AddButton( 145, 410, 0x15E1, 0x15E5, 0, GumpButtonType.Page, 2 );
@@ -187,37 +185,23 @@ namespace Server.Gumps
 			AddLabel( 45, 158, 52, "Turn off" );
 			AddButton( 25, 158, 0x845, 0x846, 10302, GumpButtonType.Reply, 0 );
 
+			AddBlackAlpha( 8, 196, 250, 82 );
+
+			AddLabel( 10, 200, 52, "CHAMPION OPTIONS" );
+
+			AddLabel( 45, 222, 52, "Generate Champion Altars" );
+			AddButton( 25, 222, 0x845, 0x846, 10020, GumpButtonType.Reply, 0 );
+
+			AddLabel( 45, 242, 52, "Generate Champion Lore & Dungeons" );
+			AddButton( 25, 242, 0x845, 0x846, 10021, GumpButtonType.Reply, 0 );
+
 			AddLabel( 120, 410, 200, "3/3" );
 			AddButton( 100, 410, 0x15E3, 0x15E7, 0, GumpButtonType.Page, 2 );
-		}
-
-		private static void RunCommand( Mobile from, string command )
-		{
-			string prefix = Server.Commands.CommandSystem.Prefix;
-			CommandSystem.Handle( from, String.Format( "{0}{1}", prefix, command ) );
-			CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 		}
 
 		public override void OnResponse( NetState state, RelayInfo info )
 		{
 			Mobile from = state.Mobile;
-
-			for( int i = 0; i < SpawnMapCatalog.Facets.Length; ++i )
-			{
-				SpawnMapFacet facet = SpawnMapCatalog.Facets[i];
-
-				if( info.ButtonID == facet.SpawnButtonId )
-				{
-					RunCommand( from, facet.SpawnCommand );
-					return;
-				}
-
-				if( info.ButtonID == facet.UnloadButtonId )
-				{
-					RunCommand( from, facet.UnloadCommand );
-					return;
-				}
-			}
 
 			switch( info.ButtonID )
 			{
@@ -228,82 +212,184 @@ namespace Server.Gumps
 				}
 				case 10001:
 				{
-					RunCommand( from, "createworld" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}createworld", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10002:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}spawntrammel", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10003:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}spawnfelucca", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10004:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}spawnilshenar", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10005:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}unloadtrammel", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10006:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}unloadfelucca", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10007:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}unloadilshenar", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10020:
 				{
-					RunCommand( from, "genchampions" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}genchampions", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10021:
 				{
-					RunCommand( from, "genchampionlore" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}genchampionlore", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10008:
 				{
-					RunCommand( from, "spawngen save" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}spawngen save", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10009:
 				{
-					RunCommand( from, "spawngen savebyhand" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}spawngen savebyhand", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10010:
 				{
-					RunCommand( from, "GumpSaveRegion" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}GumpSaveRegion", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10011:
 				{
-					RunCommand( from, "GumpSaveCoordinate" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}GumpSaveCoordinate", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10012:
 				{
-					RunCommand( from, "spawngen remove" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}spawngen remove", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10013:
 				{
-					RunCommand( from, "spawnrem" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}spawnrem", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10014:
 				{
-					RunCommand( from, "GumpRemoveID" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}GumpRemoveID", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10015:
 				{
-					RunCommand( from, "GumpRemoveCoordinate" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}GumpRemoveCoordinate", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10016:
 				{
-					RunCommand( from, "GumpRemoveRegion" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}GumpRemoveRegion", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10017:
 				{
-					RunCommand( from, "editor" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}editor", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10018:
 				{
-					RunCommand( from, "clearall" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}clearall", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10019:
 				{
-					RunCommand( from, "gmbody" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}gmbody", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10104:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}spawnmalas", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10105:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}spawntokuno", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10107:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}unloadmalas", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
+					break;
+				}
+				case 10108:
+				{
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}unloadtokuno", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10200:
 				{
-					RunCommand( from, "rse" );
+					string prefix = Server.Commands.CommandSystem.Prefix;
+					CommandSystem.Handle( from, String.Format( "{0}rse", prefix ) );
+					CommandSystem.Handle( from, String.Format( "{0}spawner", prefix ) );
 					break;
 				}
 				case 10301:

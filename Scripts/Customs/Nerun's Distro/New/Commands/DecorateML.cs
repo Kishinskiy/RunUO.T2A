@@ -9,7 +9,7 @@ namespace Server
     {
         private static readonly string m_MigrationMarker = Path.Combine(
             Core.BaseDirectory,
-            Path.Combine( "Saves", Path.Combine( "Custom", "MondainsLegacyFelucca.v2.initialized" ) ) );
+            Path.Combine( "Saves", Path.Combine( "Custom", "MondainsLegacyFelucca.v3.initialized" ) ) );
 
         public static void Initialize()
         {
@@ -25,19 +25,36 @@ namespace Server
             if ( Map.Felucca == null || Map.Felucca == Map.Internal )
                 return;
 
-            if ( !Directory.Exists( "Data/Decoration/Mondain's Legacy/Felucca" ) )
-                return;
+            string[] folders = new string[]
+            {
+                "Data/Decoration/Britannia",
+                "Data/Decoration/Felucca",
+                "Data/Decoration/Mondain's Legacy/Felucca"
+            };
+
+            bool generated = false;
 
             try
             {
-                Decorate.Generate( "Data/Decoration/Mondain's Legacy/Felucca", Map.Felucca );
+                for ( int i = 0; i < folders.Length; ++i )
+                {
+                    if ( !Directory.Exists( folders[i] ) )
+                        continue;
+
+                    Decorate.Generate( folders[i], Map.Felucca );
+                    generated = true;
+                }
+
+                if ( !generated )
+                    return;
+
                 WriteMarker();
 
-                Console.WriteLine( "[Nerun's Distro] Mondain's Legacy Felucca decoration ensured (teleporters, signs, traps, spawners)." );
+                Console.WriteLine( "[Nerun's Distro] Felucca decoration ensured (vanilla, Khaldun, champion teleporters, Mondain's Legacy)." );
             }
             catch ( Exception ex )
             {
-                Console.WriteLine( "[Nerun's Distro] Failed to generate Mondain's Legacy Felucca decoration: {0}", ex.Message );
+                Console.WriteLine( "[Nerun's Distro] Failed to generate Felucca decoration: {0}", ex.Message );
             }
         }
 
