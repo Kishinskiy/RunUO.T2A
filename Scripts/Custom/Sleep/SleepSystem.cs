@@ -6,7 +6,9 @@ using Server;
 using Server.Commands;
 using Server.Items;
 using Server.Mobiles;
+using Server.Multis;
 using Server.Network;
+using Server.Regions;
 
 namespace Server.Custom.Sleep
 {
@@ -134,7 +136,7 @@ namespace Server.Custom.Sleep
 	public static class SleepSystem
 	{
 		private const int BedSearchRange = 3;
-		private const int SaveVersion = 1;
+		private const int SaveVersion = 2;
 
 		private static readonly string SavePath = Path.Combine( Core.BaseDirectory, "Saves/Custom/Sleep.bin" );
 		private static readonly Dictionary<Serial, PlayerSleepRecord> m_Players = new Dictionary<Serial, PlayerSleepRecord>();
@@ -155,6 +157,9 @@ namespace Server.Custom.Sleep
 			public double FatigueProgress;
 			public DateTime LastFatigueUpdate;
 			public DateTime RestedUntil;
+			public Point3D RentAnchor;
+			public Map RentMap;
+			public DateTime RentUntil;
 		}
 
 		public static bool Enabled
@@ -240,9 +245,49 @@ namespace Server.Custom.Sleep
 			}
 		}
 
+		private static int BedRentalPrice
+		{
+			get
+			{
+				int value = SleepConfig.Get( "Sleep.BedRentalPrice", 10 );
+
+				if( value < 0 )
+					value = 0;
+
+				return value;
+			}
+		}
+
+		private static double BedRentalMinutes
+		{
+			get
+			{
+				double value = SleepConfig.Get( "Sleep.BedRentalMinutes", 60.0 );
+
+				if( value <= 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 60.0;
+
+				return value;
+			}
+		}
+
+		private static int BedRentalRadius
+		{
+			get
+			{
+				int value = SleepConfig.Get( "Sleep.BedRentalRadius", 25 );
+
+				if( value < 1 )
+					value = 25;
+
+				return value;
+			}
+		}
+
 		public static void Initialize()
 		{
 			CommandSystem.Register( "Sleep", AccessLevel.Player, new CommandEventHandler( Sleep_OnCommand ) );
+			CommandSystem.Register( "RentBed", AccessLevel.Player, new CommandEventHandler( RentBed_OnCommand ) );
 			CommandSystem.Register( "Fatigue", AccessLevel.Player, new CommandEventHandler( Fatigue_OnCommand ) );
 			CommandSystem.Register( "SetFatigue", AccessLevel.GameMaster, new CommandEventHandler( SetFatigue_OnCommand ) );
 
@@ -400,7 +445,7 @@ namespace Server.Custom.Sleep
 					GenericReader reader = new BinaryFileReader( binReader );
 					int version = reader.ReadInt();
 
-					if( version != SaveVersion )
+					if( version < 1 || version > SaveVersion )
 						return;
 
 					int count = reader.ReadInt();
@@ -411,9 +456,29 @@ namespace Server.Custom.Sleep
 						int fatigue = reader.ReadInt();
 						long restedTicks = reader.ReadLong();
 
+						Point3D rentAnchor = Point3D.Zero;
+						Map rentMap = null;
+						long rentTicks = 0;
+
+						if( version >= 2 )
+						{
+							int ax = reader.ReadInt();
+							int ay = reader.ReadInt();
+							int az = reader.ReadInt();
+							int mapIndex = reader.ReadInt();
+							rentTicks = reader.ReadLong();
+							rentAnchor = new Point3D( ax, ay, az );
+
+							if( mapIndex >= 0 && mapIndex < Map.Maps.Length )
+								rentMap = Map.Maps[mapIndex];
+						}
+
 						PlayerSleepRecord record = new PlayerSleepRecord();
 						record.Fatigue = Math.Max( 0, Math.Min( FatigueMax, fatigue ) );
 						record.RestedUntil = restedTicks > 0 ? new DateTime( restedTicks, DateTimeKind.Utc ) : DateTime.MinValue;
+						record.RentAnchor = rentAnchor;
+						record.RentMap = rentMap;
+						record.RentUntil = rentTicks > 0 ? new DateTime( rentTicks, DateTimeKind.Utc ) : DateTime.MinValue;
 						record.LastFatigueUpdate = DateTime.MinValue;
 						m_Players[serial] = record;
 					}
@@ -442,9 +507,16 @@ namespace Server.Custom.Sleep
 
 				foreach( KeyValuePair<Serial, PlayerSleepRecord> kvp in m_Players )
 				{
+					PlayerSleepRecord rec = kvp.Value;
+
 					writer.Write( (int)kvp.Key );
-					writer.Write( (int)kvp.Value.Fatigue );
-					writer.Write( (long)( kvp.Value.RestedUntil != DateTime.MinValue ? kvp.Value.RestedUntil.Ticks : 0L ) );
+					writer.Write( (int)rec.Fatigue );
+					writer.Write( (long)( rec.RestedUntil != DateTime.MinValue ? rec.RestedUntil.Ticks : 0L ) );
+					writer.Write( (int)rec.RentAnchor.X );
+					writer.Write( (int)rec.RentAnchor.Y );
+					writer.Write( (int)rec.RentAnchor.Z );
+					writer.Write( (int)( rec.RentMap != null ? rec.RentMap.MapIndex : -1 ) );
+					writer.Write( (long)( rec.RentUntil != DateTime.MinValue ? rec.RentUntil.Ticks : 0L ) );
 				}
 			}
 			catch( Exception ex )
@@ -468,8 +540,9 @@ namespace Server.Custom.Sleep
 
 			Point3D bedLocation;
 			Map bedMap;
+			bool requiresRental;
 
-			if( !FindNearbyBed( from, out bedLocation, out bedMap ) )
+			if( !FindNearbyBed( from, out bedLocation, out bedMap, out requiresRental ) )
 			{
 				if( notify )
 					from.SendMessage( 0x22, "Рядом нет кровати или лежанки." );
@@ -477,10 +550,15 @@ namespace Server.Custom.Sleep
 				return false;
 			}
 
-			return TrySleep( from, bedLocation, bedMap );
+			return TrySleep( from, bedLocation, bedMap, requiresRental );
 		}
 
 		public static bool TrySleep( Mobile from, Point3D bedLocation, Map bedMap )
+		{
+			return TrySleep( from, bedLocation, bedMap, RequiresRental( bedLocation, bedMap, null ) );
+		}
+
+		public static bool TrySleep( Mobile from, Point3D bedLocation, Map bedMap, bool requiresRental )
 		{
 			if( !Enabled || from == null || !from.Player || from.Deleted || !from.Alive || bedMap == null || bedMap == Map.Internal )
 				return false;
@@ -489,6 +567,12 @@ namespace Server.Custom.Sleep
 			{
 				from.SendMessage( 0x35, "Вы уже лежите на кровати." );
 				return true;
+			}
+
+			if( requiresRental && !IsBedRented( from, bedLocation, bedMap ) )
+			{
+				from.SendMessage( 0x22, "Эта кровать не арендована. Обратитесь к хозяину гостиницы или таверны и скажите «арендовать кровать» (или используйте [RentBed). Аренда стоит {0} золота.", BedRentalPrice );
+				return false;
 			}
 
 			if( from.Mounted )
@@ -566,7 +650,9 @@ namespace Server.Custom.Sleep
 			if( bedroll != null && bedroll.ItemID == 0xA57 )
 				UnrollBedroll( from, bedroll );
 
-			TrySleep( from, item.GetWorldLocation(), item.Map );
+			Point3D bedLoc = item.GetWorldLocation();
+			Map bedMap = item.Map;
+			TrySleep( from, bedLoc, bedMap, RequiresRental( bedLoc, bedMap, item ) );
 		}
 
 		public static void WakeUp( Mobile m, bool notify )
@@ -616,6 +702,13 @@ namespace Server.Custom.Sleep
 				|| lower.Contains( "wake" ) || lower.Contains( "get up" ) || lower.Contains( "stand up" );
 		}
 
+		private static bool IsRentPhrase( string lower )
+		{
+			return lower.Contains( "арендовать" ) || lower.Contains( "снять комнату" )
+				|| lower.Contains( "снять кровать" ) || lower.Contains( "снять номер" )
+				|| lower.Contains( "rent bed" ) || lower.Contains( "rent room" ) || lower.Equals( "rent" );
+		}
+
 		private static bool IsBedAddon( BaseAddon addon )
 		{
 			return addon is SmallBedEastAddon
@@ -647,10 +740,130 @@ namespace Server.Custom.Sleep
 				bedroll.ItemID = 0xA56;
 		}
 
-		private static bool FindNearbyBed( Mobile from, out Point3D bedLocation, out Map bedMap )
+		private static bool RequiresRental( Point3D location, Map map, object target )
+		{
+			if( target is Bedroll )
+				return false;
+
+			if( map == null || map == Map.Internal )
+				return false;
+
+			if( BaseHouse.FindHouseAt( location, map, 20 ) != null )
+				return false;
+
+			Region region = Region.Find( location, map );
+
+			if( region == null )
+				return false;
+
+			if( region.IsPartOf( typeof( HouseRegion ) ) )
+				return false;
+
+			return region.IsPartOf( typeof( TownRegion ) )
+				|| region.Name == "Inns"
+				|| region.Name == "Taverns";
+		}
+
+		private static bool IsBedRented( Mobile from, Point3D bedLocation, Map bedMap )
+		{
+			if( from == null || bedMap == null )
+				return false;
+
+			PlayerSleepRecord record;
+
+			if( !m_Players.TryGetValue( from.Serial, out record ) )
+				return false;
+
+			if( record.RentMap != bedMap || record.RentUntil <= DateTime.UtcNow )
+			{
+				if( record.RentUntil != DateTime.MinValue && record.RentUntil <= DateTime.UtcNow )
+					record.RentUntil = DateTime.MinValue;
+
+				return false;
+			}
+
+			int radius = BedRentalRadius;
+
+			return Math.Abs( bedLocation.X - record.RentAnchor.X ) <= radius
+				&& Math.Abs( bedLocation.Y - record.RentAnchor.Y ) <= radius
+				&& Math.Abs( bedLocation.Z - record.RentAnchor.Z ) <= 32;
+		}
+
+		private static bool FindNearbyInnkeeper( Mobile from, out Mobile keeper )
+		{
+			keeper = null;
+
+			if( from == null || from.Map == null || from.Map == Map.Internal )
+				return false;
+
+			double bestDistance = Double.MaxValue;
+			IPooledEnumerable eable = from.Map.GetMobilesInRange( from.Location, 4 );
+
+			foreach( Mobile m in eable )
+			{
+				if( m == null || m.Deleted || !( m is InnKeeper || m is TavernKeeper ) )
+					continue;
+
+				double distance = from.GetDistanceToSqrt( m.Location );
+
+				if( distance < bestDistance )
+				{
+					bestDistance = distance;
+					keeper = m;
+				}
+			}
+
+			eable.Free();
+			return keeper != null;
+		}
+
+		private static bool TryRentBed( Mobile from, Mobile keeper )
+		{
+			if( !Enabled || from == null || keeper == null )
+				return false;
+
+			int price = BedRentalPrice;
+			Container pack = from.Backpack;
+			Container bank = from.FindBankNoCreate();
+			bool paid = price <= 0 || ( pack != null && pack.ConsumeTotal( typeof( Gold ), price ) ) || ( bank != null && bank.ConsumeTotal( typeof( Gold ), price ) );
+
+			if( !paid )
+			{
+				from.SendMessage( 0x22, "Недостаточно золота: аренда кровати стоит {0} золотых.", price );
+				keeper.SayTo( from, "У вас не хватает золота для аренды кровати." );
+				return false;
+			}
+
+			PlayerSleepRecord record = GetOrCreateRecord( from );
+			record.RentAnchor = keeper.Location;
+			record.RentMap = keeper.Map;
+			record.RentUntil = DateTime.UtcNow.AddMinutes( BedRentalMinutes );
+
+			from.SendMessage( 0x35, "Вы арендовали кровать на {0:F0} мин за {1} золота. Можно спать на кровати в этой гостинице или таверне.", BedRentalMinutes, price );
+			keeper.SayTo( from, "Кровать оплачена. Хорошего отдыха!" );
+			return true;
+		}
+
+		private static bool TryRentBedFromInnkeeper( Mobile from, bool notify )
+		{
+			Mobile keeper;
+
+			if( !FindNearbyInnkeeper( from, out keeper ) )
+			{
+				if( notify )
+					from.SendMessage( 0x22, "Рядом нет хозяина гостиницы или таверны." );
+
+				return false;
+			}
+
+			return TryRentBed( from, keeper );
+		}
+
+		private static bool FindNearbyBed( Mobile from, out Point3D bedLocation, out Map bedMap, out bool requiresRental )
 		{
 			bedLocation = Point3D.Zero;
 			bedMap = null;
+			requiresRental = false;
 
 			if( from == null || from.Map == null || from.Map == Map.Internal )
 				return false;
@@ -723,6 +936,7 @@ namespace Server.Custom.Sleep
 				bedMap = bestBedroll.Map;
 			}
 
+			requiresRental = RequiresRental( bedLocation, bedMap, bestBedroll );
 			return true;
 		}
 
@@ -749,6 +963,19 @@ namespace Server.Custom.Sleep
 			{
 				WakeUp( e.Mobile, true );
 				e.Handled = true;
+				return;
+			}
+
+			if( IsRentPhrase( lower ) )
+			{
+				Mobile keeper;
+
+				if( FindNearbyInnkeeper( e.Mobile, out keeper ) )
+				{
+					TryRentBed( e.Mobile, keeper );
+					e.Handled = true;
+				}
+
 				return;
 			}
 
@@ -904,6 +1131,14 @@ namespace Server.Custom.Sleep
 			}
 
 			TrySleepNearBed( e.Mobile, true );
+		}
+
+		private static void RentBed_OnCommand( CommandEventArgs e )
+		{
+			if( e.Mobile == null )
+				return;
+
+			TryRentBedFromInnkeeper( e.Mobile, true );
 		}
 
 		private static void Fatigue_OnCommand( CommandEventArgs e )

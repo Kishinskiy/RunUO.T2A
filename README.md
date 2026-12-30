@@ -234,6 +234,8 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 
 В `Scripts/Custom/Sleep/` добавлена система сна/отдыха на кровати (`Config/Sleep.cfg`).
 
+- **Аренда кровати в гостинице/таверне**: кровати в городских гостиницах, тавернах и других нежилых домах требуют аренды. Подойдите к `InnKeeper` или `TavernKeeper` и скажите `арендовать кровать` / `снять комнату` / `rent bed` / `rent room` либо используйте `[RentBed` (Player). Аренда стоит `Sleep.BedRentalPrice` золота (по умолчанию 10; списывается из рюкзака, затем из банка), действует `Sleep.BedRentalMinutes` минут (по умолчанию 60) на кровати в радиусе `Sleep.BedRentalRadius` клеток (по умолчанию 25) от хозяина. **На неарендованной кровати спать нельзя** — выводится подсказка, где арендовать.
+- Кровати в **доме игрока** (`BaseHouse` / `HouseRegion`) и **лежанки** (`Bedroll`) бесплатны и не требуют аренды.
 - **Как лечь спать**:
   - дважды щёлкнуть по аддонной кровати (`SmallBedEastAddon`, `SmallBedSouthAddon`, `LargeBedEastAddon`, `LargeBedSouthAddon`);
   - сказать рядом с кроватью/лежанкой/статичной кроватью `спать`, `уснуть`, `лечь`, `sleep` или `lie down` (радиус 3 клетки; статичные кровати в тавернах и домах тоже поддерживаются);
@@ -547,7 +549,7 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - `Config/SoloBalance.cfg` — настройки соло-баланса.
 - `Config/Seasons.cfg` — настройки сезонов, погоды и влияния холода/жары.
 - `Scripts/Custom/Sleep/` — сон/лежание на кровати и ускорение восстановления выносливости.
-- `Config/Sleep.cfg` — настройки сна и усталости (`Sleep.Enabled`, `Sleep.StaminaRegenMultiplier`, `Sleep.RestedStaminaRegenMultiplier`, `Sleep.FatigueMax`, `Sleep.FatigueMinutesPerPoint`, `Sleep.FatigueRecoverySecondsPerPoint`, `Sleep.RestedDurationMinutes`).
+- `Config/Sleep.cfg` — настройки сна, усталости и аренды кроватей (`Sleep.Enabled`, `Sleep.StaminaRegenMultiplier`, `Sleep.RestedStaminaRegenMultiplier`, `Sleep.FatigueMax`, `Sleep.FatigueMinutesPerPoint`, `Sleep.FatigueRecoverySecondsPerPoint`, `Sleep.RestedDurationMinutes`, `Sleep.BedRentalPrice`, `Sleep.BedRentalMinutes`, `Sleep.BedRentalRadius`).
 - `Scripts/Engines/CannedEvil/` — система алтарей чемпионов: `ChampionSpawn`, `ChampionAltar`, `ChampionPlatform`, черепа, Harrower и порталы.
 - `Scripts/Items/Champion Artifacts/` — награды-артефакты чемпионов.
 - `Scripts/Mobiles/Special/` — боссы чемпионов (`Barracoon`, `Neira`, `Semidar`, `Mephitis`, `Rikktor`, `LordOaks`, `Harrower` и другие).
