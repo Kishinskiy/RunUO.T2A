@@ -825,11 +825,13 @@ namespace Server.Custom.Seasons
 			{
 				StaticTile tile = tiles[i];
 
-				if( tile.Z >= m.Z && tile.Z <= m.Z + 40 )
+				if( tile.Z > m.Z && tile.Z <= m.Z + 80 )
 				{
 					ItemData data = TileData.ItemTable[tile.ID & TileData.MaxItemValue];
 
-					if( ( data.Flags & TileFlag.Roof ) != 0 )
+					// Крыши бывают как TileFlag.Roof, так и обычными Surface-плитами
+					// (slate roof, stone roof, cobblestone/floor ceiling).
+					if( ( data.Flags & ( TileFlag.Roof | TileFlag.Surface ) ) != 0 )
 						return true;
 				}
 			}
