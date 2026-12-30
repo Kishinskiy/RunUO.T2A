@@ -8,6 +8,11 @@ namespace Server.Items
 		int Warmth { get; }
 	}
 
+	public interface IRainClothing
+	{
+		bool ProtectsFromRain { get; }
+	}
+
 	public class WarmHat : BaseHat, IWarmClothing
 	{
 		public int Warmth { get { return 1; } }
@@ -218,4 +223,39 @@ namespace Server.Items
 			reader.ReadInt();
 		}
 	}
+
+	public class RainCloak : BaseCloak, IRainClothing
+	{
+		public bool ProtectsFromRain { get { return true; } }
+
+		[Constructable]
+		public RainCloak() : base( 0x1515, 0x483 )
+		{
+			Name = "плащ от дождя";
+			Weight = 5.0;
+		}
+
+		public RainCloak( Serial serial ) : base( serial )
+		{
+		}
+
+		public override void GetProperties( ObjectPropertyList list )
+		{
+			base.GetProperties( list );
+			list.Add( "Защита от дождя" );
+		}
+
+		public override void Serialize( GenericWriter writer )
+		{
+			base.Serialize( writer );
+			writer.Write( (int)0 );
+		}
+
+		public override void Deserialize( GenericReader reader )
+		{
+			base.Deserialize( reader );
+			reader.ReadInt();
+		}
+	}
+
 }

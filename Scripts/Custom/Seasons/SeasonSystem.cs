@@ -134,6 +134,32 @@ namespace Server.Custom.Seasons
 			}
 		}
 
+		private static double RainColdExposure
+		{
+			get
+			{
+				double value = SeasonConfig.Get( "Seasons.RainColdExposure", 0.5 );
+
+				if( value < 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 0.5;
+
+				return value;
+			}
+		}
+
+		private static double DownpourColdExposure
+		{
+			get
+			{
+				double value = SeasonConfig.Get( "Seasons.DownpourColdExposure", 0.75 );
+
+				if( value < 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 0.75;
+
+				return value;
+			}
+		}
+
 		private static int WarningIntervalSeconds
 		{
 			get
@@ -619,12 +645,27 @@ namespace Server.Custom.Seasons
 			if( !Enabled || m == null || m.Deleted || !m.Alive || m.Map == null || m.Map == Map.Internal )
 				return 0.0;
 
-			if( m_Season != Winter || IsSheltered( m ) )
+			if( IsSheltered( m ) )
 				return 0.0;
 
 			Server.Misc.Weather weather = Server.Misc.Weather.FindWeatherAt( m.Map, m.Location );
 			bool blizzard = weather != null && weather.IsBlizzard;
-			double baseCold = blizzard ? 2.0 : 1.0;
+			bool rainy = weather != null && weather.IsRaining;
+			double baseCold = 0.0;
+
+			if( m_Season == Winter )
+				baseCold = blizzard ? 2.0 : 1.0;
+			else if( rainy )
+			{
+				if( GetRainProtection( m ) > 0 )
+					return 0.0;
+
+				baseCold = weather.IsDownpour ? DownpourColdExposure : RainColdExposure;
+			}
+
+			if( baseCold <= 0.0 )
+				return 0.0;
+
 			double warmth = GetWarmth( m );
 
 			double cold = baseCold - ( warmth * WarmthReductionPerPoint );
@@ -636,6 +677,29 @@ namespace Server.Custom.Seasons
 				cold = 0.0;
 
 			return cold;
+		}
+
+		public static int GetRainProtection( Mobile m )
+		{
+			if( m == null || m.Items == null )
+				return 0;
+
+			int protection = 0;
+
+			for( int i = 0; i < m.Items.Count; ++i )
+			{
+				Item item = m.Items[i];
+
+				if( item == null || item.Deleted || item.Parent != m )
+					continue;
+
+				IRainClothing rain = item as IRainClothing;
+
+				if( rain != null && rain.ProtectsFromRain )
+					protection++;
+			}
+
+			return protection;
 		}
 
 		public static int GetWarmth( Mobile m )
@@ -773,6 +837,8 @@ namespace Server.Custom.Seasons
 
 			bool sheltered = IsSheltered( m );
 			bool blizzard = !sheltered && IsBlizzardAt( m );
+			Server.Misc.Weather localWeather = sheltered ? null : Server.Misc.Weather.FindWeatherAt( m.Map, m.Location );
+			bool raining = localWeather != null && localWeather.IsRaining;
 			double cold = GetColdExposure( m );
 			bool hot = IsHot( m );
 			int warningSeconds = WarningIntervalSeconds;
@@ -788,6 +854,8 @@ namespace Server.Custom.Seasons
 
 					if( blizzard )
 						m.SendMessage( 0x22, "Началась метель: холод усиливается вдвое, а костёр больше не согревает!" );
+					else if( raining && m_Season != Winter )
+						m.SendMessage( 0x22, "Дождь пробирает до костей. Наденьте плащ от дождя или тёплую одежду, либо грейтесь у костра." );
 					else
 						m.SendMessage( 0x22, "Вы дрожите от холода. Наденьте тёплую одежду или грейтесь у костра." );
 				}
@@ -818,6 +886,8 @@ namespace Server.Custom.Seasons
 
 					if( blizzard )
 						m.SendMessage( 0x22, "Метель вытягивает последние силы! Срочно найдите укрытие или тёплую одежду." );
+					else if( raining && m_Season != Winter )
+						m.SendMessage( 0x22, "Под дождём становится всё холоднее. Нужен плащ от дождя или укрытие." );
 					else
 						m.SendMessage( 0x22, "Холод пробирает всё сильнее. Найдите тепло." );
 				}
@@ -911,10 +981,12 @@ namespace Server.Custom.Seasons
 
 			m.SendMessage( 0x35, "Сезон: {0} ({1}, {2:F0}%). До смены: {3}.",
 				GetSeasonName( m_Season ), GetPhaseName( progress ), progress * 100.0, FormatDuration( remaining ));
-			m.SendMessage( 0x35, "Погода: {0}. Тепло одежды: +{1}.", GetWeatherLabel( m ), GetWarmth( m ));
+			m.SendMessage( 0x35, "Погода: {0}. Тепло одежды: +{1}. Защита от дождя: {2}.", GetWeatherLabel( m ), GetWarmth( m ), GetRainProtection( m ) > 0 ? "да" : "нет" );
 
-			if( m_Season == Winter )
-				m.SendMessage( 0x35, "Холод: {0:F2}. {1}", GetColdExposure( m ), IsBlizzardAt( m ) ? "Сейчас метель — холод вдвое сильнее." : "Метель может начаться в любой момент." );
+			double coldExposure = GetColdExposure( m );
+
+			if( coldExposure > 0.0 )
+				m.SendMessage( 0x35, "Холод: {0:F2}. {1}", coldExposure, IsBlizzardAt( m ) ? "Сейчас метель — холод вдвое сильнее." : ( m_Season == Winter ? "Метель может начаться в любой момент." : "Дождь усиливает холод." ) );
 			else if( IsHot( m ) )
 				m.SendMessage( 0x22, "Сейчас жара: жажда утоляется в {0:F1} раза быстрее.", HeatThirstDecayMultiplier );
 		}
