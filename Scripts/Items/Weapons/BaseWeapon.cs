@@ -597,6 +597,8 @@ namespace Server.Items
 					chance = 0.99;
 			}
 
+			Server.Custom.DarkDungeon.DarkDungeonSystem.ApplyHitChancePenalty( attacker, ref chance );
+
 			return attacker.CheckSkill( atkSkill.SkillName, chance );
 		}
 

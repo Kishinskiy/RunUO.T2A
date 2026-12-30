@@ -238,6 +238,19 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 
 В отдельной группе портного **«Дождевики»** добавлен **плащ от дождя** (`RainCloak`): 12 ткани + 1 промасленная ткань (`OilCloth`), навык 55–80. В свойствах указано «Защита от дождя»; такой плащ даёт полную защиту от холода дождя и ливня.
 
+## Тёмные подземелья и источники света
+
+В `Scripts/Custom/DarkDungeon/` добавлена серверная проверка освещения в подземельях (`Config/DarkDungeon.cfg`). Она не зависит от настроек яркости клиента: сервер сам проверяет, есть ли у игрока источник света.
+
+- В тёмных подземельях (`DungeonRegion` с глобальным светом не ниже `DarkDungeon.MinimumDungeonLight=20`; стандартные `DungeonRegion` выставляют 26) шанс попадания оружием — ближний бой, кулаки, стрельба — умножается на `DarkDungeon.HitChanceMultiplier=0.70` (−30% меткости), если у игрока нет источника света. Заклинания не затрагиваются.
+- Источником света считаются:
+  - активный `Night Sight` (заклинание/зелье; `LightLevel > 0`);
+  - зажжённые `BaseLight` (факел, фонарь, свеча, жаровня и т.п.) у персонажа в руке/экипировке или в рюкзаке;
+  - магические светящиеся предметы (`LightOfTheWinterSolstice`, `SoulStone`, `BroadcastCrystal`, `ReceiverCrystal`, `SnowGlobe`) в инвентаре;
+  - зажжённые источники на земле в радиусе `DarkDungeon.NearbyLightRadius=4`: зажжённые `BaseLight`, горящий `Campfire`, `DeceitBrazier`.
+- При срабатывании штрафа раз в `DarkDungeon.WarningIntervalSeconds=30` выводится сообщение «Кромешная тьма...». Команда `[Darkness` (Player) показывает, в тёмном ли вы подземелье, есть ли источник света и действует ли штраф.
+- Настройки: `Config/DarkDungeon.cfg` (`DarkDungeon.Enabled`, `HitChanceMultiplier`, `MinimumDungeonLight`, `NearbyLightRadius`, `WarningIntervalSeconds`). `HitChanceMultiplier=1.0` отключает штраф.
+
 ## Сон на кровати и лежанке
 
 В `Scripts/Custom/Sleep/` добавлена система сна/отдыха на кровати (`Config/Sleep.cfg`).
@@ -573,6 +586,7 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - `Config/Paragon.cfg` — настройки парагонов.
 - `Scripts/Custom/SoloBalance/` — соло-баланс: здоровье/мана/урон/регенерация/лечение монстров.
 - `Scripts/Custom/Seasons/` — сезоны, сезонная погода, дебафы холода/жары и тёплая одежда.
+- `Scripts/Custom/DarkDungeon/` — штраф к меткости в тёмных подземельях без источника света.
 - `Scripts/Custom/ChampionMantraSystem/` — пробуждение алтарей чемпионов мантрами, кулдаун и `[SyncMantraAltar`.
 - `Scripts/Custom/AcidChampion/` — кислотный алтарь чемпиона `Acid Cavern` (`6284, 434, -5`), его автосоздание при старте и босс `AcidChampion` (`Vitriol the Corrosive`).
 - `Scripts/Custom/ChampionLoreQuest/` — 18 обычных и 11 блуждающих мест-подсказок, скрытые лазы с кодовыми словами, четыре хранилища `KhaldunDecorationAddon`, 11 мини-подземелий `WanderingAltarDungeonAddon`, скрытые свитки с `Detect Hidden` и дневник с подсказками об алтарях и мантрах; команды `[ChampionLore`, `[ChampionLoreStatus`.
@@ -582,6 +596,7 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - `Scripts/Skills/ForensicEval.cs`, `Scripts/Skills/EvalInt.cs`, `Scripts/Skills/Inscribe.cs`, `Scripts/Skills/DetectHidden.cs` — хуки для осмотра мест-подсказок (`Forensics`/`Evaluating Intelligence`), копирования книги (`Inscription`) и поиска скрытых лавов/свитков (`Detect Hidden`).
 - `Config/SoloBalance.cfg` — настройки соло-баланса.
 - `Config/Seasons.cfg` — настройки сезонов, погоды и влияния холода/жары.
+- `Config/DarkDungeon.cfg` — настройки штрафа к меткости в тёмных подземельях.
 - `Scripts/Custom/Sleep/` — сон/лежание на кровати и ускорение восстановления выносливости.
 - `Config/Sleep.cfg` — настройки сна, усталости, аренды кроватей и анимации лежачего положения (`Sleep.Enabled`, `Sleep.StaminaRegenMultiplier`, `Sleep.RestedStaminaRegenMultiplier`, `Sleep.FatigueMax`, `Sleep.FatigueMinutesPerPoint`, `Sleep.FatigueRecoverySecondsPerPoint`, `Sleep.RestedDurationMinutes`, `Sleep.BedRentalPrice`, `Sleep.BedRentalMinutes`, `Sleep.BedRentalRadius`, `Sleep.LieAnimation`, `Sleep.LieAnimationAction`, `Sleep.LieAnimationFrames`, `Sleep.LieAnimationFreezeDelayMs`, `Sleep.LieAnimationRefreshSeconds`).
 - `Scripts/Custom/Alcohol/` — опьянение (BAC) без прямого дренажа маны: мягкое замедление регенерации маны и выносливости.

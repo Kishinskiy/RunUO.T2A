@@ -2,6 +2,14 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Штраф к меткости в темных подземельях без источника света
+
+### Добавлено
+
+- Добавлен `Scripts/Custom/DarkDungeon/DarkDungeonSystem.cs` (и `Config/DarkDungeon.cfg`): в тёмных подземельях (`DungeonRegion` с глобальным светом не ниже `DarkDungeon.MinimumDungeonLight=20`) шанс попадания оружием у игрока без источника света умножается на `DarkDungeon.HitChanceMultiplier=0.70` (−30% меткости). Хук добавлен в `BaseWeapon.CheckHit`, поэтому штраф действует для ближнего боя, кулаков и стрельбы; заклинания не затрагиваются. Настройки читаются с префиксом `DarkDungeon.` или без него; `HitChanceMultiplier=1.0` отключает штраф.
+- Источником света считаются активный `Night Sight` (`LightLevel > 0`), зажжённые `BaseLight` (факелы, фонари, свечи, жаровни) у персонажа или в рюкзаке, магические светящиеся предметы (`LightOfTheWinterSolstice`, `SoulStone`, `BroadcastCrystal`, `ReceiverCrystal`, `SnowGlobe`) и зажжённые источники на земле в радиусе `DarkDungeon.NearbyLightRadius=4` (зажжённые `BaseLight`, горящий `Campfire`, `DeceitBrazier`). Зажжённый факел/фонарь/свеча перестаёт защищать от штрафа после тушения.
+- При срабатывании штрафа раз в `DarkDungeon.WarningIntervalSeconds=30` выводится сообщение о темноте и подсказка про факел/фонарь/свечу/Night Sight. Добавлена команда `[Darkness` (Player) для проверки статуса. Новый файл добавлен в `Scripts/Scripts.csproj`.
+
 ## [2026-12-30] — Полнолунное усиление демонов и волков
 
 ### Добавлено
