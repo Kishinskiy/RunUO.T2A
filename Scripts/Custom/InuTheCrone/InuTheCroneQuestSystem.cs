@@ -190,6 +190,13 @@ namespace Server.Custom.InuTheCrone
 
 			if ( m_Inu != null && !m_Inu.Deleted && from.InRange( m_Inu.Location, NpcTalkRange ) )
 			{
+				if ( IsNujelMention( lower ) )
+				{
+					e.Handled = true;
+					SendNujelHint( from );
+					return;
+				}
+
 				if ( lower.IndexOf( CipherAnswer, StringComparison.OrdinalIgnoreCase ) >= 0 )
 				{
 					e.Handled = true;
@@ -226,6 +233,19 @@ namespace Server.Custom.InuTheCrone
 			}
 		}
 
+		private static bool IsNujelMention( string lower )
+		{
+			return lower.IndexOf( "нужельм", StringComparison.OrdinalIgnoreCase ) >= 0
+				|| lower.IndexOf( "нуджельм", StringComparison.OrdinalIgnoreCase ) >= 0
+				|| lower.IndexOf( "нуджелм", StringComparison.OrdinalIgnoreCase ) >= 0
+				|| lower.IndexOf( "nujel", StringComparison.OrdinalIgnoreCase ) >= 0;
+		}
+
+		private static void SendNujelHint( Mobile from )
+		{
+			from.SendMessage( 0x35, "Ину кивает: «Нужельм — город-остров, окружённый водой. Общественные лунные врата туда не ведут: найми корабль в порту, используй руну с реколлом или попроси мага открыть гейт. Одда ждёт у доков, в точке 3795, 1279»." );
+		}
+
 		private static void ProcessYrigor( Mobile from )
 		{
 			int stage = GetStage( from );
@@ -259,15 +279,15 @@ namespace Server.Custom.InuTheCrone
 			if ( stage == NotStarted )
 			{
 				SetStage( from, FindOdda );
-				from.SendMessage( 0x35, "Ину поднимает мутные глаза: «Слова... слова повсюду, но не всякое слово стоит произносить. В Нужельме, у доков, живёт Одда. Она считает буквы лучше, чем я помню имена. Найди её и спроси о руне с добрым и злым словом»." );
-				from.SendMessage( 0x3B2, "Задание начато: найдите Одду у доков Нужельма (3795, 1279)." );
+				from.SendMessage( 0x35, "Ину поднимает мутные глаза: «Слова... слова повсюду, но не всякое слово стоит произносить. В Нужельме, у доков, живёт Одда. Она считает буквы лучше, чем я помню имена. Найди её и спроси о руне с добрым и злым словом. Нужельм — город-остров: общественные лунные врата туда не ведут, так что найми корабль, возьми руну с реколлом или попроси мага открыть гейт»." );
+				from.SendMessage( 0x3B2, "Задание начато: найдите Одду у доков Нужельма (3795, 1279). Нужельм — остров, лунные врата туда не ведут: нужен корабль, руна с реколлом или гейт." );
 				return;
 			}
 
 			switch ( stage )
 			{
 				case FindOdda:
-					from.SendMessage( 0x35, "Ину бормочет: «Одда... доки Нужельма. Ступай, она уже ждёт вестей от меня»." );
+					from.SendMessage( 0x35, "Ину бормочет: «Одда... доки Нужельма. Ступай, она уже ждёт вестей от меня. Нужельм — остров: лунные врата туда не ведут, нужен корабль, руна с реколлом или гейт»." );
 					break;
 				case FindTablet:
 					from.SendMessage( 0x35, "Ину качает головой: «Одда умеет читать старые руны. Не возвращайся ко мне, пока не поговоришь с ней»." );
@@ -473,7 +493,7 @@ namespace Server.Custom.InuTheCrone
 				case NotStarted:
 					return "Поговорите с Ину Вещуньей у Первого банка Британии (1422, 1690).";
 				case FindOdda:
-					return "Найдите Одду у доков Нужельма (3795, 1279).";
+					return "Найдите Одду у доков Нужельма (3795, 1279). Нужельм — город-остров, общественные лунные врата туда не ведут: нужен корабль, руна с реколлом или гейт.";
 				case FindTablet:
 					return "Найдите и прочитайте каменную табличку «Studies: The Shattering» чуть к западу от входа в Дестард (1168, 2640).";
 				case ReturnToOdda:

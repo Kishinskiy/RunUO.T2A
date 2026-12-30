@@ -89,6 +89,22 @@ namespace Server.Custom.SmartNPCs
 				{ "Ocllo", new Point3D(3649, 2682, 0) }
 			};
 
+		private static readonly Dictionary<string, string> m_CityTravelHints =
+			new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+			{
+				{ "Nujel'm", "Нужельм — город-остров, окружённый водой, поэтому общественные лунные врата туда не ведут. Найми корабль в порту, используй руну с реколлом или попроси мага открыть гейт. Одда ждёт у доков в точке 3795, 1279." }
+			};
+
+		private static readonly Dictionary<string, string> m_CityAliases =
+			new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+			{
+				{ "нужельм", "Nujel'm" },
+				{ "нуджельм", "Nujel'm" },
+				{ "нуджелм", "Nujel'm" },
+				{ "nujelm", "Nujel'm" },
+				{ "nujel'm", "Nujel'm" }
+			};
+
 		public static void Initialize()
 		{
 			EventSink.Movement += OnPlayerMovement;
@@ -371,16 +387,48 @@ namespace Server.Custom.SmartNPCs
 // 2. ДИНАМИЧЕСКИЙ ПОИСК КОНКРЕТНОГО ГОРОДА
 			if (string.IsNullOrEmpty(reply))
 			{
+				string cityName = null;
+
 				foreach (var pair in m_StaticCities)
 				{
 					if (text.Contains(pair.Key.ToLower()))
 					{
-						Point3D targetLoc = pair.Value;
-						Direction dir = npc.GetDirectionTo(targetLoc);
-						reply =
-							$"Путь к городу {pair.Key} лежит на {GetDirectionName(dir)} отсюда. Координаты центра: {targetLoc.X}, {targetLoc.Y}.";
+						cityName = pair.Key;
 						break;
 					}
+				}
+
+				if (cityName == null)
+				{
+					foreach (var alias in m_CityAliases)
+					{
+						if (text.Contains(alias.Key))
+						{
+							cityName = alias.Value;
+							break;
+						}
+					}
+				}
+
+				if (cityName != null)
+				{
+					Point3D targetLoc = m_StaticCities[cityName];
+
+					if (!string.IsNullOrEmpty(currentTownName) &&
+					    currentTownName.IndexOf(cityName, StringComparison.OrdinalIgnoreCase) >= 0)
+					{
+						reply = $"Ты уже в городе {cityName}. Координаты центра: {targetLoc.X}, {targetLoc.Y}.";
+					}
+					else
+					{
+						Direction dir = npc.GetDirectionTo(targetLoc);
+						reply =
+							$"Путь к городу {cityName} лежит на {GetDirectionName(dir)} отсюда. Координаты центра: {targetLoc.X}, {targetLoc.Y}.";
+					}
+
+					string travelHint;
+					if (m_CityTravelHints.TryGetValue(cityName, out travelHint))
+						reply = string.Concat(reply, " ", travelHint);
 				}
 			}
 
