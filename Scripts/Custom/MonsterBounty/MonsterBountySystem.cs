@@ -165,6 +165,9 @@ namespace Server.Custom.MonsterBounty
         {
             CleanBoards();
             FillContracts();
+
+            for (int i = 0; i < m_Contracts.Count; i++)
+                PostToAllBoards(m_Contracts[i]);
         }
 
         public static void OnTick()
@@ -265,13 +268,33 @@ namespace Server.Custom.MonsterBounty
                         "Bulletin Board or City Guard to claim your gold!"
             };
 
+            List<BaseBulletinBoard> boards = new List<BaseBulletinBoard>();
+
             foreach (Item item in World.Items.Values)
             {
-                if (item is BulletinBoard)
+                BaseBulletinBoard board = item as BaseBulletinBoard;
+
+                if (board == null || board.Deleted || board.Map == null || board.Map == Map.Internal)
+                    continue;
+
+                boards.Add(board);
+            }
+
+            foreach (BaseBulletinBoard board in boards)
+            {
+                bool alreadyPosted = false;
+                foreach (Item child in board.Items)
                 {
-                    BulletinBoard board = (BulletinBoard)item;
-                    board.AddItem(new MonsterBountyMessage(c.ContractId, subject, lines));
+                    MonsterBountyMessage existing = child as MonsterBountyMessage;
+                    if (existing != null && existing.ContractId == c.ContractId)
+                    {
+                        alreadyPosted = true;
+                        break;
+                    }
                 }
+
+                if (!alreadyPosted)
+                    board.AddItem(new MonsterBountyMessage(c.ContractId, subject, lines));
             }
         }
 

@@ -189,6 +189,14 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - Товары генерируются по профессии: оружие/броня/щиты кузнеца и воина, одежда и кожа/кинжалы, мебель и посохи/луки, магические посохи/книги/реагенты, стрелковое оружие и боеприпасы, инструменты и самоцветы, зелья и бинты, музыкальные инструменты, слитки/руда/кирки, рыба/сети/бутылки. Для T2+ применяются исключительное качество и усиленные свойства оружия (урон, точность, прочность и Slayer), брони (защита, прочность) и исключительное качество одежды; цена умножается на `1/3/8/20` для T1/T2/T3/T4.
 - Спавны добавлены в Nerun's Distro: `Data/Monsters/felucca/MerchantBots.map` (SpawnID `230`) создаёт 28 `PremiumSpawner` в городах Felucca (Britain, Minoc, Vesper, Yew, Trinsic, Buccaneer's Den, Skara Brae). Карта доступна как «Merchant Bots» в `[SpawnFelucca`, выгружается через `[UnloadFelucca` по ID `230` и может быть загружена напрямую командой `[SpawnGen felucca/MerchantBots.map`. В `[Createworld` торговцы не добавляются.
 
+## MonsterBounty (заказы на монстров)
+
+В `Scripts/Custom/MonsterBounty/MonsterBountySystem.cs` работает система заказов на монстров:
+
+- В мире одновременно активно до 4 контрактов на усиленных монстров в подземельях Felucca; объявления публикуются на всех существующих обычных досках объявлений (`BaseBulletinBoard`), включая доски в тавернах и гостиницах, с автором «Town Crier».
+- После убийства цели на трупе появляется трофей; его можно сдать городскому стражнику или перетащить на любую доску объявлений, чтобы получить награду (банковский чек от 5000 золота или золото в рюкзак).
+- Невыполненные контракты обновляются через 6 часов; при старте сервера старые объявления очищаются и публикуются заново без дублей.
+
 ## SmartNpcSystem (живые NPC и случайные поручения)
 
 В `Scripts/Custom/SmartNpcSystem` перенесён `SmartNpcSystem` с системой случайных поручений, адаптированный под T2A:
@@ -332,6 +340,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Config/KarmaVirtue.cfg` — необязательные настройки `KarmaVirtueSystem`.
 - `Scripts/Custom/WeaponLeveling/` — система прокачки оружия, свиток закалки, лут и определение Item ID.
 - `Config/WeaponLeveling.cfg` — настройки Weapon Leveling.
+- `Scripts/Custom/MonsterBounty/` — заказы MonsterBounty на усиленных монстров, трофеи и объявления на досках.
 - `Scripts/Custom/MercenarySystem/` — наёмники: классы, контракты, капитаны, прогрессия, выкуп павших и сохранение `Saves/Custom/MercenaryRescue.bin`; команда `[GenMercenaryCaptains`.
 - `Data/Monsters/felucca/MercenaryCaptains.map` — карта спавнов капитанов наёмников для Nerun's Distro (SpawnID `229`).
 - `Scripts/Custom/MerchantBot/` — торговцы MerchantBot: 12 профессий, 4 уровня, динамический ассортимент, скупка предметов у игроков и рыночная спекуляция; `BaseMerchantBot`, `GuildMerchants`.

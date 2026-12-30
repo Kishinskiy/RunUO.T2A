@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Server.Custom.MonsterBounty;
 using Server.Network;
 
 namespace Server.Items
@@ -175,6 +176,14 @@ namespace Server.Items
 				return true;
 
 			return ( from.Map == this.Map && from.InRange( GetWorldLocation(), 2 ) );
+		}
+
+		public override bool OnDragDrop( Mobile from, Item dropped )
+		{
+			if ( MonsterBountyManager.TryTurnInTrophy( from, dropped ) )
+				return true;
+
+			return base.OnDragDrop( from, dropped );
 		}
 
 		public void PostMessage( Mobile from, BulletinMessage thread, string subject, string[] lines )
@@ -363,19 +372,22 @@ namespace Server.Items
 			m_Time = DateTime.Now;
 			m_LastPostTime = m_Time;
 			m_Thread = thread;
-			m_PostedName = m_Poster.Name;
-			m_PostedBody = m_Poster.Body;
-			m_PostedHue = m_Poster.Hue;
+			m_PostedName = ( m_Poster != null ? m_Poster.Name : "Town Crier" );
+			m_PostedBody = ( m_Poster != null ? (int)m_Poster.Body : 0x190 );
+			m_PostedHue = ( m_Poster != null ? m_Poster.Hue : 0 );
 			m_Lines = lines;
 
 			List<BulletinEquip> list = new List<BulletinEquip>();
 
-			for ( int i = 0; i < poster.Items.Count; ++i )
+			if ( m_Poster != null )
 			{
-				Item item = poster.Items[i];
+				for ( int i = 0; i < m_Poster.Items.Count; ++i )
+				{
+					Item item = m_Poster.Items[i];
 
-				if ( item.Layer >= Layer.OneHanded && item.Layer <= Layer.Mount )
-					list.Add( new BulletinEquip( item.ItemID, item.Hue ) );
+					if ( item.Layer >= Layer.OneHanded && item.Layer <= Layer.Mount )
+						list.Add( new BulletinEquip( item.ItemID, item.Hue ) );
+				}
 			}
 
 			m_PostedEquip = list.ToArray();
