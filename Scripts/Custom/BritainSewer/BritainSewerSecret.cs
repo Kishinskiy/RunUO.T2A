@@ -9,6 +9,8 @@ namespace Server.Custom.BritainSewer
         private const string SecretWord = "charvory";
 
         private static readonly Point3D SignLocation = new Point3D( 6049, 1430, 20 );
+        private static readonly Point3D DeepSewersLanding = new Point3D( 6519, 479, -40 );
+        private static readonly Point3D SewersReturn = new Point3D( 6050, 1430, 5 );
         private static readonly Point3D OldReturnLocation = new Point3D( 6518, 466, -45 );
 
         public static void Initialize()
@@ -18,38 +20,35 @@ namespace Server.Custom.BritainSewer
 
         private static void OnServerStarted()
         {
-            EnsureSignTeleporter();
             RemoveOldReturnTeleporter();
+
+            EnsureTeleporter( SignLocation, DeepSewersLanding, 3 );
+            EnsureTeleporter( DeepSewersLanding, SewersReturn, 2 );
         }
 
-        private static void EnsureSignTeleporter()
+        private static void EnsureTeleporter( Point3D location, Point3D destination, int range )
         {
             Map map = Map.Felucca;
 
             if ( map == null || map == Map.Internal )
                 return;
 
-            KeywordTeleporter existing = FindCharvoryTeleporter( map, SignLocation );
+            KeywordTeleporter teleporter = FindCharvoryTeleporter( map, location );
 
-            if ( existing == null )
+            if ( teleporter == null )
             {
-                KeywordTeleporter teleporter = new KeywordTeleporter();
-                teleporter.Substring = SecretWord;
-                teleporter.Range = 3;
-                teleporter.PointDest = DeepSewersSystem.EntryPoint;
-                teleporter.MapDest = map;
+                teleporter = new KeywordTeleporter();
                 teleporter.SourceEffect = true;
                 teleporter.DestEffect = true;
                 teleporter.SoundID = 0x1FE;
-                teleporter.MoveToWorld( SignLocation, map );
-                return;
+                teleporter.MoveToWorld( location, map );
             }
 
-            existing.Substring = SecretWord;
-            existing.Range = 3;
-            existing.PointDest = DeepSewersSystem.EntryPoint;
-            existing.MapDest = map;
-            existing.Active = true;
+            teleporter.Substring = SecretWord;
+            teleporter.Range = range;
+            teleporter.PointDest = destination;
+            teleporter.MapDest = map;
+            teleporter.Active = true;
         }
 
         private static void RemoveOldReturnTeleporter()
