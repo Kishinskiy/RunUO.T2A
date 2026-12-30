@@ -294,6 +294,8 @@ namespace Server.Misc
 			}
 		}
 
+		private const int WeatherRefreshIntervalStages = 10;
+
 		private int m_Stage;
 		private bool m_Active;
 		private bool m_ExtremeTemperature;
@@ -434,102 +436,78 @@ namespace Server.Misc
 					RecalculateMovementAngle();
 				}
 			}
-
-			if( m_Active )
+			else if( m_Active && m_MoveSpeed > 0 )
 			{
-				if( m_Stage > 0 && m_MoveSpeed > 0 )
-					MoveForward();
+				MoveForward();
+			}
 
-				int density;
+			int type, density, temperature;
+			WeatherKind kind;
 
-				if( m_Stage < 15 )
-				{
-					density = m_Stage * 5;
-				}
-				else
-				{
-					density = 150 - ( m_Stage * 5 );
+			ComputeWeather( out type, out density, out temperature, out kind );
 
-					if( density < 10 )
-						density = 10;
-					else if( density > 70 )
-						density = 70;
-				}
+			bool hadWeather = m_CurrentKind != WeatherKind.None || m_CurrentDensity > 0;
+			bool hasWeather = kind != WeatherKind.None && density > 0;
+			bool changed = type != m_CurrentPacketType || density != m_CurrentDensity || temperature != m_CurrentTemperature || kind != m_CurrentKind;
+			bool refresh = hasWeather && ( m_Stage % WeatherRefreshIntervalStages ) == 0;
 
-				int type;
-				int temperature;
-				WeatherKind kind;
+			if( changed || refresh )
+			{
+				// TazUO/ClassicUO не обновляют погоду, если пришел пакет с тем же типом.
+				// Поэтому смену интенсивности (обычный снег ↔ метель) и периодическое
+				// продление делаем через stop + start.
+				if( hadWeather )
+					SendWeatherToArea( 0xFE, 0, 0 );
 
-				if( SeasonSystem.Enabled )
-				{
-					if( density > 0 && !m_Severe )
-					{
-						density = density / 2;
+				if( hasWeather )
+					SendWeatherToArea( type, density, temperature );
 
-						if( density < 5 )
-							density = 5;
-					}
-
-					if( density <= 0 )
-					{
-						density = 0;
-						type = 0xFE;
-						temperature = 0;
-						kind = WeatherKind.None;
-					}
-					else
-					{
-						bool winter = m_Facet.Season == SeasonSystem.Winter;
-						temperature = SeasonSystem.GetWeatherTemperature( m_Facet.Season, m_Severe, m_Temperature );
-						type = winter ? 2 : 0;
-
-						if( winter )
-							kind = m_Severe ? WeatherKind.Blizzard : WeatherKind.Snow;
-						else
-							kind = m_Severe ? WeatherKind.Downpour : WeatherKind.Rain;
-					}
-				}
-				else
-				{
-					temperature = m_Temperature;
-
-					if( m_ExtremeTemperature )
-						temperature *= -1;
-
-					if( density <= 0 )
-					{
-						density = 0;
-						type = 0xFE;
-						kind = WeatherKind.None;
-					}
-					else
-					{
-						type = temperature > 0 ? 0 : 2;
-						kind = type == 2 ? WeatherKind.Snow : WeatherKind.Rain;
-					}
-				}
-
+				m_CurrentPacketType = type;
 				m_CurrentDensity = density;
 				m_CurrentTemperature = temperature;
-				m_CurrentPacketType = type;
 				m_CurrentKind = kind;
-
-				SendWeatherToArea( type, density, temperature );
 			}
-			else
+			else if( hasWeather )
 			{
-				if( m_CurrentDensity > 0 || m_CurrentKind != WeatherKind.None )
-				{
-					m_CurrentDensity = 0;
-					m_CurrentTemperature = 0;
-					m_CurrentPacketType = 0xFE;
-					m_CurrentKind = WeatherKind.None;
-					SendWeatherToArea( 0xFE, 0, 0 );
-				}
+				// Повтор для входящих позже игроков и старых клиентов; современные
+				// клиенты одинаковый тип игнорируют, поэтому им нужен refresh выше.
+				SendWeatherToArea( type, density, temperature );
 			}
 
 			m_Stage++;
 			m_Stage %= 30;
+		}
+
+		private void ComputeWeather( out int type, out int density, out int temperature, out WeatherKind kind )
+		{
+			type = 0xFE;
+			density = 0;
+			temperature = 0;
+			kind = WeatherKind.None;
+
+			if( !m_Active )
+				return;
+
+			if( SeasonSystem.Enabled )
+			{
+				bool winter = m_Facet.Season == SeasonSystem.Winter;
+
+				temperature = SeasonSystem.GetWeatherTemperature( m_Facet.Season, m_Severe, m_Temperature );
+				type = winter ? 2 : 0;
+				kind = winter ? ( m_Severe ? WeatherKind.Blizzard : WeatherKind.Snow ) : ( m_Severe ? WeatherKind.Downpour : WeatherKind.Rain );
+				density = SeasonSystem.GetPrecipitationDensity( m_Severe );
+			}
+			else
+			{
+				temperature = m_Temperature;
+
+				if( m_ExtremeTemperature )
+					temperature *= -1;
+
+				type = temperature > 0 ? 0 : 2;
+				kind = type == 2 ? WeatherKind.Snow : WeatherKind.Rain;
+				density = Math.Max( 5, Math.Min( 70, m_ChanceOfPercipitation * 70 / 100 ) );
+			}
 		}
 	}
 

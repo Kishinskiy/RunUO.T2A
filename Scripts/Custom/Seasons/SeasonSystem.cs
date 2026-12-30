@@ -728,6 +728,18 @@ namespace Server.Custom.Seasons
 			return value;
 		}
 
+		public static int GetPrecipitationDensity( bool severe )
+		{
+			int density = SeasonConfig.Get( severe ? "Seasons.SeverePrecipitationDensity" : "Seasons.NormalPrecipitationDensity", severe ? 65 : 25 );
+
+			if( density < 1 )
+				density = 1;
+			else if( density > 70 )
+				density = 70;
+
+			return density;
+		}
+
 		public static bool RollSevereWeather( int season )
 		{
 			if( !Enabled )
