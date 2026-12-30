@@ -301,7 +301,7 @@ namespace Server.Custom.SmartNPCs
 							    trainer.Skills[skName].Base > 0)
 							{
 								foundSkill = true;
-								trainer.Teach(skName, player, 0, true);
+								trainer.Teach(skName, player, 0, false);
 								break;
 							}
 						}
