@@ -1,10 +1,20 @@
 using System;
 using System.Collections.Generic;
+using Server.Custom.Seasons;
 using Server.Items;
 using Server.Network;
 
 namespace Server.Misc
 {
+	public enum WeatherKind
+	{
+		None,
+		Rain,
+		Downpour,
+		Snow,
+		Blizzard
+	}
+
     public class Weather
 	{
 		private static Map[] m_Facets;
@@ -12,32 +22,99 @@ namespace Server.Misc
 
 		public static void Initialize()
 		{
-			m_Facets = new Map[]{ Map.Felucca };
+			List<Map> facets = new List<Map>();
 
-			/* Static weather:
-			 * 
+			foreach( Map map in Map.AllMaps )
+			{
+				if( map == null || map == Map.Internal || ( map.Rules & MapRules.Internal ) != 0 )
+					continue;
+
+				if( !facets.Contains( map ) )
+					facets.Add( map );
+			}
+
+			if( facets.Count == 0 && Map.Felucca != null )
+				facets.Add( Map.Felucca );
+
+			m_Facets = facets.ToArray();
+
+			/* Static weather (Felucca only):
 			 * Format:
 			 *   AddWeather( temperature, chanceOfPercipitation, chanceOfExtremeTemperature, <area ...> );
 			 */
 
-			// ice island
-			AddWeather( -15, 100, 5, new Rectangle2D( 3850, 160, 390, 320 ), new Rectangle2D( 3900, 480, 380, 180 ), new Rectangle2D( 4160, 660, 150, 110 ) );
+			if( Map.Felucca != null && Map.Felucca != Map.Internal )
+			{
+				// ice island
+				AddWeatherToFacet( Map.Felucca, -15, 100, 5,
+					new Rectangle2D( 3850, 160, 390, 320 ),
+					new Rectangle2D( 3900, 480, 380, 180 ),
+					new Rectangle2D( 4160, 660, 150, 110 ) );
 
-			// covetous entrance, around vesper and minoc
-			AddWeather( +15,  50, 5, new Rectangle2D( 2425, 725, 250, 250 ) );
+				// covetous entrance, around vesper and minoc
+				AddWeatherToFacet( Map.Felucca, +15, 50, 5, new Rectangle2D( 2425, 725, 250, 250 ) );
 
-			// despise entrance, north of britain
-			AddWeather( +15,  50, 5, new Rectangle2D( 1245, 1045, 250, 250 ) );
+				// despise entrance, north of britain
+				AddWeatherToFacet( Map.Felucca, +15, 50, 5, new Rectangle2D( 1245, 1045, 250, 250 ) );
+			}
 
+			/* Dynamic weather for every available facet. */
+			for( int f = 0; f < m_Facets.Length; ++f )
+			{
+				Map facet = m_Facets[f];
+				Rectangle2D bounds = facet == Map.Felucca ? new Rectangle2D( 0, 0, 5120, 4096 ) : new Rectangle2D( 0, 0, facet.Width, facet.Height );
 
-			/* Dynamic weather:
-			 * 
-			 * Format:
-			 *   AddDynamicWeather( temperature, chanceOfPercipitation, chanceOfExtremeTemperature, moveSpeed, width, height, bounds );
-			 */
+				for( int i = 0; i < 15; ++i )
+					AddDynamicWeatherToFacet( facet, +15, 100, 5, 8, 400, 400, bounds );
+			}
+		}
 
-			for ( int i = 0; i < 15; ++i )
-				AddDynamicWeather( +15, 100, 5, 8, 400, 400, new Rectangle2D( 0, 0, 5120, 4096 ) );
+		private static void AddWeatherToFacet( Map facet, int temperature, int chanceOfPercipitation, int chanceOfExtremeTemperature, params Rectangle2D[] area )
+		{
+			new Weather( facet, area, temperature, chanceOfPercipitation, chanceOfExtremeTemperature, TimeSpan.FromSeconds( 30.0 ) );
+		}
+
+		private static void AddDynamicWeatherToFacet( Map facet, int temperature, int chanceOfPercipitation, int chanceOfExtremeTemperature, int moveSpeed, int width, int height, Rectangle2D bounds )
+		{
+			Rectangle2D area = new Rectangle2D();
+			bool isValid = false;
+
+			for( int j = 0; j < 10; ++j )
+			{
+				int maxX = Math.Max( 0, bounds.Width - width );
+				int maxY = Math.Max( 0, bounds.Height - height );
+
+				area = new Rectangle2D( bounds.X + Utility.Random( maxX + 1 ), bounds.Y + Utility.Random( maxY + 1 ), width, height );
+
+				if( !CheckWeatherConflict( facet, null, area ) )
+					isValid = true;
+
+				if( isValid )
+					break;
+			}
+
+			if( !isValid )
+				return;
+
+			Weather w = new Weather( facet, new Rectangle2D[]{ area }, temperature, chanceOfPercipitation, chanceOfExtremeTemperature, TimeSpan.FromSeconds( 30.0 ) );
+
+			w.m_Bounds = bounds;
+			w.m_MoveSpeed = moveSpeed;
+		}
+
+		public static void AddDynamicWeather( int temperature, int chanceOfPercipitation, int chanceOfExtremeTemperature, int moveSpeed, int width, int height, Rectangle2D bounds )
+		{
+			for( int i = 0; i < m_Facets.Length; ++i )
+			{
+				Rectangle2D facetBounds = m_Facets[i] == Map.Felucca ? bounds : new Rectangle2D( 0, 0, m_Facets[i].Width, m_Facets[i].Height );
+				AddDynamicWeatherToFacet( m_Facets[i], temperature, chanceOfPercipitation, chanceOfExtremeTemperature, moveSpeed, width, height, facetBounds );
+			}
+		}
+
+		public static void AddWeather( int temperature, int chanceOfPercipitation, int chanceOfExtremeTemperature, params Rectangle2D[] area )
+		{
+			for( int i = 0; i < m_Facets.Length; ++i )
+				AddWeatherToFacet( m_Facets[i], temperature, chanceOfPercipitation, chanceOfExtremeTemperature, area );
 		}
 
 		public static List<Weather> GetWeatherList( Map facet )
@@ -52,40 +129,6 @@ namespace Server.Misc
 				m_WeatherByFacet[facet] = list = new List<Weather>();
 
 			return list;
-		}
-
-		public static void AddDynamicWeather( int temperature, int chanceOfPercipitation, int chanceOfExtremeTemperature, int moveSpeed, int width, int height, Rectangle2D bounds )
-		{
-			for ( int i = 0; i < m_Facets.Length; ++i )
-			{
-				Rectangle2D area = new Rectangle2D();
-				bool isValid = false;
-
-				for ( int j = 0; j < 10; ++j )
-				{
-					area = new Rectangle2D( bounds.X + Utility.Random( bounds.Width - width ), bounds.Y + Utility.Random( bounds.Height - height ), width, height );
-
-					if ( !CheckWeatherConflict( m_Facets[i], null, area ) )
-						isValid = true;
-
-					if ( isValid )
-						break;
-				}
-
-				if ( !isValid )
-					continue;
-
-				Weather w = new Weather( m_Facets[i], new Rectangle2D[]{ area }, temperature, chanceOfPercipitation, chanceOfExtremeTemperature, TimeSpan.FromSeconds( 30.0 ) );
-
-				w.m_Bounds = bounds;
-				w.m_MoveSpeed = moveSpeed;
-			}
-		}
-
-		public static void AddWeather( int temperature, int chanceOfPercipitation, int chanceOfExtremeTemperature, params Rectangle2D[] area )
-		{
-			for ( int i = 0; i < m_Facets.Length; ++i )
-				new Weather( m_Facets[i], area, temperature, chanceOfPercipitation, chanceOfExtremeTemperature, TimeSpan.FromSeconds( 30.0 ) );
 		}
 
 		public static bool CheckWeatherConflict( Map facet, Weather exclude, Rectangle2D area )
@@ -254,81 +297,235 @@ namespace Server.Misc
 		private int m_Stage;
 		private bool m_Active;
 		private bool m_ExtremeTemperature;
+		private bool m_Severe;
+		private int m_CurrentDensity;
+		private int m_CurrentTemperature;
+		private int m_CurrentPacketType;
+		private WeatherKind m_CurrentKind;
+
+		public bool Active { get { return m_Active; } }
+		public bool IsPrecipitating { get { return m_Active && m_CurrentDensity > 0 && m_CurrentKind != WeatherKind.None; } }
+		public bool IsSevere { get { return IsPrecipitating && m_Severe; } }
+		public WeatherKind Kind { get { return m_CurrentKind; } }
+		public int CurrentDensity { get { return m_CurrentDensity; } }
+		public int CurrentTemperature { get { return m_CurrentTemperature; } }
+		public bool IsRaining { get { return IsPrecipitating && ( m_CurrentKind == WeatherKind.Rain || m_CurrentKind == WeatherKind.Downpour ); } }
+		public bool IsSnowing { get { return IsPrecipitating && ( m_CurrentKind == WeatherKind.Snow || m_CurrentKind == WeatherKind.Blizzard ); } }
+		public bool IsDownpour { get { return IsPrecipitating && m_CurrentKind == WeatherKind.Downpour; } }
+		public bool IsBlizzard { get { return IsPrecipitating && m_CurrentKind == WeatherKind.Blizzard; } }
+
+		public static Weather FindWeatherAt( Map map, Point3D loc )
+		{
+			if( map == null || map == Map.Internal )
+				return null;
+
+			List<Weather> list = GetWeatherList( map );
+
+			if( list == null )
+				return null;
+
+			Rectangle2D point = new Rectangle2D( loc.X, loc.Y, 1, 1 );
+			Weather best = null;
+			int bestScore = -1;
+
+			for( int i = 0; i < list.Count; ++i )
+			{
+				Weather w = list[i];
+
+				if( w == null || !w.IsPrecipitating || !w.IntersectsWith( point ) )
+					continue;
+
+				int score = ( w.IsSevere ? 1000 : 0 ) + w.CurrentDensity;
+
+				if( score > bestScore )
+				{
+					best = w;
+					bestScore = score;
+				}
+			}
+
+			return best;
+		}
+
+		public static void ResetSeasonWeather()
+		{
+			foreach( KeyValuePair<Map, List<Weather>> kvp in m_WeatherByFacet )
+			{
+				List<Weather> list = kvp.Value;
+
+				if( list == null )
+					continue;
+
+				for( int i = 0; i < list.Count; ++i )
+				{
+					Weather w = list[i];
+
+					if( w == null )
+						continue;
+
+					bool hadWeather = w.m_CurrentDensity > 0 || w.m_CurrentKind != WeatherKind.None;
+
+					w.m_Active = false;
+					w.m_Severe = false;
+					w.m_Stage = 0;
+					w.m_CurrentDensity = 0;
+					w.m_CurrentTemperature = 0;
+					w.m_CurrentPacketType = 0xFE;
+					w.m_CurrentKind = WeatherKind.None;
+
+					if( hadWeather )
+						w.SendWeatherToArea( 0xFE, 0, 0 );
+				}
+			}
+		}
+
+		private void SendWeatherToArea( int type, int density, int temperature )
+		{
+			List<NetState> states = NetState.Instances;
+			Packet weatherPacket = null;
+
+			for( int i = 0; i < states.Count; ++i )
+			{
+				NetState ns = states[i];
+				Mobile mob = ns.Mobile;
+
+				if( mob == null || mob.Map != m_Facet )
+					continue;
+
+				bool contains = ( m_Area.Length == 0 );
+
+				for( int j = 0; !contains && j < m_Area.Length; ++j )
+					contains = m_Area[j].Contains( mob.Location );
+
+				if( !contains )
+					continue;
+
+				if( weatherPacket == null )
+					weatherPacket = Packet.Acquire( new Server.Network.Weather( type, density, temperature ) );
+
+				ns.Send( weatherPacket );
+			}
+
+			Packet.Release( weatherPacket );
+		}
 
 		public virtual void OnTick()
 		{
-			if ( m_Stage == 0 )
+			if( m_Stage == 0 )
 			{
-				m_Active = ( m_ChanceOfPercipitation > Utility.Random( 100 ) );
-				m_ExtremeTemperature = ( m_ChanceOfExtremeTemperature > Utility.Random( 100 ) );
+				int chance = m_ChanceOfPercipitation;
 
-				if ( m_MoveSpeed > 0 )
+				if( SeasonSystem.Enabled )
+				{
+					chance = SeasonSystem.AdjustPrecipitationChance( m_Facet.Season, chance );
+					m_ExtremeTemperature = false;
+				}
+				else
+				{
+					m_ExtremeTemperature = ( m_ChanceOfExtremeTemperature > Utility.Random( 100 ) );
+				}
+
+				m_Active = ( chance > Utility.Random( 100 ) );
+				m_Severe = m_Active && SeasonSystem.Enabled && SeasonSystem.RollSevereWeather( m_Facet.Season );
+
+				if( m_Active && m_MoveSpeed > 0 )
 				{
 					Reposition();
 					RecalculateMovementAngle();
 				}
 			}
 
-			if ( m_Active )
+			if( m_Active )
 			{
-				if ( m_Stage > 0 && m_MoveSpeed > 0 )
+				if( m_Stage > 0 && m_MoveSpeed > 0 )
 					MoveForward();
 
-				int type, density, temperature;
+				int density;
 
-				temperature = m_Temperature;
-
-				if ( m_ExtremeTemperature )
-					temperature *= -1;
-
-				if ( m_Stage < 15 )
+				if( m_Stage < 15 )
 				{
 					density = m_Stage * 5;
 				}
 				else
 				{
-					density = 150 - (m_Stage * 5);
+					density = 150 - ( m_Stage * 5 );
 
-					if ( density < 10 )
+					if( density < 10 )
 						density = 10;
-					else if ( density > 70 )
+					else if( density > 70 )
 						density = 70;
 				}
 
-				if ( density == 0 )
-					type = 0xFE;
-				else if ( temperature > 0 )
-					type = 0;
-				else
-					type = 2;
+				int type;
+				int temperature;
+				WeatherKind kind;
 
-				List<NetState> states = NetState.Instances;
-
-				Packet weatherPacket = null;
-
-				for ( int i = 0; i < states.Count; ++i )
+				if( SeasonSystem.Enabled )
 				{
-					NetState ns = states[i];
-					Mobile mob = ns.Mobile;
+					if( density > 0 && !m_Severe )
+					{
+						density = density / 2;
 
-					if ( mob == null || mob.Map != m_Facet )
-						continue;
+						if( density < 5 )
+							density = 5;
+					}
 
-					bool contains = ( m_Area.Length == 0 );
+					if( density <= 0 )
+					{
+						density = 0;
+						type = 0xFE;
+						temperature = 0;
+						kind = WeatherKind.None;
+					}
+					else
+					{
+						bool winter = m_Facet.Season == SeasonSystem.Winter;
+						temperature = SeasonSystem.GetWeatherTemperature( m_Facet.Season, m_Severe, m_Temperature );
+						type = winter ? 2 : 0;
 
-					for ( int j = 0; !contains && j < m_Area.Length; ++j )
-						contains = m_Area[j].Contains( mob.Location );
+						if( winter )
+							kind = m_Severe ? WeatherKind.Blizzard : WeatherKind.Snow;
+						else
+							kind = m_Severe ? WeatherKind.Downpour : WeatherKind.Rain;
+					}
+				}
+				else
+				{
+					temperature = m_Temperature;
 
-					if ( !contains )
-						continue;
+					if( m_ExtremeTemperature )
+						temperature *= -1;
 
-					if ( weatherPacket == null )
-						weatherPacket = Packet.Acquire( new Server.Network.Weather( type, density, temperature ) );
-
-					ns.Send( weatherPacket );
+					if( density <= 0 )
+					{
+						density = 0;
+						type = 0xFE;
+						kind = WeatherKind.None;
+					}
+					else
+					{
+						type = temperature > 0 ? 0 : 2;
+						kind = type == 2 ? WeatherKind.Snow : WeatherKind.Rain;
+					}
 				}
 
-				Packet.Release( weatherPacket );
+				m_CurrentDensity = density;
+				m_CurrentTemperature = temperature;
+				m_CurrentPacketType = type;
+				m_CurrentKind = kind;
+
+				SendWeatherToArea( type, density, temperature );
+			}
+			else
+			{
+				if( m_CurrentDensity > 0 || m_CurrentKind != WeatherKind.None )
+				{
+					m_CurrentDensity = 0;
+					m_CurrentTemperature = 0;
+					m_CurrentPacketType = 0xFE;
+					m_CurrentKind = WeatherKind.None;
+					SendWeatherToArea( 0xFE, 0, 0 );
+				}
 			}
 
 			m_Stage++;

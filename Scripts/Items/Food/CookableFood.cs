@@ -79,6 +79,11 @@ namespace Server.Items
 			else
 				return false;
 
+			return IsHeatSourceID( itemID );
+		}
+
+		public static bool IsHeatSourceID( int itemID )
+		{
 			if ( itemID >= 0xDE3 && itemID <= 0xDE9 )
 				return true; // Campfire
 			else if ( itemID >= 0x461 && itemID <= 0x48E )

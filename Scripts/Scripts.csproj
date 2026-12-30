@@ -1762,6 +1762,9 @@
     <Compile Include=".\Custom\SmartNpcSystem\SmartNpcSystem.cs" />
     <Compile Include=".\Custom\SmartNpcSystem\RandomNpcQuestSystem.cs" />
     <Compile Include=".\Custom\Cooking\BoilSaltWaterCraft.cs" />
+    <Compile Include=".\Custom\Seasons\SeasonConfig.cs" />
+    <Compile Include=".\Custom\Seasons\WarmClothing.cs" />
+    <Compile Include=".\Custom\Seasons\SeasonSystem.cs" />
     <Compile Include=".\Custom\Bestiary\BestiaryBook.cs" />
     <Compile Include=".\Custom\Bestiary\BestiaryConfig.cs" />
     <Compile Include=".\Custom\Bestiary\BestiaryMechanics.cs" />

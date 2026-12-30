@@ -60,8 +60,18 @@ namespace Server.Misc
 
 		public static void ThirstDecay( Mobile m )
 		{
-			if ( m != null && m.Thirst >= 1 )
-				m.Thirst -= 1;
+			if( m == null || m.Thirst < 1 )
+				return;
+
+			int loss = 1;
+
+			if( Server.Custom.Seasons.SeasonSystem.IsHot( m ) )
+			{
+				double multiplier = Server.Custom.Seasons.SeasonSystem.HeatThirstDecayMultiplier;
+				loss = Math.Max( 1, (int)Math.Round( multiplier ) );
+			}
+
+			m.Thirst = Math.Max( 0, m.Thirst - loss );
 		}
 	}
 }

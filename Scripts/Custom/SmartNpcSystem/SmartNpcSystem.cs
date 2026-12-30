@@ -554,23 +554,8 @@ namespace Server.Custom.SmartNPCs
 
 		private static bool IsRainingOverNpc(Mobile npc)
 		{
-			var weatherList = Server.Misc.Weather.GetWeatherList(npc.Map);
-			if (weatherList != null)
-			{
-				for (int j = 0; j < weatherList.Count; ++j)
-				{
-					Server.Misc.Weather w = weatherList[j];
-					bool isActive = false;
-					var activeField = typeof(Server.Misc.Weather).GetField("m_Active",
-						System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-					if (activeField != null)
-						isActive = (bool)activeField.GetValue(w);
-					if (isActive && w.Temperature > 0 && w.IntersectsWith(new Rectangle2D(npc.X, npc.Y, 1, 1)))
-						return true;
-				}
-			}
-
-			return false;
+			Server.Misc.Weather weather = Server.Misc.Weather.FindWeatherAt(npc.Map, npc.Location);
+			return weather != null && weather.IsRaining;
 		}
 
 		private static bool IsNpcInDoors(Mobile npc)
