@@ -26,7 +26,6 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
 using Server.Network;
 using System.Runtime;
 
@@ -642,10 +641,10 @@ namespace Server
 			if( a == null )
 				return;
 
-			Parallel.ForEach(a.GetTypes(), t => 
-				{
-					VerifyType(t);
-				});
+			Type[] types = a.GetTypes();
+
+			for( int i = 0; i < types.Length; ++i )
+				VerifyType( types[i] );
 		}
 	}
 

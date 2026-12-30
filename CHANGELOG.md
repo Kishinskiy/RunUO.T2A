@@ -2,6 +2,14 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-31] — Исправлено повторное зависание сохранения из-за устаревшего RunUO.exe
+
+### Исправлено
+
+- Причина повторного зависания на сохранении (`Hashtable.putEntry` в рабочем потоке, `Parallel.ForEach` в стеке): в репозитории оставался устаревший `Server/obj/Release/RunUO.exe` со старым `SaveStrategy.Acquire` (параллельные `DynamicSaveStrategy`/`DualSaveStrategy`). При запуске `make run` MSBuild считал сборку актуальной по времени файлов и копировал этот старый бинарник поверх исправленного `RunUO.exe`, возвращая параллельное сохранение и зависание Mono.
+- Пересобраны и зафиксированы согласованные `RunUO.exe`, `Server/obj/Release/RunUO.exe`, `Server/obj/Release/RunUO.pdb`, `Scripts/Output/RunUO.exe`, `Scripts/Output/RunUO.pdb`: все содержат `SaveStrategy.Acquire()`, возвращающий `StandardSaveStrategy`.
+- `Server/Main.cs`: проверка сериализации типов (`VerifySerialization`) переведена с `Parallel.ForEach` на последовательный обход, чтобы исключить аналогичное зависание Mono на старте.
+
 ## [2026-12-31] — Исправлена установка кораблей игроками
 
 ### Исправлено
