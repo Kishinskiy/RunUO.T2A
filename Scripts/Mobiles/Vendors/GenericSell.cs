@@ -19,7 +19,7 @@ namespace Server.Mobiles
 			m_Types = null;
 		}
 
-		public int GetSellPriceFor( Item item )
+		public virtual int GetSellPriceFor( Item item )
 		{
 			int price = 0;
 			m_Table.TryGetValue( item.GetType(), out price );
@@ -102,7 +102,7 @@ namespace Server.Mobiles
 				return item.LabelNumber.ToString();
 		}
 
-		public bool IsSellable( Item item )
+		public virtual bool IsSellable( Item item )
 		{
 			if ( item.Nontransferable )
 				return false;
@@ -113,7 +113,7 @@ namespace Server.Mobiles
 			return IsInList( item.GetType() );
 		}
 	 
-		public bool IsResellable( Item item )
+		public virtual bool IsResellable( Item item )
 		{
 			if ( item.Nontransferable )
 				return false;

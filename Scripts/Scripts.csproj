@@ -1772,6 +1772,7 @@
     <Compile Include=".\Custom\Bestiary\BestiaryConfig.cs" />
     <Compile Include=".\Custom\Bestiary\BestiaryMechanics.cs" />
     <Compile Include=".\Custom\Bestiary\BestiaryResearchScroll.cs" />
+    <Compile Include=".\Custom\Bestiary\BestiarySellInfo.cs" />
     <Compile Include=".\Custom\Bestiary\BestiarySystem.cs" />
     <Compile Include=".\Custom\Paragon\Paragon.cs" />
     <Compile Include=".\Custom\Paragon\ParagonConfig.cs" />

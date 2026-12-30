@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Server.Custom.Bestiary;
 using Server.Items;
 
 namespace Server.Mobiles
@@ -29,7 +30,7 @@ namespace Server.Mobiles
 			}
 		}
 
-		public class InternalSellInfo : GenericSellInfo
+		public class InternalSellInfo : BestiarySellInfo
 		{
 			public InternalSellInfo()
 			{
