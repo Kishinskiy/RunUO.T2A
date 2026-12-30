@@ -95,6 +95,7 @@ namespace Server.Commands
 				new SpawnMapEntry( "Vendors",                "Vendors.map",            "225" ),
 				new SpawnMapEntry( "Wild Life",              "WildLife.map",           "226" ),
 				new SpawnMapEntry( "Wrong",                  "Wrong.map",              "227" ),
+				new SpawnMapEntry( "Mercenary Captains",     "MercenaryCaptains.map",  "229" ),
 				new SpawnMapEntry( "Champion Lore & Dungeons", null,                  null,  "GenChampionLore" )
 			} );
 

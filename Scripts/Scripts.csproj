@@ -1906,6 +1906,14 @@
     <Compile Include=".\Custom\MercenarySystem\MercenaryContract.cs" />
     <Compile Include=".\Custom\MercenarySystem\MercenaryDatabase.cs" />
     <Compile Include=".\Custom\MercenarySystem\MercenaryRescueSystem.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Commands\SpawnGen.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Engines\Spawner\PremiumSpawner.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Engines\Spawner\PremiumSpawnerGump.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Engines\Spawner\PremiumSpawnerGumpA.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Engines\Spawner\PremiumSpawnerGumpB.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Engines\Spawner\PremiumSpawnerGumpC.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Engines\Spawner\PremiumSpawnerGumpD.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Engines\Spawner\PremiumSpawnerGumpE.cs" />
     <Compile Include=".\Customs\Nerun's Distro\New\Commands\GenMercenaryCaptains.cs" />
   </ItemGroup>
   <ItemGroup>

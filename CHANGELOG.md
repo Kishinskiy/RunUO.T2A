@@ -2,6 +2,18 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Спавны капитанов наёмников в Nerun's Distro
+
+### Добавлено
+
+- Добавлена карта спавнов `Data/Monsters/felucca/MercenaryCaptains.map` (SpawnID `229`): 14 `PremiumSpawner` с Капитаном Наёмников (`MercenaryCaptain`) у банков городов Felucca (Britain, Minoc, Trinsic, Magincia, Skara Brae, Jhelom, Vesper, Moonglow, Yew, Cove, Delucia, Papua, Nujel'm, Ocllo). Каждый спавнер содержит 1 капитана с домашним радиусом 4 и возрождает его после гибели.
+- В `SpawnMapCatalog` для Felucca добавлен пункт «Mercenary Captains» (`MercenaryCaptains.map`, ID `229`), доступный в меню `[SpawnFelucca`, `[UnloadFelucca` и `[PremiumSpawner`; напрямую карта загружается командой `[SpawnGen felucca/MercenaryCaptains.map`.
+
+### Изменено
+
+- `[GenMercenaryCaptains` (Administrator) и пункт «Mercenary captains (Felucca)» в `[Createworld` теперь идемпотентно удаляют старые спавнеры с ID `229` и оставшихся капитанов, затем создают спавнеры из `felucca/MercenaryCaptains.map` вместо статичных NPC.
+- Обновлены `README.md`, `CHANGELOG.md` и `Scripts/Custom/MercenarySystem/README.md`.
+
 ## [2026-12-30] — Убраны классы наёмников Necromancer и Samurai
 
 ### Исправлено

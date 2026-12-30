@@ -4,13 +4,14 @@
 
 ## Установка капитанов
 
-В T2A нет XMLSpawner2, поэтому капитаны расставляются командой:
+В T2A вместо XMLSpawner2 используются спавнеры Nerun's Distro. Карта `Data/Monsters/felucca/MercenaryCaptains.map` (SpawnID `229`) создаёт 14 `PremiumSpawner` с Капитаном Наёмников (`MercenaryCaptain`) рядом с банками городов Felucca (Britain, Minoc, Trinsic, Magincia, Skara Brae, Jhelom, Vesper, Moonglow, Yew, Cove, Delucia, Papua, Nujel'm, Ocllo). Каждый спавнер содержит одного капитана с домашним радиусом 4 и возрождает его после гибели.
 
-```text
-[GenMercenaryCaptains
-```
+Способы установки:
 
-Команда доступна администратору, идемпотентно удаляет старых `MercenaryCaptain` и ставит 14 капитанов рядом с банками городов Felucca (Britain, Minoc, Trinsic, Magincia, Skara Brae, Jhelom, Vesper, Moonglow, Yew, Cove, Delucia, Papua, Nujel'm, Ocllo). Тот же пункт добавлен в `[Createworld`.
+- в меню `[SpawnFelucca` отметить «Mercenary Captains» (или в `[PremiumSpawner` выбрать спавн Felucca);
+- выполнить `[SpawnGen felucca/MercenaryCaptains.map`;
+- выполнить `[GenMercenaryCaptains` (Administrator) или отметить «Mercenary captains (Felucca)» в `[Createworld` — команда идемпотентно удаляет старые спавнеры с ID `229` и оставшихся капитанов, затем пересоздаёт спавнеры из той же карты;
+- выгрузить спавны можно в `[UnloadFelucca` (ID `229`) или командой `[SpawnGen unload 229`.
 
 ## Игровой цикл
 

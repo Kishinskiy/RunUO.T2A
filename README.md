@@ -170,7 +170,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 
 - Доступны 6 классов: `Knight`, `Mage`, `Ranger`, `Bard`, `Thief`, `Paladin`. Наёмник занимает 2 слота контроля, получает опыт за убийства существ, повышает уровень до 10-го (растут ранг, характеристики и навыки). Классы `Necromancer` и `Samurai` не включены, так как отсутствуют в T2A.
 - Капитан Наёмников (`MercenaryCaptain`) продаёт контракты уровней 1–3 для каждого класса. Базовая цена контракта 1-го уровня — `65 000` золотых, каждый следующий уровень дороже на 15% (`74 750` и `85 963`); оплата может списываться из банка.
-- `[GenMercenaryCaptains` (Administrator) или пункт «Mercenary captains (Felucca)» в `[Createworld` идемпотентно расставляет 14 капитанов рядом с банками городов Felucca. Двойной клик по капитану открывает магазин контрактов или, при наличии павших наёмников, меню выкупа.
+- Спавны капитанов добавлены в Nerun's Distro: `Data/Monsters/felucca/MercenaryCaptains.map` (SpawnID `229`) создаёт 14 `PremiumSpawner` рядом с банками городов Felucca. Карта доступна как «Mercenary Captains» в `[SpawnFelucca`, выгружается через `[UnloadFelucca` по ID `229` и может быть загружена напрямую командой `[SpawnGen felucca/MercenaryCaptains.map`. `[GenMercenaryCaptains` (Administrator) и пункт «Mercenary captains (Felucca)» в `[Createworld` идемпотентно пересоздают эти же спавнеры через карту Nerun's Distro. Двойной клик по капитану открывает магазин контрактов или, при наличии павших наёмников, меню выкупа.
 - Активация контракта из рюкзака призывает наёмника выбранного класса и уровня; ему можно передавать оружие, броню и одежду перетаскиванием, открывать его рюкзак через контекстное меню и смотреть бумажную куклу. Игроки не могут наносить наёмнику урон.
 - При гибели наёмника его имя, класс, уровень, опыт, пол/раса и содержимое рюкзака с экипировкой сохраняются в `Saves/Custom/MercenaryRescue.bin`; трупа с дубликатами вещей не остаётся. У любого капитана его можно выкупить за половину цены контракта его уровня из банка (нужны 2 свободных слота контроля).
 - Адаптация под T2A: доступна только раса `Human`; вместо отсутствующих Chivalry/Necromancy/Bushido и AOS-предметов используются классические навыки и предметы (`Paladin` — Swords/Tactics/Healing/Anatomy/Parry/MagicResist). Смерть обрабатывается ранним хуком в `BaseCreature.OnDeath` до удаления мобильного; `BaseHire`/`BaseMercenary` исключены из масштабирования `SoloBalance`.
@@ -227,9 +227,9 @@ DataPath: /Users/oleg/UOClients/UOAOS
 
 - `Expansion=T2A` — `Felucca`; `Expansion=UOR` — `Felucca` и `Trammel`; `Expansion=UOTD` — `Felucca`, `Trammel` и `Ilshenar`. Фасет добавляется только при наличии клиентских файлов карты; отсутствующие файлы пропускаются с предупреждением.
 - Восстановлены команды и меню `[SpawnFelucca`/`[UnloadFelucca`, `[SpawnTrammel`/`[UnloadTrammel`, `[SpawnIlshenar`/`[UnloadIlshenar`, `[SpawnMalas`/`[UnloadMalas` и `[SpawnTokuno`/`[UnloadTokuno`. Команда фасета, недоступного в текущей эпохе или без карты, сообщает об этом и не открывает меню. `[PremiumSpawner` (`[Spawner`) динамически показывает кнопки только доступных фасетов.
-- В `Data/Monsters/felucca/` возвращены шесть карт спавнов поздних дополнений: Blighted Grove (201), Painted Caves (214), Palace of Paroxysmus (215), Prism of Light (216), Sanctuary (217) и Solen Hive (220). Меню `[SpawnFelucca` содержит все 28 карт Felucca (включая Khaldun с ID 228), а также пункт «Champion Lore & Dungeons».
+- В `Data/Monsters/felucca/` возвращены шесть карт спавнов поздних дополнений: Blighted Grove (201), Painted Caves (214), Palace of Paroxysmus (215), Prism of Light (216), Sanctuary (217) и Solen Hive (220), а также добавлена `MercenaryCaptains.map` (229) с 14 спавнерами Капитанов Наёмников. Меню `[SpawnFelucca` содержит все 29 карт Felucca (включая Khaldun с ID 228 и Mercenary Captains с ID 229), а также пункт «Champion Lore & Dungeons».
 - `SpawnGen` выбирает целевую карту по номеру из `.map` только если она зарегистрирована для текущей эпохи; спавнеры для недоступной карты пропускаются с предупреждением. Отсутствующие в мире типы существ также пропускаются с предупреждением, поэтому не создаются «битые» спавнеры.
-- `[Createworld` содержит рабочие пункты генерации мира: `MoonGen`, `DoorGen`, `Decorate`, `SignGen`, `TelGen`, `GenChampions` и `GenChampionLore`; `[PremiumSpawner` дополнительно показывает кнопки спавна/выгрузки доступных фасетов и генерации алтарей/лоры.
+- `[Createworld` содержит рабочие пункты генерации мира: `MoonGen`, `DoorGen`, `Decorate`, `SignGen`, `TelGen`, `GenChampions`, `GenChampionLore` и `GenMercenaryCaptains`; `[PremiumSpawner` дополнительно показывает кнопки спавна/выгрузки доступных фасетов и генерации алтарей/лоры.
 
 ### Алтари чемпионов
 
@@ -319,6 +319,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Scripts/Custom/WeaponLeveling/` — система прокачки оружия, свиток закалки, лут и определение Item ID.
 - `Config/WeaponLeveling.cfg` — настройки Weapon Leveling.
 - `Scripts/Custom/MercenarySystem/` — наёмники: классы, контракты, капитаны, прогрессия, выкуп павших и сохранение `Saves/Custom/MercenaryRescue.bin`; команда `[GenMercenaryCaptains`.
+- `Data/Monsters/felucca/MercenaryCaptains.map` — карта спавнов капитанов наёмников для Nerun's Distro (SpawnID `229`).
 - `Scripts/Custom/SmartNpcSystem/` — живые NPC, реплики, торговля/обучение/сопровождение и случайные поручения.
 - `Data/RandomNpcQuests.xml` — шаблоны случайных поручений для `SmartNpcSystem`.
 - `Scripts/Custom/Bestiary/` — бестиарий: знания о монстрах, бонусы урона/добычи, книги и свитки-трактаты.

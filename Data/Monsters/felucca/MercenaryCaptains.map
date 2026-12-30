@@ -1,0 +1,64 @@
+##############################
+## Mercenary Captains       ##
+## Nerun's Distro spawns    ##
+##############################
+overrideid 229
+overridemap 1
+overridemintime 5
+overridemaxtime 10
+##
+## Britain
+##
+*|MercenaryCaptain||||||1425|1690|0|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Minoc
+##
+*|MercenaryCaptain||||||2503|552|0|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Trinsic
+##
+*|MercenaryCaptain||||||1891|2678|0|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Magincia
+##
+*|MercenaryCaptain||||||3734|2149|20|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Skara Brae
+##
+*|MercenaryCaptain||||||587|2146|0|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Jhelom
+##
+*|MercenaryCaptain||||||1317|3773|0|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Vesper
+##
+*|MercenaryCaptain||||||2881|684|0|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Moonglow
+##
+*|MercenaryCaptain||||||4470|1157|0|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Yew
+##
+*|MercenaryCaptain||||||532|958|0|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Cove
+##
+*|MercenaryCaptain||||||2245|1231|0|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Delucia
+##
+*|MercenaryCaptain||||||5275|3977|37|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Papua
+##
+*|MercenaryCaptain||||||5668|3130|-4|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Nujel'm
+##
+*|MercenaryCaptain||||||3764|1317|0|1|5|10|4|0|1|1|0|0|0|0|0
+##
+## Ocllo
+##
+*|MercenaryCaptain||||||3694|2510|0|1|5|10|4|0|1|1|0|0|0|0|0
