@@ -211,7 +211,7 @@ namespace Server.Custom.MercenarySystem
 				AI = AIType.AI_Melee;
 				SetStr( 90 ); SetDex( 160 ); SetInt( 50 ); SetHits( 120 ); SetDamage( 18, 28 );
 				SetSkill( SkillName.Fencing, 85.0 ); SetSkill( SkillName.Tactics, 75.0 ); SetSkill( SkillName.Stealth, 80.0 );
-				SetSkill( SkillName.Lockpicking, 85.0 ); SetSkill( SkillName.RemoveTrap, 80.0 ); SetSkill( SkillName.DetectHidden, 75.0 );
+				SetSkill( SkillName.Lockpicking, 30.0 ); SetSkill( SkillName.RemoveTrap, 20.0 ); SetSkill( SkillName.DetectHidden, 30.0 );
 				AddItem( new LeatherChest { Movable = true, Hue = 1109 } );
 				AddItem( CreateRandomWeapon( ThiefWeaponTypes ) );
 				PackItem( new Lockpick( MercenaryCommands.StarterLockpickAmount ) );
@@ -436,14 +436,14 @@ namespace Server.Custom.MercenarySystem
 
 			if ( version < 1 && m_Class == MercenaryClass.Thief )
 			{
-				if ( Skills[SkillName.Lockpicking].Base < 85.0 )
-					Skills[SkillName.Lockpicking].Base = 85.0;
+				if ( Skills[SkillName.Lockpicking].Base < 30.0 )
+					Skills[SkillName.Lockpicking].Base = 30.0;
 
-				if ( Skills[SkillName.RemoveTrap].Base < 80.0 )
-					Skills[SkillName.RemoveTrap].Base = 80.0;
+				if ( Skills[SkillName.RemoveTrap].Base < 20.0 )
+					Skills[SkillName.RemoveTrap].Base = 20.0;
 
-				if ( Skills[SkillName.DetectHidden].Base < 75.0 )
-					Skills[SkillName.DetectHidden].Base = 75.0;
+				if ( Skills[SkillName.DetectHidden].Base < 30.0 )
+					Skills[SkillName.DetectHidden].Base = 30.0;
 
 				if ( Backpack != null && Backpack.FindItemByType( typeof( Lockpick ) ) == null )
 					PackItem( new Lockpick( MercenaryCommands.StarterLockpickAmount ) );
