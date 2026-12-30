@@ -1,7 +1,13 @@
 namespace Server.Items
 {
-    public class WaterVatEast : BaseAddon
+    public class WaterVatEast : BaseAddon, IWaterSource
 	{
+		public int Quantity
+		{
+			get { return 500; }
+			set { }
+		}
+
 		[Constructable]
 		public WaterVatEast()
 		{
@@ -41,8 +47,14 @@ namespace Server.Items
 		}
 	}
 
-	public class WaterVatSouth : BaseAddon
+	public class WaterVatSouth : BaseAddon, IWaterSource
 	{
+		public int Quantity
+		{
+			get { return 500; }
+			set { }
+		}
+
 		[Constructable]
 		public WaterVatSouth()
 		{

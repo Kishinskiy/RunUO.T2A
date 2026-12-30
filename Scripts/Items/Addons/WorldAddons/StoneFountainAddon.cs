@@ -1,7 +1,13 @@
 namespace Server.Items
 {
-    public class StoneFountainAddon : BaseAddon
+    public class StoneFountainAddon : BaseAddon, IWaterSource
 	{
+		public int Quantity
+		{
+			get { return 500; }
+			set { }
+		}
+
 		[Constructable]
 		public StoneFountainAddon()
 		{

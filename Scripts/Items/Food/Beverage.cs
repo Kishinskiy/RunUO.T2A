@@ -727,7 +727,12 @@ namespace Server.Items
 
 		private static bool IsStaticFreshWaterSource( int itemID )
 		{
-			return itemID == 0x154D || ( itemID >= 0xB41 && itemID <= 0xB44 );
+			itemID &= TileData.MaxItemValue;
+
+			if( itemID == 0x154D || ( itemID >= 0xB41 && itemID <= 0xB44 ) )
+				return true;
+
+			return ( TileData.ItemTable[itemID].Flags & TileFlag.Wet ) != 0;
 		}
 
 		private static bool IsNaturalWater( object targ )
@@ -738,16 +743,7 @@ namespace Server.Items
 				return ( TileData.LandTable[land.TileID & TileData.MaxLandValue].Flags & TileFlag.Wet ) != 0;
 			}
 
-			if( targ is StaticTarget )
-			{
-				StaticTarget st = (StaticTarget)targ;
-
-				if( IsStaticFreshWaterSource( st.ItemID ) )
-					return false;
-
-				return ( TileData.ItemTable[st.ItemID & TileData.MaxItemValue].Flags & TileFlag.Wet ) != 0;
-			}
-
+			// Статичные «мокрые» тайлы (фонтаны, колодцы, купели и т.п.) считаются пресной водой.
 			return false;
 		}
 
@@ -773,6 +769,48 @@ namespace Server.Items
 			from.SendMessage( 0x35, "Вы наполняете {0} пресной водой.", ( this is Pitcher ) ? "кувшин" : "сосуд" );
 		}
 
+		private static bool IsWaterSourceTarget( object targ )
+		{
+			if( targ is BaseWaterContainer )
+				return ( (BaseWaterContainer)targ ).Quantity > 0;
+
+			if( targ is BaseBeverage )
+			{
+				BaseBeverage bev = (BaseBeverage)targ;
+				return !bev.IsEmpty && bev.Content == BeverageType.Water;
+			}
+
+			if( targ is Item )
+			{
+				Item item = (Item)targ;
+				IWaterSource src = item as IWaterSource;
+
+				if( src == null && item is AddonComponent )
+					src = ( (AddonComponent)item ).Addon as IWaterSource;
+
+				return src != null && src.Quantity > 0;
+			}
+
+			if( targ is StaticTarget )
+				return IsStaticFreshWaterSource( ( (StaticTarget)targ ).ItemID );
+
+			return false;
+		}
+
+		private void UseWater_OnTarget( Mobile from, object targ )
+		{
+			if( !Fillable || !ValidateUse( from, false ) )
+				return;
+
+			if( IsWaterSourceTarget( targ ) )
+			{
+				Fill_OnTarget( from, targ );
+				return;
+			}
+
+			Pour_OnTarget( from, targ );
+		}
+
 		public virtual void Fill_OnTarget( Mobile from, object targ )
 		{
 			if( !Fillable || !ValidateUse( from, false ) )
@@ -780,43 +818,67 @@ namespace Server.Items
 
 			if( targ is BaseBeverage )
 			{
-				if( !IsEmpty )
-					return;
-
 				BaseBeverage bev = (BaseBeverage)targ;
 
-				if( bev.IsEmpty || !bev.ValidateUse( from, true ) )
+				if( bev.IsEmpty )
+				{
+					from.SendMessage( 0x22, "В этом сосуде нет жидкости." );
+					return;
+				}
+
+				if( !IsEmpty && !( Content == BeverageType.Water && !IsFull && bev.Content == BeverageType.Water ) )
+				{
+					from.SendMessage( 0x22, "Сосуд уже не пуст." );
+					return;
+				}
+
+				if( !bev.ValidateUse( from, true ) )
 					return;
 
-				this.Content = bev.Content;
-				this.Poison = bev.Poison;
-				this.Poisoner = bev.Poisoner;
+				int take = Math.Min( MaxQuantity - Quantity, bev.Quantity );
 
-				if( bev.Quantity > this.MaxQuantity )
+				if( take <= 0 )
 				{
-					this.Quantity = this.MaxQuantity;
-					bev.Quantity -= this.MaxQuantity;
+					from.SendMessage( 0x22, "Сосуд уже полон." );
+					return;
 				}
-				else
+
+				if( IsEmpty )
 				{
-					this.Quantity += bev.Quantity;
-					bev.Quantity = 0;
+					Content = bev.Content;
+					Poison = bev.Poison;
+					Poisoner = bev.Poisoner;
 				}
+
+				bev.Quantity -= take;
+				Quantity += take;
+				from.PlaySound( 0x4E );
 			}
 			else if( targ is BaseWaterContainer )
 			{
 				BaseWaterContainer bwc = (BaseWaterContainer)targ;
 
-				if( !IsEmpty && !( Content == BeverageType.Water && !IsFull ) )
+				if( bwc.IsEmpty )
+				{
+					from.SendMessage( 0x22, "В этом сосуде нет воды." );
 					return;
+				}
+
+				if( !IsEmpty && !( Content == BeverageType.Water && !IsFull ) )
+				{
+					from.SendMessage( 0x22, "Сосуд уже не пуст." );
+					return;
+				}
 
 				int iNeed = Math.Min( ( MaxQuantity - Quantity ), bwc.Quantity );
 
-				if( iNeed > 0 && !bwc.IsEmpty && !IsFull )
+				if( iNeed > 0 )
 				{
 					bwc.Quantity -= iNeed;
 					Quantity += iNeed;
 					Content = BeverageType.Water;
+					Poison = null;
+					Poisoner = null;
 
 					from.PlaySound( 0x4E );
 					from.SendLocalizedMessage( 1010089 ); // You fill the container with water.
@@ -832,8 +894,17 @@ namespace Server.Items
 				if( src == null && item is AddonComponent )
 					src = ( ( (AddonComponent)item ).Addon as IWaterSource );
 
-				if( src == null || src.Quantity <= 0 )
+				if( src == null )
+				{
+					from.SendMessage( 0x22, "Это не источник воды." );
 					return;
+				}
+
+				if( src.Quantity <= 0 )
+				{
+					from.SendMessage( 0x22, "Источник воды пуст." );
+					return;
+				}
 
 				if( from.Map != item.Map || !from.InRange( item.GetWorldLocation(), WaterFillRange ) || !from.InLOS( item ) )
 				{
@@ -842,7 +913,10 @@ namespace Server.Items
 				}
 
 				if( !IsEmpty && !( Content == BeverageType.Water && !IsFull ) )
+				{
+					from.SendMessage( 0x22, "Сосуд уже не пуст." );
 					return;
+				}
 
 				int need = Math.Min( ( MaxQuantity - Quantity ), src.Quantity );
 
@@ -855,6 +929,7 @@ namespace Server.Items
 				Quantity += need;
 				src.Quantity -= need;
 
+				from.PlaySound( 0x4E );
 				from.SendLocalizedMessage( 1010089 ); // You fill the container with water.
 			}
 			else if( targ is StaticTarget )
@@ -870,16 +945,26 @@ namespace Server.Items
 				if( IsStaticFreshWaterSource( st.ItemID ) )
 				{
 					if( !IsEmpty && !( Content == BeverageType.Water && !IsFull ) )
+					{
+						from.SendMessage( 0x22, "Сосуд уже не пуст." );
 						return;
+					}
 
 					FillFreshWater( from );
 				}
 				else if( IsNaturalWater( st ) )
 				{
 					if( !IsEmpty && !( Content == BeverageType.SaltWater && !IsFull ) )
+					{
+						from.SendMessage( 0x22, "Сосуд уже не пуст." );
 						return;
+					}
 
 					FillSaltWater( from );
+				}
+				else
+				{
+					from.SendMessage( 0x22, "Здесь нет воды." );
 				}
 			}
 			else if( targ is LandTarget )
@@ -895,15 +980,25 @@ namespace Server.Items
 				if( IsNaturalWater( land ) )
 				{
 					if( !IsEmpty && !( Content == BeverageType.SaltWater && !IsFull ) )
+					{
+						from.SendMessage( 0x22, "Сосуд уже не пуст." );
 						return;
+					}
 
 					FillSaltWater( from );
+				}
+				else
+				{
+					from.SendMessage( 0x22, "Здесь нет воды." );
 				}
 			}
 			else if( targ is Cow )
 			{
 				if( !IsEmpty )
+				{
+					from.SendMessage( 0x22, "Сосуд уже не пуст." );
 					return;
+				}
 
 				Cow cow = (Cow)targ;
 
@@ -913,6 +1008,10 @@ namespace Server.Items
 					Quantity = MaxQuantity;
 					from.SendLocalizedMessage( 1080197 ); // You fill the container with milk.
 				}
+			}
+			else
+			{
+				from.SendMessage( 0x22, "Это не источник воды." );
 			}
 		}
 
@@ -1076,6 +1175,27 @@ namespace Server.Items
 			if( IsEmpty || !Pourable || !ValidateUse( from, false ) )
 				return;
 
+			if( IsWaterSourceTarget( targ ) )
+			{
+				if( Content == BeverageType.Water && !IsFull )
+				{
+					Fill_OnTarget( from, targ );
+					return;
+				}
+
+				if( Content == BeverageType.Water && IsFull )
+				{
+					from.SendMessage( 0x22, "Сосуд уже полон." );
+					return;
+				}
+
+				if( Content != BeverageType.Water )
+				{
+					from.SendMessage( 0x22, "Сосуд не пуст. Сначала выпейте или вылейте содержимое, затем наполните его водой." );
+					return;
+				}
+			}
+
 			if( targ is BaseBeverage )
 			{
 				BaseBeverage bev = (BaseBeverage)targ;
@@ -1197,6 +1317,11 @@ namespace Server.Items
 				if( Content == BeverageType.SaltWater )
 				{
 					from.SendMessage( 0x22, "Солёную воду нельзя пить. Вскипятите её в меню Cooking по рецепту «Кипячёная вода» у огня." );
+				}
+				else if( Content == BeverageType.Water && !IsFull && Fillable )
+				{
+					from.BeginTarget( -1, true, TargetFlags.None, new TargetCallback( UseWater_OnTarget ) );
+					from.SendMessage( 0x35, "Выберите источник воды, чтобы долить сосуд, или цель, чтобы выпить/перелить воду." );
 				}
 				else
 				{
