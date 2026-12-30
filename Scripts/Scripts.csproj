@@ -1899,6 +1899,14 @@
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreItems.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreProgress.cs" />
     <Compile Include=".\Custom\ChampionLoreQuest\ChampionLoreQuestSystem.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Mobiles\Hireables\BaseHire.cs" />
+    <Compile Include=".\Custom\MercenarySystem\BaseMercenary.cs" />
+    <Compile Include=".\Custom\MercenarySystem\MercenaryBuybackGump.cs" />
+    <Compile Include=".\Custom\MercenarySystem\MercenaryCaptain.cs" />
+    <Compile Include=".\Custom\MercenarySystem\MercenaryContract.cs" />
+    <Compile Include=".\Custom\MercenarySystem\MercenaryDatabase.cs" />
+    <Compile Include=".\Custom\MercenarySystem\MercenaryRescueSystem.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Commands\GenMercenaryCaptains.cs" />
   </ItemGroup>
   <ItemGroup>
     <BootstrapperPackage Include="Microsoft.Net.Client.3.5">

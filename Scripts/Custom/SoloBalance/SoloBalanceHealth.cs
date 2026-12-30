@@ -165,6 +165,7 @@ namespace Server.Custom
             if (bc is BaseVendor
                 || bc is BaseEscortable
                 || bc is BaseShieldGuard
+                || bc is BaseHire
                 || bc is Actor
                 || bc is Dummy)
             {

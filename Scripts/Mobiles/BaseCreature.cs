@@ -15,6 +15,7 @@ using Server.SkillHandlers;
 using Server.Custom.AvatarRitual;
 using Server.Custom.SmartNPCs;
 using Server.Custom.Bestiary;
+using Server.Custom.MercenarySystem;
 using Server.Custom;
 
 namespace Server.Mobiles
@@ -4173,6 +4174,9 @@ namespace Server.Mobiles
 
 		public override void OnDeath( Container c )
         {
+            // Mercenary rescue must run before base.OnDeath deletes the non-player mobile and its items.
+            MercenaryRescueSystem.HandleCreatureDeath( this, c );
+
             if (IsBonded)
             {
                 int sound = this.GetDeathSound();

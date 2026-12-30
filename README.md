@@ -164,16 +164,27 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - Прогресс оружия сохраняется в `Saves/Custom/WeaponLeveling.bin`; настройки — в `Config/WeaponLeveling.cfg`.
 - Привязка к T2A: вместо AOS-атрибутов используется расчёт бонуса к урону через `BaseWeapon`; для классификации оружия используются `Slayer`, `DamageLevel`, `AccuracyLevel`, `DurabilityLevel` и `ArtifactRarity`; события смерти обрабатываются из `BaseCreature.OnDeath`.
 
+## Наёмники (MercenarySystem)
+
+В `Scripts/Custom/MercenarySystem` перенесена система наёмников из ServUO, адаптированная под T2A и Felucca:
+
+- Доступны 8 классов: `Knight`, `Mage`, `Ranger`, `Bard`, `Thief`, `Paladin`, `Necromancer`, `Samurai`. Наёмник занимает 2 слота контроля, получает опыт за убийства существ, повышает уровень до 10-го (растут ранг, характеристики и навыки).
+- Капитан Наёмников (`MercenaryCaptain`) продаёт контракты уровней 1–3 для каждого класса. Базовая цена контракта 1-го уровня — `65 000` золотых, каждый следующий уровень дороже на 15% (`74 750` и `85 963`); оплата может списываться из банка.
+- `[GenMercenaryCaptains` (Administrator) или пункт «Mercenary captains (Felucca)» в `[Createworld` идемпотентно расставляет 14 капитанов рядом с банками городов Felucca. Двойной клик по капитану открывает магазин контрактов или, при наличии павших наёмников, меню выкупа.
+- Активация контракта из рюкзака призывает наёмника выбранного класса и уровня; ему можно передавать оружие, броню и одежду перетаскиванием, открывать его рюкзак через контекстное меню и смотреть бумажную куклу. Игроки не могут наносить наёмнику урон.
+- При гибели наёмника его имя, класс, уровень, опыт, пол/раса и содержимое рюкзака с экипировкой сохраняются в `Saves/Custom/MercenaryRescue.bin`; трупа с дубликатами вещей не остаётся. У любого капитана его можно выкупить за половину цены контракта его уровня из банка (нужны 2 свободных слота контроля).
+- Адаптация под T2A: доступна только раса `Human`; вместо отсутствующих Chivalry/Necromancy/Bushido и AOS-предметов используются классические навыки и предметы (`Paladin` — Healing/Anatomy/Parry/MagicResist, `Necromancer` — Magery/EvalInt/SpiritSpeak/Meditation и `BlackStaff`, `Samurai` — Swords/Tactics/Parry/Anatomy и `Katana`). Смерть обрабатывается ранним хуком в `BaseCreature.OnDeath` до удаления мобильного; `BaseHire`/`BaseMercenary` исключены из масштабирования `SoloBalance`.
+
 ## SmartNpcSystem (живые NPC и случайные поручения)
 
 В `Scripts/Custom/SmartNpcSystem` перенесён `SmartNpcSystem` с системой случайных поручений, адаптированный под T2A:
 
 - NPC-торговцы и горожане иногда сами здороваются при приближении игрока (учитываются время суток, фаза луны, дождь и сезон; у одного NPC не чаще раза в 30 секунд).
-- Разговор с ближайшими NPC (в радиусе 3 клеток): приветствия/прощания, `купить`/`продать` (открывают торговлю), `тренировать` (список навыков и обучение у торговца по стандартным платным правилам — NPC называет цену и ждёт золото), `работа`/`квест` (случайное поручение или сопровождение для `BaseEscortable`), `слухи`, `мантра`, погода, ночь, луна, поиск города и текущее местоположение.
+- Разговор с ближайшими NPC (в радиусе 3 клеток): приветствия/прощания, `купить`/`продать` (открывают торговлю), `тренировать` (список навыков и обучение у торговца по стандартным платным правилам — NPC называет цену и ждёт золото), `работа`/`квест` (случайное поручение или сопровождение для `BaseEscortable`), `слухи`, `мантра`, погода, ночь, луна, поиск города и текущее местоположение. У Капитана Наёмников команда `нанять`/`hire` открывает магазин контрактов.
 - Жители городов подсказывают мантру алтаря своего города, если карма игрока по модулю не меньше `1000` (как для активации алтарей `KarmaVirtueSystem`).
 - Случайные квесты (`RandomNpcQuestSystem`) загружаются из `Data/RandomNpcQuests.xml`: типы `Slay`, `SlayBoss`, `Gather`, `Craft`, `FindItem`, `Deliver`. Предложения NPC обновляются раз в 30 минут; одновременно можно вести одно поручение.
 - Команда `[MyTask` открывает текущее поручение; `[ReloadRandomQuests` (Administrator) перезагружает XML. Прогресс убийств и крафта отслеживается через `BaseCreature.OnDeath` и `CraftItem.CompleteCraft`; активные поручения сохраняются в `Saves/Custom/RandomNpcQuests.bin`.
-- Адаптация под T2A: убраны зависимости от отсутствующих `CityLoyaltySystem`, `TradeMinister`, `Shipbuilding`/`SeaTradeGump`, `MercenaryCaptain`, `GuildRankSystem`, `SkillCapScroll` и `CustomPowerScroll`. Ранг поручений рассчитывается от суммы навыков (11 — новичок, 1 — мастер). Босс `Barracoon` заменён на `LichLord`; награды отсутствующих свитков заменены золотом. XML читается через `System.Xml`, сохранение — через `BinaryFileWriter`/`BinaryFileReader`.
+- Адаптация под T2A: убраны зависимости от отсутствующих `CityLoyaltySystem`, `TradeMinister`, `Shipbuilding`/`SeaTradeGump`, `GuildRankSystem`, `SkillCapScroll` и `CustomPowerScroll`. Ранг поручений рассчитывается от суммы навыков (11 — новичок, 1 — мастер). Босс `Barracoon` заменён на `LichLord`; награды отсутствующих свитков заменены золотом. XML читается через `System.Xml`, сохранение — через `BinaryFileWriter`/`BinaryFileReader`. Капитан Наёмников подключён к команде «нанять».
 
 ## Bestiary (бестиарий)
 
@@ -307,6 +318,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Config/KarmaVirtue.cfg` — необязательные настройки `KarmaVirtueSystem`.
 - `Scripts/Custom/WeaponLeveling/` — система прокачки оружия, свиток закалки, лут и определение Item ID.
 - `Config/WeaponLeveling.cfg` — настройки Weapon Leveling.
+- `Scripts/Custom/MercenarySystem/` — наёмники: классы, контракты, капитаны, прогрессия, выкуп павших и сохранение `Saves/Custom/MercenaryRescue.bin`; команда `[GenMercenaryCaptains`.
 - `Scripts/Custom/SmartNpcSystem/` — живые NPC, реплики, торговля/обучение/сопровождение и случайные поручения.
 - `Data/RandomNpcQuests.xml` — шаблоны случайных поручений для `SmartNpcSystem`.
 - `Scripts/Custom/Bestiary/` — бестиарий: знания о монстрах, бонусы урона/добычи, книги и свитки-трактаты.
@@ -324,5 +336,5 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Scripts/Engines/CannedEvil/` — система алтарей чемпионов: `ChampionSpawn`, `ChampionAltar`, `ChampionPlatform`, черепа, Harrower и порталы.
 - `Scripts/Items/Champion Artifacts/` — награды-артефакты чемпионов.
 - `Scripts/Mobiles/Special/` — боссы чемпионов (`Barracoon`, `Neira`, `Semidar`, `Mephitis`, `Rikktor`, `LordOaks`, `Harrower` и другие).
-- `Scripts/Customs/Nerun's Distro/New/Commands/` — команды и меню Nerun's Distro для доступных фасетов, включая `GenChampion.cs`, `ChampionSpawnController/`, `CreateWorld.cs`, `SpawnMaps.cs`, `UnloadMaps.cs`, `SpawnGen.cs`.
+- `Scripts/Customs/Nerun's Distro/New/Commands/` — команды и меню Nerun's Distro для доступных фасетов, включая `GenChampion.cs`, `GenMercenaryCaptains.cs`, `ChampionSpawnController/`, `CreateWorld.cs`, `SpawnMaps.cs`, `UnloadMaps.cs`, `SpawnGen.cs`.
 - `Data/Monsters/` — карты спавнов по фасетам (`felucca`, `trammel`, `ilshenar`, `malas`, `tokuno`).

@@ -136,7 +136,7 @@ namespace Server.Mobiles
 			return spell;
 		}
 
-		public void RunTo( Mobile m )
+		public virtual void RunTo( Mobile m )
 		{
 			if( !SmartAI )
 			{

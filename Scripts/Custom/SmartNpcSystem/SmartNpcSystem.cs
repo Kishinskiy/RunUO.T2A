@@ -235,9 +235,18 @@ namespace Server.Custom.SmartNPCs
 				}
 			}
 // КОМАНДА «НАНЯТЬ»
-			else if (text.Contains("нанять") || text.Contains("hire") || text.Contains("наемник"))
+			else if (text.Contains("нанять") || text.Contains("hire") || text.Contains("наемник") || text.Contains("наёмник"))
 			{
-				reply = "Я честный горожанин, путник, а не наёмный убийца. В этих землях наёмников не сыскать.";
+				if (npc is MercenaryCaptain mercVendor)
+				{
+					npc.Direction = npc.GetDirectionTo(player);
+					mercVendor.VendorBuy(player);
+					return true;
+				}
+				else
+				{
+					reply = "Я честный горожанин, путник, а не наёмный убийца. Ступай в таверну к Капитану Наёмников, он продаст тебе военные контракты.";
+				}
 			}
 // КОМАНДА «РАБОТА» / «КВЕСТ»
 			else if (text.Contains("работа") || text.Contains("квест") || text.Contains("quest") ||
