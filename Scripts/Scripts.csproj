@@ -924,6 +924,7 @@
     <Compile Include="Holiday Stuff\GiftBox.cs" />
     <Compile Include="Holiday Stuff\GingerBreadHouseDeed.cs" />
     <Compile Include="Holiday Stuff\HolidayBell.cs" />
+    <Compile Include="Holiday Stuff\HolidayEventScheduler.cs" />
     <Compile Include="Holiday Stuff\HolidayFoods.cs" />
     <Compile Include="Holiday Stuff\HolidayGiftBoxes.cs" />
     <Compile Include="Holiday Stuff\HolidayPottedPlant.cs" />

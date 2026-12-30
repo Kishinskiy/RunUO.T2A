@@ -197,6 +197,16 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - После убийства цели на трупе появляется трофей; его можно сдать городскому стражнику или перетащить на любую доску объявлений, чтобы получить награду (банковский чек от 5000 золота или золото в рюкзак).
 - Невыполненные контракты обновляются через 6 часов; при старте сервера старые объявления очищаются и публикуются заново без дублей.
 
+## Holiday Stuff (автоматические сезонные события)
+
+Сезонные события из `Scripts/Holiday Stuff` запускаются и останавливаются самостоятельно по текущей дате (проверка раз в минуту, без ручного запуска и без перезапуска сервера):
+
+- **Halloween (по умолчанию 24 октября — 15 ноября):** автоматически включаются `Trick or Treat` (фраза `trick or treat` у NPC), спавн тыкв в тыквенных полях (`PumpkinPatchSpawner`) и восставшие зомби после смерти игрока (`HalloweenHauntings`); по окончании сезона спавн и обработчики отключаются, а тыквы события убираются с карты.
+- **Christmas / Winter (по умолчанию 24 декабря — 1 января, включая переход через Новый год):** `WinterGiftGiver2004` сам становится активен в праздничный период и выдаёт праздничный подарок при входе подходящим аккаунтам (один раз за сезон).
+- **Valentine (по умолчанию февраль):** `CupidsArrow` и валентинки используют сезонную проверку через общий планировщик (весь февраль, включая 29 февраля в високосные годы).
+- Даты, включение событий и глобальный выключатель настраиваются в `Config/HolidayEvents.cfg` (`HolidayEvents.Enabled`, `HolidayEvents.Halloween.*`, `HolidayEvents.Christmas.*`, `HolidayEvents.Valentine.*`). Формат дат `MM-DD`, конечный день включается в событие.
+- `HolidayTreeDeed` по-прежнему автоматически разрешён в декабре; остальные праздничные предметы (Easter/Egg, снег, подарки, маски и т. п.) доступны как обычные предметы.
+
 ## SmartNpcSystem (живые NPC и случайные поручения)
 
 В `Scripts/Custom/SmartNpcSystem` перенесён `SmartNpcSystem` с системой случайных поручений, адаптированный под T2A:
@@ -341,6 +351,8 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Scripts/Custom/WeaponLeveling/` — система прокачки оружия, свиток закалки, лут и определение Item ID.
 - `Config/WeaponLeveling.cfg` — настройки Weapon Leveling.
 - `Scripts/Custom/MonsterBounty/` — заказы MonsterBounty на усиленных монстров, трофеи и объявления на досках.
+- `Scripts/Holiday Stuff/` — праздничные предметы и сезонные события; `HolidayEventScheduler.cs` автоматически запускает/останавливает Halloween, Christmas и Valentine по датам.
+- `Config/HolidayEvents.cfg` — даты и переключатели автоматических сезонных событий Holiday Stuff.
 - `Scripts/Custom/MercenarySystem/` — наёмники: классы, контракты, капитаны, прогрессия, выкуп павших и сохранение `Saves/Custom/MercenaryRescue.bin`; команда `[GenMercenaryCaptains`.
 - `Data/Monsters/felucca/MercenaryCaptains.map` — карта спавнов капитанов наёмников для Nerun's Distro (SpawnID `229`).
 - `Scripts/Custom/MerchantBot/` — торговцы MerchantBot: 12 профессий, 4 уровня, динамический ассортимент, скупка предметов у игроков и рыночная спекуляция; `BaseMerchantBot`, `GuildMerchants`.

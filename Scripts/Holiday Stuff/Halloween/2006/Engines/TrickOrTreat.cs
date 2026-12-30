@@ -11,18 +11,31 @@ namespace Server.Engines.Events
 	{
 		public static TimeSpan OneSecond = TimeSpan.FromSeconds( 1 );
 
+		private static bool m_Active;
+
+		public static bool Active { get { return m_Active; } }
+
 		public static void Initialize()
 		{
-			DateTime now = DateTime.Now;
+		}
 
-			if( DateTime.Now >= HolidaySettings.StartHalloween && DateTime.Now <= HolidaySettings.FinishHalloween )
-			{
+		public static void SetActive( bool active )
+		{
+			if( m_Active == active )
+				return;
+
+			m_Active = active;
+
+			if( active )
 				EventSink.Speech += new SpeechEventHandler( EventSink_Speech );
-			}
+			else
+				EventSink.Speech -= new SpeechEventHandler( EventSink_Speech );
 		}
 
 		private static void EventSink_Speech( SpeechEventArgs e )
 		{
+			if( !m_Active )
+				return;
 
 			if( Insensitive.Contains( e.Speech, "trick or treat" ) )
 			{

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Server.Items;
 using Server.Events.Halloween;
 
@@ -7,6 +8,9 @@ namespace Server.Engines.Events
 	public class PumpkinPatchSpawner
 	{
 		private static Timer m_Timer;
+		private static bool m_Active;
+
+		public static bool Active { get { return m_Active; } }
 
 		private static Rectangle2D[] m_PumpkinFields =
 		{
@@ -22,17 +26,58 @@ namespace Server.Engines.Events
 
 		public static void Initialize()
 		{
-			DateTime now = DateTime.Now;
+		}
 
-			if( DateTime.Now >= HolidaySettings.StartHalloween && DateTime.Now <= HolidaySettings.FinishHalloween )
+		public static void SetActive( bool active )
+		{
+			if( m_Active == active )
+				return;
+
+			m_Active = active;
+
+			if( active )
 			{
-				m_Timer = Timer.DelayCall( TimeSpan.Zero, TimeSpan.FromMinutes( .50 ), 0, new TimerCallback( PumpkinPatchSpawnerCallback ));
+				RemovePumpkins( Map.Felucca );
+				m_Timer = Timer.DelayCall( TimeSpan.Zero, TimeSpan.FromMinutes( .50 ), 0, new TimerCallback( PumpkinPatchSpawnerCallback ) );
+			}
+			else
+			{
+				if( m_Timer != null )
+				{
+					m_Timer.Stop();
+					m_Timer = null;
+				}
+
+				RemovePumpkins( Map.Felucca );
 			}
 		}
 
 		protected static void PumpkinPatchSpawnerCallback()
 		{
+			if( !m_Active )
+				return;
+
 			AddPumpkin( Map.Felucca );
+		}
+
+		private static void RemovePumpkins( Map map )
+		{
+			if( map == null )
+				return;
+
+			List<Item> toDelete = new List<Item>();
+
+			for( int i = 0; i < m_PumpkinFields.Length; i++ )
+			{
+				foreach( Item item in map.GetItemsInBounds( m_PumpkinFields[ i ] ) )
+				{
+					if( item is HalloweenPumpkin && !toDelete.Contains( item ) )
+						toDelete.Add( item );
+				}
+			}
+
+			for( int i = 0; i < toDelete.Count; i++ )
+				toDelete[ i ].Delete();
 		}
 
 		private static void AddPumpkin( Map map )

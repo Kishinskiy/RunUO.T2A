@@ -12,6 +12,10 @@ namespace Server.Engines.Events
 
 		private static Timer m_Timer;
 		private static Timer m_ClearTimer;
+		private static bool m_Active;
+		private static bool m_DeathHandlerRegistered;
+
+		public static bool Active { get { return m_Active; } }
 
 		private static int m_TotalZombieLimit;
 		private static int m_DeathQueueLimit;
@@ -45,61 +49,129 @@ namespace Server.Engines.Events
 
 		public static void Initialize()
 		{
+		}
+
+		public static void SetActive( bool active )
+		{
+			if( m_Active == active )
+				return;
+
+			m_Active = active;
+
+			if( active )
+				StartEvent();
+			else
+				StopEvent();
+		}
+
+		private static void StartEvent()
+		{
 			m_TotalZombieLimit = 200;
 			m_DeathQueueLimit = 200;
 			m_QueueDelaySeconds = 120;
 			m_QueueClearIntervalSeconds = 1800;
 
-			DateTime today = DateTime.Now;
 			TimeSpan tick = TimeSpan.FromSeconds( m_QueueDelaySeconds );
 			TimeSpan clear = TimeSpan.FromSeconds( m_QueueClearIntervalSeconds );
 
-			m_ReAnimated = new Dictionary<PlayerMobile, ZombieSkeleton>();
-			m_DeathQueue = new List<PlayerMobile>();
+			if( m_ReAnimated == null )
+				m_ReAnimated = new Dictionary<PlayerMobile, ZombieSkeleton>();
+			else
+				m_ReAnimated.Clear();
 
-			if( today >= HolidaySettings.StartHalloween && today <= HolidaySettings.FinishHalloween )
+			if( m_DeathQueue == null )
+				m_DeathQueue = new List<PlayerMobile>();
+			else
+				m_DeathQueue.Clear();
+
+			if( m_Timer != null )
+				m_Timer.Stop();
+			m_Timer = Timer.DelayCall( tick, tick, new TimerCallback( Timer_Callback ) );
+
+			if( m_ClearTimer != null )
+				m_ClearTimer.Stop();
+			m_ClearTimer = Timer.DelayCall( clear, clear, new TimerCallback( Clear_Callback ) );
+
+			if( !m_DeathHandlerRegistered )
 			{
-				m_Timer = Timer.DelayCall( tick, tick, new TimerCallback( Timer_Callback ) );
-
-				m_ClearTimer = Timer.DelayCall( clear, clear, new TimerCallback( Clear_Callback ) );
-
 				EventSink.PlayerDeath += new PlayerDeathEventHandler( EventSink_PlayerDeath );
+				m_DeathHandlerRegistered = true;
 			}
+		}
+
+		private static void StopEvent()
+		{
+			if( m_Timer != null )
+			{
+				m_Timer.Stop();
+				m_Timer = null;
+			}
+
+			if( m_ClearTimer != null )
+			{
+				m_ClearTimer.Stop();
+				m_ClearTimer = null;
+			}
+
+			if( m_DeathHandlerRegistered )
+			{
+				EventSink.PlayerDeath -= new PlayerDeathEventHandler( EventSink_PlayerDeath );
+				m_DeathHandlerRegistered = false;
+			}
+
+			if( m_DeathQueue != null )
+				m_DeathQueue.Clear();
+
+			if( m_ReAnimated != null )
+				m_ReAnimated.Clear();
 		}
 
 		public static void EventSink_PlayerDeath( PlayerDeathEventArgs e )
 		{
-			if( e.Mobile != null && !e.Mobile.Deleted ) /* not sure .. better safe than sorry? */
-			{
-				if( e.Mobile is PlayerMobile )
-				{
-					PlayerMobile player = e.Mobile as PlayerMobile;
+			if( !m_Active || e.Mobile == null || e.Mobile.Deleted )
+				return;
 
-					if( m_Timer.Running && !m_DeathQueue.Contains( player ) && m_DeathQueue.Count < m_DeathQueueLimit )
-					{
-						m_DeathQueue.Add( player );
-					}
+			if( e.Mobile is PlayerMobile )
+			{
+				PlayerMobile player = e.Mobile as PlayerMobile;
+
+				if( m_Timer != null && m_Timer.Running && m_DeathQueue != null && !m_DeathQueue.Contains( player ) && m_DeathQueue.Count < m_DeathQueueLimit )
+				{
+					m_DeathQueue.Add( player );
 				}
 			}
 		}
 
 		private static void Clear_Callback()
 		{
-			m_ReAnimated.Clear();
-
-			m_DeathQueue.Clear();
-
-			if( DateTime.Now <= HolidaySettings.FinishHalloween )
+			if( !m_Active )
 			{
-				m_ClearTimer.Stop();
+				if( m_ClearTimer != null )
+					m_ClearTimer.Stop();
+
+				return;
 			}
+
+			if( m_ReAnimated != null )
+				m_ReAnimated.Clear();
+
+			if( m_DeathQueue != null )
+				m_DeathQueue.Clear();
 		}
 
 		private static void Timer_Callback()
 		{
+			if( !m_Active )
+			{
+				if( m_Timer != null )
+					m_Timer.Stop();
+
+				return;
+			}
+
 			PlayerMobile player = null;
 
-			if( DateTime.Now <= HolidaySettings.FinishHalloween )
+			if( m_DeathQueue != null && m_ReAnimated != null )
 			{
 				for( int index = 0; m_DeathQueue.Count > 0 && index < m_DeathQueue.Count; index++ )
 				{
@@ -130,10 +202,6 @@ namespace Server.Engines.Events
 						m_DeathQueue.Remove( player );
 					}
 				}
-			}
-			else
-			{
-				m_Timer.Stop();
 			}
 		}
 

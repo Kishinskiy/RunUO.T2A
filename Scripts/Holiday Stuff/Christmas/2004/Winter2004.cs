@@ -1,4 +1,5 @@
 using System;
+using Server.Events;
 using Server.Items;
 
 namespace Server.Misc
@@ -10,8 +11,37 @@ namespace Server.Misc
 			GiftGiving.Register( new WinterGiftGiver2004() );
 		}
 
-		public override DateTime Start{ get{ return new DateTime( 2004, 12, 24 ); } }
-		public override DateTime Finish{ get{ return new DateTime( 2005, 1, 1 ); } }
+		public override DateTime Start
+		{
+			get
+			{
+				DateTime start, end;
+				HolidayEventScheduler.GetSeasonBoundsOrNext( HolidayEventType.Christmas, DateTime.Now, out start, out end );
+				return start;
+			}
+		}
+
+		public override DateTime Finish
+		{
+			get
+			{
+				DateTime start, end;
+				HolidayEventScheduler.GetSeasonBoundsOrNext( HolidayEventType.Christmas, DateTime.Now, out start, out end );
+				return end;
+			}
+		}
+
+		public override bool IsActive( DateTime now )
+		{
+			return HolidayEventScheduler.IsActive( HolidayEventType.Christmas, now );
+		}
+
+		public override DateTime GetWindowStart( DateTime now )
+		{
+			DateTime start, end;
+			HolidayEventScheduler.GetSeasonBoundsOrNext( HolidayEventType.Christmas, now, out start, out end );
+			return start;
+		}
 
 		public override void GiveGift( Mobile mob )
 		{

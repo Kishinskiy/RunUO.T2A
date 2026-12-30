@@ -2,6 +2,16 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Автоматический запуск сезонных событий Holiday Stuff
+
+### Добавлено
+
+- Новый `HolidayEventScheduler` (`Scripts/Holiday Stuff/HolidayEventScheduler.cs`) проверяет текущую дату раз в минуту и самостоятельно запускает/останавливает сезонные события без ручного вмешательства и перезапуска сервера. Даты и переключатели вынесены в `Config/HolidayEvents.cfg` (`HolidayEvents.Enabled`, `Halloween`/`Christmas`/`Valentine` с `Start`/`End` в формате `MM-DD`, конечный день включён, поддерживается переход через Новый год).
+- Для Halloween автоматически активируются `TrickOrTreat` (подписка на речь и отписка по окончании), `PumpkinPatchSpawner` (спавн тыкв и очистка полей при остановке) и `HalloweenHauntings` (таймеры и обработчик смерти игрока с корректным включением/выключением).
+- Для Christmas `WinterGiftGiver2004` переведён на повторяющееся окно 24 декабря — 1 января; `GiftGiving` получил виртуальные `IsActive(DateTime)` и `GetWindowStart(DateTime)`, чтобы праздничные подарки выдавались автоматически каждый сезон.
+- Для Valentine `CupidsArrow.CheckSeason` использует общий планировщик с настраиваемым февральским окном (включая 29 февраля в високосные годы).
+- Устранены жёстко заданные даты 2004/2012 в `HolidaySettings`, `WinterGiftGiver2004` и движках Хэллоуина; обновлены `README.md`, `CHANGELOG.md`, `Scripts/Scripts.csproj` и добавлен `Config/HolidayEvents.cfg`.
+
 ## [2026-12-30] — Исправлено размещение заказов MonsterBounty на досках объявлений
 
 ### Исправлено

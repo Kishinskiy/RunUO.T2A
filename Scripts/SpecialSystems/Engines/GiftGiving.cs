@@ -37,13 +37,15 @@ namespace Server.Misc
 			{
 				GiftGiver giver = m_Givers[i];
 
-				if ( now < giver.Start || now >= giver.Finish )
+				if ( !giver.IsActive( now ) )
 					continue; // not in the correct timefream
 
-				if ( acct.Created > (giver.Start - giver.MinimumAge) )
+				DateTime start = giver.GetWindowStart( now );
+
+				if ( acct.Created > (start - giver.MinimumAge) )
 					continue; // newly created account
 
-				if ( acct.LastLogin >= giver.Start )
+				if ( acct.LastLogin >= start )
 					continue; // already got one
 
 				giver.DelayGiveGift( TimeSpan.FromSeconds( 5.0 ), e.Mobile );
@@ -59,6 +61,8 @@ namespace Server.Misc
 
 		public abstract DateTime Start{ get; }
 		public abstract DateTime Finish{ get; }
+		public virtual bool IsActive( DateTime now ) { return now >= Start && now < Finish; }
+		public virtual DateTime GetWindowStart( DateTime now ) { return Start; }
 		public abstract void GiveGift( Mobile mob );
 
 		public virtual void DelayGiveGift( TimeSpan delay, Mobile mob )
