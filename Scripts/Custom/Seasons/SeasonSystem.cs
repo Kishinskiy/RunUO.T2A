@@ -38,6 +38,8 @@ namespace Server.Custom.Seasons
 			public bool Blizzard;
 			public bool FireBlocked;
 			public bool Hot;
+			public double ColdLevel;
+			public DateTime LastColdUpdate;
 			public DateTime NextColdWarning;
 			public DateTime NextHeatWarning;
 
@@ -47,6 +49,8 @@ namespace Server.Custom.Seasons
 				Blizzard = false;
 				FireBlocked = false;
 				Hot = false;
+				ColdLevel = 0.0;
+				LastColdUpdate = DateTime.UtcNow;
 				NextColdWarning = DateTime.MinValue;
 				NextHeatWarning = DateTime.MinValue;
 			}
@@ -132,6 +136,58 @@ namespace Server.Custom.Seasons
 
 				if( value < 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
 					value = 1.0;
+
+				return value;
+			}
+		}
+
+		private static double ColdAccumulationPerMinute
+		{
+			get
+			{
+				double value = SeasonConfig.Get( "Seasons.ColdAccumulationPerMinute", 0.5 );
+
+				if( value <= 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 0.5;
+
+				return value;
+			}
+		}
+
+		private static double ColdRecoveryPerMinute
+		{
+			get
+			{
+				double value = SeasonConfig.Get( "Seasons.ColdRecoveryPerMinute", 1.0 );
+
+				if( value <= 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 1.0;
+
+				return value;
+			}
+		}
+
+		private static double ColdStormGainMultiplier
+		{
+			get
+			{
+				double value = SeasonConfig.Get( "Seasons.ColdStormGainMultiplier", 2.0 );
+
+				if( value <= 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 2.0;
+
+				return value;
+			}
+		}
+
+		private static double ColdNoticeThreshold
+		{
+			get
+			{
+				double value = SeasonConfig.Get( "Seasons.ColdNoticeThreshold", 0.2 );
+
+				if( value < 0.0 || Double.IsNaN( value ) || Double.IsInfinity( value ) )
+					value = 0.2;
 
 				return value;
 			}
@@ -711,9 +767,9 @@ namespace Server.Custom.Seasons
 			return weather != null && weather.IsBlizzard;
 		}
 
-		public static double GetColdExposure( Mobile m )
+		private static double GetEnvironmentColdTarget( Mobile m, out double gainPerMinute )
 		{
-			EnsureStateLoaded();
+			gainPerMinute = 0.0;
 
 			if( !Enabled || m == null || m.Deleted || !m.Alive || m.Map == null || m.Map == Map.Internal )
 				return 0.0;
@@ -725,31 +781,59 @@ namespace Server.Custom.Seasons
 			bool blizzard = weather != null && weather.IsBlizzard;
 			bool rainy = weather != null && weather.IsRaining;
 			double baseCold = 0.0;
+			double rateMultiplier = 1.0;
 
 			if( m_Season == Winter )
+			{
 				baseCold = blizzard ? 2.0 : 1.0;
+				rateMultiplier = blizzard ? ColdStormGainMultiplier : 1.0;
+			}
 			else if( rainy )
 			{
 				if( GetRainProtection( m ) > 0 )
 					return 0.0;
 
 				baseCold = weather.IsDownpour ? DownpourColdExposure : RainColdExposure;
+				rateMultiplier = weather.IsDownpour ? ColdStormGainMultiplier : 1.0;
 			}
 
 			if( baseCold <= 0.0 )
 				return 0.0;
 
 			double warmth = GetWarmth( m );
+			double target = baseCold - ( warmth * WarmthReductionPerPoint );
 
-			double cold = baseCold - ( warmth * WarmthReductionPerPoint );
-
-			if( cold < 0.0 )
-				cold = 0.0;
+			if( target <= 0.0 )
+				return 0.0;
 
 			if( !blizzard && IsNearHeatSource( m, 4 ) )
-				cold = 0.0;
+				return 0.0;
 
-			return cold;
+			gainPerMinute = ColdAccumulationPerMinute * rateMultiplier;
+			return target;
+		}
+
+		public static double GetColdTarget( Mobile m )
+		{
+			EnsureStateLoaded();
+
+			double gainPerMinute;
+			return GetEnvironmentColdTarget( m, out gainPerMinute );
+		}
+
+		public static double GetColdExposure( Mobile m )
+		{
+			EnsureStateLoaded();
+
+			if( !Enabled || m == null || m.Deleted || !m.Alive )
+				return 0.0;
+
+			PlayerClimateState state;
+
+			if( !m_States.TryGetValue( m.Serial, out state ) )
+				return 0.0;
+
+			return state.ColdLevel;
 		}
 
 		public static int GetRainProtection( Mobile m )
@@ -905,23 +989,54 @@ namespace Server.Custom.Seasons
 			PlayerClimateState state;
 
 			if( !m_States.TryGetValue( m.Serial, out state ) )
-				m_States[m.Serial] = state = new PlayerClimateState();
+			{
+				state = new PlayerClimateState();
+				state.LastColdUpdate = now.AddSeconds( -EffectTickSeconds );
+				m_States[m.Serial] = state;
+			}
 
 			if( m.Deleted || !m.Alive || m.Map == null || m.Map == Map.Internal )
 			{
 				state.Reset();
+				state.LastColdUpdate = now;
 				return;
 			}
+
+			double dt = ( now - state.LastColdUpdate ).TotalSeconds;
+			state.LastColdUpdate = now;
+
+			if( dt < 0.0 )
+				dt = 0.0;
+			else if( dt > 300.0 )
+				dt = 300.0;
+
+			double gainPerMinute;
+			double targetCold = GetEnvironmentColdTarget( m, out gainPerMinute );
+
+			if( targetCold > state.ColdLevel )
+			{
+				double gain = ( gainPerMinute / 60.0 ) * dt;
+				state.ColdLevel = Math.Min( targetCold, state.ColdLevel + gain );
+			}
+			else if( targetCold < state.ColdLevel )
+			{
+				double recovery = ( ColdRecoveryPerMinute / 60.0 ) * dt;
+				state.ColdLevel = Math.Max( targetCold, state.ColdLevel - recovery );
+			}
+
+			if( state.ColdLevel < 0.0 )
+				state.ColdLevel = 0.0;
 
 			bool sheltered = IsSheltered( m );
 			bool blizzard = !sheltered && IsBlizzardAt( m );
 			Server.Misc.Weather localWeather = sheltered ? null : Server.Misc.Weather.FindWeatherAt( m.Map, m.Location );
 			bool raining = localWeather != null && localWeather.IsRaining;
-			double cold = GetColdExposure( m );
+			double cold = state.ColdLevel;
+			bool coldNoticed = cold >= ColdNoticeThreshold;
 			bool hot = IsHot( m );
 			int warningSeconds = WarningIntervalSeconds;
 
-			if( cold > 0.0 )
+			if( coldNoticed )
 			{
 				bool nearFire = blizzard && IsNearHeatSource( m, 4 );
 
@@ -969,7 +1084,6 @@ namespace Server.Custom.Seasons
 					else
 						m.SendMessage( 0x22, "Холод пробирает всё сильнее. Найдите тепло." );
 				}
-
 			}
 			else
 			{
@@ -1052,9 +1166,10 @@ namespace Server.Custom.Seasons
 			m.SendMessage( 0x35, "Погода: {0}. Тепло одежды: +{1}. Защита от дождя: {2}.", GetWeatherLabel( m ), GetWarmth( m ), GetRainProtection( m ) > 0 ? "да" : "нет" );
 
 			double coldExposure = GetColdExposure( m );
+			double coldTarget = GetColdTarget( m );
 
-			if( coldExposure > 0.0 )
-				m.SendMessage( 0x35, "Холод: {0:F2}. {1}", coldExposure, IsBlizzardAt( m ) ? "Сейчас метель — холод вдвое сильнее." : ( m_Season == Winter ? "Метель может начаться в любой момент." : "Дождь усиливает холод." ) );
+			if( coldExposure > 0.0 || coldTarget > 0.0 )
+				m.SendMessage( 0x35, "Холод: {0:F2} (накапливается до {1:F2}). {2}", coldExposure, coldTarget, IsBlizzardAt( m ) ? "Сейчас метель — холод вдвое сильнее." : ( m_Season == Winter ? "Метель может начаться в любой момент." : "Дождь усиливает холод." ) );
 			else if( IsHot( m ) )
 				m.SendMessage( 0x22, "Сейчас жара: жажда утоляется в {0:F1} раза быстрее.", HeatThirstDecayMultiplier );
 		}
