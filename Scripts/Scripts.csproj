@@ -1778,6 +1778,7 @@
     <Compile Include=".\Custom\SoloBalance\SoloBalanceConfig.cs" />
     <Compile Include=".\Custom\SoloBalance\SoloBalanceHealth.cs" />
     <Compile Include=".\Custom\DarkDungeon\DarkDungeonSystem.cs" />
+    <Compile Include=".\Custom\Dismount\DismountSystem.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Server\Server.csproj">

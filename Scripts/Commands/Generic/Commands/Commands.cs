@@ -535,9 +535,9 @@ namespace Server.Commands.Generic
 		{
 			AccessLevel = AccessLevel.GameMaster;
 			Supports = CommandSupport.AllMobiles;
-			Commands = new string[]{ "Dismount" };
+			Commands = new string[]{ "ForceDismount" };
 			ObjectTypes = ObjectTypes.Mobiles;
-			Usage = "Dismount";
+			Usage = "ForceDismount";
 			Description = "Forcefully dismounts a given target.";
 		}
 
