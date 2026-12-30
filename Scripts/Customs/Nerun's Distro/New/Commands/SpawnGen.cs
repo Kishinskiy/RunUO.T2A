@@ -20,7 +20,6 @@ namespace Server
 	public class SpawnGenerator
 	{
 		private static int m_Count;
-		private static Hashtable m_WarnedTypes = new Hashtable();
 		private static Hashtable m_WarnedMaps = new Hashtable();
 		private static int m_MapOverride = -1;
 		private static int m_IDOverride = -1;
@@ -808,7 +807,7 @@ namespace Server
 			Console.WriteLine( "Spawn Parser: Warning, map {0} is not available in era {1} (map is not registered or its client files are missing)", map, ExpansionInfo.CurrentExpansion.Name );
 		}
 
-		private static string[] FilterValidTypes( string[] names )
+		private static string[] NormalizeTypes( string[] names )
 		{
 			if ( names == null || names.Length == 0 )
 				return new string[0];
@@ -822,17 +821,6 @@ namespace Server
 				if ( name.Length == 0 || valid.Contains( name ) )
 					continue;
 
-				if ( SpawnerType.GetType( name ) == null )
-				{
-					if ( !m_WarnedTypes.ContainsKey( name ) )
-					{
-						m_WarnedTypes[name] = true;
-						Console.WriteLine( "Spawn Parser: skipping unknown creature '{0}' in {1} world", name, ExpansionInfo.CurrentExpansion.Name );
-					}
-
-					continue;
-				}
-
 				valid.Add( name );
 			}
 
@@ -841,16 +829,16 @@ namespace Server
 
 		private static void MakeSpawner( string[] types, string[] fakespawnsA, string[] fakespawnsB, string[] fakespawnsC, string[] fakespawnsD, string[] fakespawnsE, int x, int y, int z, Map map, TimeSpan mintime, TimeSpan maxtime, int homerange, int spawnrange, int spawnid, int npccount, int fakecountA, int fakecountB, int fakecountC, int fakecountD, int fakecountE )
 		{
-			types = FilterValidTypes( types );
+			types = NormalizeTypes( types );
 
 			if ( types.Length == 0 )
 				return;
 
-			fakespawnsA = FilterValidTypes( fakespawnsA );
-			fakespawnsB = FilterValidTypes( fakespawnsB );
-			fakespawnsC = FilterValidTypes( fakespawnsC );
-			fakespawnsD = FilterValidTypes( fakespawnsD );
-			fakespawnsE = FilterValidTypes( fakespawnsE );
+			fakespawnsA = NormalizeTypes( fakespawnsA );
+			fakespawnsB = NormalizeTypes( fakespawnsB );
+			fakespawnsC = NormalizeTypes( fakespawnsC );
+			fakespawnsD = NormalizeTypes( fakespawnsD );
+			fakespawnsE = NormalizeTypes( fakespawnsE );
 
 			ArrayList noneA = new ArrayList();
 			ArrayList noneB = new ArrayList();

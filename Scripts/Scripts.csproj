@@ -79,6 +79,8 @@
     <Compile Include=".\Commands\ConvertPlayers.cs" />
     <Compile Include=".\Commands\Decorate.cs" />
     <Compile Include=".\Customs\Nerun's Distro\New\Commands\DecorateML.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Commands\SpawnMaps.cs" />
+    <Compile Include=".\Customs\Nerun's Distro\New\Commands\NerunSpawnRestorer.cs" />
     <Compile Include=".\Commands\Docs.cs" />
     <Compile Include=".\Commands\DragEffects.cs" />
     <Compile Include=".\Commands\Dupe.cs" />
