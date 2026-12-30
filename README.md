@@ -260,6 +260,18 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - Для возврата прежнего прямого дренажа можно выставить `Alcohol.ManaDrainPerTick=1` и/или `Alcohol.StaminaDrainPerTick=1` и обнулить `MaxManaRegenPenalty`/`MaxStaminaRegenPenalty`.
 - Команды: `[Alcohol` (Player) — текущее опьянение и процент замедления регенерации; `[SetAlcohol <0-60>` (GameMaster).
 
+## Зависимости крафта (материалы из других профессий)
+
+Рецепты Blacksmithy и Tinkering стали зависеть от других ремёсел:
+
+- **Бронзовый щит** (`BronzeShield`) в Blacksmithy теперь требует именно `BronzeIngot` (12 шт.) + `Leather` (1 шт.), а не железо; выбор другого металла в меню не подменяет бронзу.
+- **Топоры, древковое и дробящее оружие** Blacksmithy (`Axe`, `BattleAxe`, `DoubleAxe`, `ExecutionersAxe`, `LargeBattleAxe`, `TwoHandedAxe`, `WarAxe`, `Bardiche`, `Halberd`, `ShortSpear`, `Spear`, `WarFork`, `HammerPick`, `Mace`, `Maul`, `WarMace`, `WarHammer`) дополнительно требуют `Shaft` (1 шт.). Шафты делаются в Bowcraft/Fletching из брёвен.
+- **Мечи** (`Broadsword`, `Cutlass`, `Dagger`, `Katana`, `Kryss`, `Longsword`, `Scimitar`, `VikingSword`) дополнительно требуют `Leather` (1 шт.).
+- **Доспехи** Blacksmithy — `Ringmail`, `Plate`, шлемы и щиты (кроме кольчуги: `ChainCoif`, `ChainLegs`, `ChainChest`) — дополнительно требуют `Leather` (1–3 шт. в зависимости от части: 1 на перчатки/шлем/щит/мелкие части, 2 на поножи/кирасу/наплечники, 3 на `PlateChest`).
+- **Инструменты Tinkering** с рукояткой (`Hammer`, `SmithHammer`, `SledgeHammer`, `RollingPin`, `JointingPlane`, `MouldingPlane`, `SmoothingPlane`, `Scorp`, `Hatchet`, `DrawKnife`, `Saw`, `DovetailSaw`, `Froe`, `Shovel`, `Inshave`, `Pickaxe`) дополнительно требуют `Shaft` (1 шт.).
+- **Кожаный доспех** (`Leather...`) по-прежнему изготавливается в Tailoring (кожевник/портной) и требует навык `Tailoring`; для металлических доспехов Blacksmithy кожа — дополнительный материал.
+- Дополнительные материалы отображаются в окне рецепта в разделе **Materials**; при нехватке выводится сообщение о нужном ресурсе.
+
 ## Bulk Order Deeds (BOD)
 
 В сервер возвращена и расширена система Bulk Order Deeds для всех восьми ремесленных профессий T2A:

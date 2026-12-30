@@ -2,6 +2,16 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Зависимости крафта от других профессий
+
+### Изменено
+
+- `BronzeShield` в `DefBlacksmithy` теперь требует `BronzeIngot` (12) + `Leather` (1) вместо `IronIngot`; выбор другого металла в меню не меняет фиксированный ресурс. В `CraftItem` добавлен `GetCraftResourceType`, чтобы `OnCraft` получал фактический тип ресурса для рецептов с фиксированным основным материалом.
+- Blacksmithy: топоры/древковое/дробящее оружие (`Axe`, `BattleAxe`, `DoubleAxe`, `ExecutionersAxe`, `LargeBattleAxe`, `TwoHandedAxe`, `WarAxe`, `Bardiche`, `Halberd`, `ShortSpear`, `Spear`, `WarFork`, `HammerPick`, `Mace`, `Maul`, `WarMace`, `WarHammer`) теперь дополнительно требуют `Shaft` (1).
+- Blacksmithy: мечи (`Broadsword`, `Cutlass`, `Dagger`, `Katana`, `Kryss`, `Longsword`, `Scimitar`, `VikingSword`) требуют `Leather` (1); доспехи `Ringmail`, `Plate`, шлемы и щиты (кроме `ChainCoif`, `ChainLegs`, `ChainChest`) — `Leather` (1–3, `PlateChest` — 3).
+- Tinkering: инструменты с рукояткой (`Hammer`, `SmithHammer`, `SledgeHammer`, `RollingPin`, `JointingPlane`, `MouldingPlane`, `SmoothingPlane`, `Scorp`, `Hatchet`, `DrawKnife`, `Saw`, `DovetailSaw`, `Froe`, `Shovel`, `Inshave`, `Pickaxe`) теперь дополнительно требуют `Shaft` (1).
+- Кожаный доспех остаётся в `DefTailoring` и требует `Tailoring` (навык кожевника/портного); кольчуга не требует кожи.
+
 ## [2026-12-30] — Анимация сна: персонаж ложится на кровать
 
 ### Добавлено

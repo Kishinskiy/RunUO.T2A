@@ -1003,6 +1003,25 @@ namespace Server.Engines.Craft
             }
         }
 
+        private Type GetCraftResourceType(CraftSystem craftSystem, Type selectedTypeRes)
+        {
+            CraftSubResCol subResCol = (m_UseSubRes2 ? craftSystem.CraftSubRes2 : craftSystem.CraftSubRes);
+
+            if (subResCol != null && subResCol.ResType != null)
+            {
+                for (int i = 0; i < m_arCraftRes.Count; ++i)
+                {
+                    if (m_arCraftRes.GetAt(i).ItemType == subResCol.ResType)
+                        return selectedTypeRes ?? subResCol.ResType;
+                }
+            }
+
+            if (m_arCraftRes.Count > 0)
+                return m_arCraftRes.GetAt(0).ItemType;
+
+            return selectedTypeRes;
+        }
+
         public void CompleteCraft(int quality, bool makersMark, Mobile from, CraftSystem craftSystem, Type typeRes, BaseTool tool, CustomCraft customCraft)
         {
             int badCraft = craftSystem.CanCraft(from, tool, m_Type);
@@ -1121,8 +1140,10 @@ namespace Server.Engines.Craft
 
                 if (item != null)
                 {
+                    Type actualTypeRes = GetCraftResourceType(craftSystem, typeRes);
+
                     if (item is ICraftable)
-                        endquality = ((ICraftable)item).OnCraft(quality, makersMark, from, craftSystem, typeRes, tool, this, resHue);
+                        endquality = ((ICraftable)item).OnCraft(quality, makersMark, from, craftSystem, actualTypeRes, tool, this, resHue);
                     else if (item.Hue == 0)
                         item.Hue = resHue;
 
