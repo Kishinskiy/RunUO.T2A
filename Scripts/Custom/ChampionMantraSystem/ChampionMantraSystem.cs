@@ -172,6 +172,7 @@ namespace Server.Engines.CannedEvil
 				case ChampionSpawnType.Abyss: return "kal vas flam";
 				case ChampionSpawnType.Arachnid: return "an mani";
 				case ChampionSpawnType.ForestLord: return "vas corp sanct";
+				case ChampionSpawnType.Acid: return "in vas por";
 				default: return null;
 			}
 		}

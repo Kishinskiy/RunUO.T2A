@@ -10,7 +10,8 @@ namespace Server.Engines.CannedEvil
 		ColdBlood,
 		ForestLord,
 		VerminHorde,
-		UnholyTerror
+		UnholyTerror,
+		Acid
 	}
 
 	public class ChampionSpawnInfo
@@ -78,6 +79,13 @@ namespace Server.Engines.CannedEvil
 					new Type[]{ typeof( BoneMagi ), typeof( Mummy ), typeof( SkeletalMage ) },								// Level 2
 					new Type[]{ typeof( BoneKnight ), typeof( Lich ), typeof( SkeletalKnight ) },							// Level 3
 					new Type[]{ typeof( LichLord ), typeof( RottingCorpse ) }												// Level 4
+				} ),
+				new ChampionSpawnInfo( "Acid", typeof( AcidChampion ), new string[]{ "Eroder", "Dissolver", "Devourer" }, new Type[][]	// Acid
+				{																											// Acid
+					new Type[]{ typeof( Slime ), typeof( SwampTentacle ) },													// Level 1
+					new Type[]{ typeof( SwampTentacle ), typeof( Quagmire ) },												// Level 2
+					new Type[]{ typeof( Quagmire ), typeof( AcidElemental ) },												// Level 3
+					new Type[]{ typeof( AcidElemental ), typeof( PoisonElemental ) }										// Level 4
 				} ),
 			};
 

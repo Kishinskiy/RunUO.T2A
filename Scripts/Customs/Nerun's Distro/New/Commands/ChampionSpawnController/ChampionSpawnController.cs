@@ -50,6 +50,7 @@ namespace Server.Engines.CannedEvil
 			new SpawnRecord( (int)ChampionSpawnType.ColdBlood, 5259, 837, 61, "Destard" ),
 			new SpawnRecord( (int)ChampionSpawnType.Abyss, 5814, 1350, 2, "Fire" ),
 			new SpawnRecord( (int)ChampionSpawnType.Arachnid, 5190, 1605, 20, "Terathan Keep" ),
+			new SpawnRecord( (int)ChampionSpawnType.Acid, 6284, 434, -5, "Acid Cavern" ),
 		};
 
 		private SpawnRecord[] m_LostLands = new SpawnRecord[]
@@ -401,6 +402,18 @@ namespace Server.Engines.CannedEvil
 					//cs.IsValorUsed = false;
 				}
 			}
+		}
+
+		public void RegisterAltar( ChampionSpawn cs )
+		{
+			if ( cs == null || cs.Deleted )
+				return;
+
+			if ( m_AllSpawn == null )
+				m_AllSpawn = new ArrayList();
+
+			if ( !m_AllSpawn.Contains( cs ) )
+				m_AllSpawn.Add( cs );
 		}
 
 		public void Randomize( ArrayList list )

@@ -265,10 +265,12 @@ DataPath: /Users/oleg/UOClients/UOAOS
 
 ### Алтари чемпионов
 
-- `[GenChampions` (Administrator) создаёт в Felucca `ChampionSpawnController` в точке `1415, 1695` и 17 алтарей чемпионов: 5 в подземельях (Deceit, Despise, Destard, Fire, Terathan Keep) и 12 в Lost Lands (Desert, Tortoise, Ice West, Oasis, Terra Sanctum, Lord Oaks, Marble, Hopper's Bog, Khaldun, Ice East, Damwin, City of Death). Повторный вызов заменяет старый контроллер и его алтари.
+- `[GenChampions` (Administrator) создаёт в Felucca `ChampionSpawnController` в точке `1415, 1695` и 18 алтарей чемпионов: 6 в подземельях (Deceit, Despise, Destard, Fire, Terathan Keep и кислотная пещера `Acid Cavern`) и 12 в Lost Lands (Desert, Tortoise, Ice West, Oasis, Terra Sanctum, Lord Oaks, Marble, Hopper's Bog, Khaldun, Ice East, Damwin, City of Death). Повторный вызов заменяет старый контроллер и его алтари.
+- Алтарь `Acid Cavern` в точке `6284, 434, -5` (на каменном подиуме в большом подземелье, куда ведёт `charvory`) дополнительно гарантированно создаётся и регистрируется при старте сервера, поэтому появляется и в уже сохранённых мирах без пересоздания алтарей. Он создаётся спящим (`AutoRestart=false`) и пробуждается мантрой `in vas por`.
 - Все алтари создаются спящими (`AutoRestart=false`) и не пробуждаются сами. Активация выполняется мантрой рядом с алтарём (в радиусе 5 клеток) на Felucca.
 - Алтари используют оригинальную механику Champion Spawn: волны монстров 4 уровней, красные и белые черепа, 16 уровней развития, вызов босса, награды (золото, артефакты, `ChampionSkull`), повышение добродетели Valor и портал в Star Room.
-- Типы чемпионов: `Abyss` (Semidar), `Arachnid` (Mephitis), `Cold Blood` (Rikktor), `Forest Lord` (Lord Oaks), `Vermin Horde` (Barracoon), `Unholy Terror` (Neira). Для `Forest Lord` восстановлены `Pixie`, `ShadowWisp`, `Kirin`, `Unicorn`, `Centaur`, `EtherealWarrior`, `SerpentineDragon`; для `Abyss` — `FireGargoyle` и `Succubus`.
+- Типы чемпионов: `Abyss` (Semidar), `Acid` (Vitriol the Corrosive — `AcidChampion`), `Arachnid` (Mephitis), `Cold Blood` (Rikktor), `Forest Lord` (Lord Oaks), `Vermin Horde` (Barracoon), `Unholy Terror` (Neira). Для `Forest Lord` восстановлены `Pixie`, `ShadowWisp`, `Kirin`, `Unicorn`, `Centaur`, `EtherealWarrior`, `SerpentineDragon`; для `Abyss` — `FireGargoyle` и `Succubus`.
+- Кислотный алтарь `Acid`: волны из `Slime`/`SwampTentacle`, `SwampTentacle`/`Quagmire`, `Quagmire`/`AcidElemental`, `AcidElemental`/`PoisonElemental`; босс `Vitriol the Corrosive` разливает кислотные лужи при уроне, в ближнем бою и при смерти, наносит смертельный яд и оставляет `ChampionSkull` типа `Venom`. Алтарь не входит в шесть типов, описанных в `ChampionLoreQuest`.
 - Восстановлены `Harrower`, `HarrowerTentacles`, `ChampionSkullPlatform` и `ChampionSkullBrazier` — платформу черепов можно поставить через `[add ChampionSkullPlatform`.
 - Отдельных команд переключения алтарей нет: управление выполняется через свойства контроллера и алтарей (`[props`). Неактивные алтари можно включать вручную через свойство `Active`.
 - Минионы алтарей не превращаются в парагонов, а боссы чемпионов учитываются соло-балансом как боссы (25% HP/маны, 50% урона, 20% регенерации).
@@ -282,6 +284,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 | Тип алтаря | Мантра |
 | --- | --- |
 | Abyss | `kal vas flam` |
+| Acid | `in vas por` |
 | Arachnid | `an mani` |
 | Cold Blood | `an ex por` |
 | Forest Lord | `vas corp sanct` |
@@ -366,6 +369,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Config/Paragon.cfg` — настройки парагонов.
 - `Scripts/Custom/SoloBalance/` — соло-баланс: здоровье/мана/урон/регенерация/лечение монстров.
 - `Scripts/Custom/ChampionMantraSystem/` — пробуждение алтарей чемпионов мантрами, кулдаун и `[SyncMantraAltar`.
+- `Scripts/Custom/AcidChampion/` — кислотный алтарь чемпиона `Acid Cavern` (`6284, 434, -5`), его автосоздание при старте и босс `AcidChampion` (`Vitriol the Corrosive`).
 - `Scripts/Custom/ChampionLoreQuest/` — 18 обычных и 11 блуждающих мест-подсказок, скрытые лазы с кодовыми словами, четыре хранилища `KhaldunDecorationAddon`, 11 мини-подземелий `WanderingAltarDungeonAddon`, скрытые свитки с `Detect Hidden` и дневник с подсказками об алтарях и мантрах; команды `[ChampionLore`, `[ChampionLoreStatus`.
 - `Config/ChampionLoreQuest.cfg` — настройки ChampionLoreQuest.
 - `Scripts/Custom/RandomMarkedRuneSystem/` — случайные руны тайников (`SecretStashRune`), сундуки со стражами, дроп с монстров, команды `[ReloadRuneSpots`, `[GiveRandomRunes`.
