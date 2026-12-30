@@ -248,6 +248,17 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - Свёрнутая лежанка (`Bedroll`) рядом с игроком автоматически расстилается при попытке лечь; развёрнутая лежанка остаётся на земле.
 - Раз в ~30 секунд спящий персонаж издаёт над головой `*тихо сопит во сне*`.
 
+## Алкоголь и опьянение
+
+В `Scripts/Custom/Alcohol/` переработано влияние алкоголя (`Config/Alcohol.cfg`).
+
+- **Почему раньше «выжирало» всю ману**: стандартный `HeaveTimer` из `Beverage.cs` каждые 5 секунд, пока `BAC > 0`, напрямую снимал `1` ману и `1` выносливость. Отрезвление шло с шансом 10% за тик (в среднем 1 пункт `BAC` за 50 секунд), а максимум `BAC = 60` — это около 50 минут, за которые списывалось до 600 маны и 600 выносливости. Мана при этом не успевала восстанавливаться и застревала на нуле.
+- **Как сейчас**: прямого списания маны и выносливости нет (`Alcohol.ManaDrainPerTick=0`, `Alcohol.StaminaDrainPerTick=0`). Вместо этого опьянение мягко замедляет восстановление: интервал регенерации умножается на `1 + MaxPenalty × BAC / MaxBAC`. По умолчанию `MaxManaRegenPenalty=1.0` и `MaxStaminaRegenPenalty=1.0`: при `BAC = 60` мана и выносливость восстанавливаются в 2 раза медленнее, при `BAC = 30` — в 1.5 раза, при `BAC = 0` — обычно.
+- Опьянение по-прежнему начисляется за напитки (`Ale` +1, `Wine` +2, `Cider` +3, `Liquor` +4 за глоток, максимум `Alcohol.MaxBAC=60`), со временем спадает (шанс `Alcohol.SoberChancePercent=10` за тик `Alcohol.TickSeconds=5`), сохраняются икота и случайный поворот при сильном опьянении и сообщение «Вы протрезвели.».
+- Сон (`SleepSystem`) по-прежнему ускоряет Stam-реген поверх замедления от алкоголя, холод/жара — тоже складываются с ним.
+- Для возврата прежнего прямого дренажа можно выставить `Alcohol.ManaDrainPerTick=1` и/или `Alcohol.StaminaDrainPerTick=1` и обнулить `MaxManaRegenPenalty`/`MaxStaminaRegenPenalty`.
+- Команды: `[Alcohol` (Player) — текущее опьянение и процент замедления регенерации; `[SetAlcohol <0-60>` (GameMaster).
+
 ## Bulk Order Deeds (BOD)
 
 В сервер возвращена и расширена система Bulk Order Deeds для всех восьми ремесленных профессий T2A:
@@ -550,6 +561,8 @@ DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_dep
 - `Config/Seasons.cfg` — настройки сезонов, погоды и влияния холода/жары.
 - `Scripts/Custom/Sleep/` — сон/лежание на кровати и ускорение восстановления выносливости.
 - `Config/Sleep.cfg` — настройки сна, усталости и аренды кроватей (`Sleep.Enabled`, `Sleep.StaminaRegenMultiplier`, `Sleep.RestedStaminaRegenMultiplier`, `Sleep.FatigueMax`, `Sleep.FatigueMinutesPerPoint`, `Sleep.FatigueRecoverySecondsPerPoint`, `Sleep.RestedDurationMinutes`, `Sleep.BedRentalPrice`, `Sleep.BedRentalMinutes`, `Sleep.BedRentalRadius`).
+- `Scripts/Custom/Alcohol/` — опьянение (BAC) без прямого дренажа маны: мягкое замедление регенерации маны и выносливости.
+- `Config/Alcohol.cfg` — настройки алкоголя (`Alcohol.Enabled`, `Alcohol.MaxBAC`, `Alcohol.TickSeconds`, `Alcohol.SoberChancePercent`, `Alcohol.ManaDrainPerTick`, `Alcohol.StaminaDrainPerTick`, `Alcohol.MaxManaRegenPenalty`, `Alcohol.MaxStaminaRegenPenalty`).
 - `Scripts/Engines/CannedEvil/` — система алтарей чемпионов: `ChampionSpawn`, `ChampionAltar`, `ChampionPlatform`, черепа, Harrower и порталы.
 - `Scripts/Items/Champion Artifacts/` — награды-артефакты чемпионов.
 - `Scripts/Mobiles/Special/` — боссы чемпионов (`Barracoon`, `Neira`, `Semidar`, `Mephitis`, `Rikktor`, `LordOaks`, `Harrower` и другие).

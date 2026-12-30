@@ -1766,6 +1766,7 @@
     <Compile Include=".\Custom\Seasons\WarmClothing.cs" />
     <Compile Include=".\Custom\Seasons\SeasonSystem.cs" />
     <Compile Include=".\Custom\Sleep\SleepSystem.cs" />
+    <Compile Include=".\Custom\Alcohol\AlcoholSystem.cs" />
     <Compile Include=".\Custom\Bestiary\BestiaryBook.cs" />
     <Compile Include=".\Custom\Bestiary\BestiaryConfig.cs" />
     <Compile Include=".\Custom\Bestiary\BestiaryMechanics.cs" />

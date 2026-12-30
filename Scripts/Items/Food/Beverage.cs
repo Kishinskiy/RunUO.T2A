@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Server.Custom.Alcohol;
 using Server.Mobiles;
 using Server.Network;
 using Server.Targeting;
@@ -941,22 +942,10 @@ namespace Server.Items
 
 		public static void CheckHeaveTimer( Mobile from )
 		{
-			if( from.BAC > 0 && from.Map != Map.Internal && !from.Deleted )
-			{
-				Timer t = (Timer)m_Table[ from ];
+			if( from == null )
+				return;
 
-				if( t == null )
-				{
-					if( from.BAC > 60 )
-						from.BAC = 60;
-
-					t = new HeaveTimer( from );
-					t.Start();
-
-					m_Table[ from ] = t;
-				}
-			}
-			else
+			if( !AlcoholSystem.Enabled || from.BAC <= 0 || from.Map == Map.Internal || from.Deleted )
 			{
 				Timer t = (Timer)m_Table[ from ];
 
@@ -965,8 +954,24 @@ namespace Server.Items
 					t.Stop();
 					m_Table.Remove( from );
 
-					from.SendLocalizedMessage( 500850 ); // You feel sober.
+					if( AlcoholSystem.Enabled && !from.Deleted && from.Map != Map.Internal )
+						from.SendMessage( 0x35, "Вы протрезвели." );
 				}
+
+				return;
+			}
+
+			Timer timer = (Timer)m_Table[ from ];
+
+			if( timer == null )
+			{
+				if( from.BAC > AlcoholSystem.MaxBAC )
+					from.BAC = AlcoholSystem.MaxBAC;
+
+				timer = new HeaveTimer( from );
+				timer.Start();
+
+				m_Table[ from ] = timer;
 			}
 		}
 
@@ -975,7 +980,7 @@ namespace Server.Items
 			private Mobile m_Drunk;
 
 			public HeaveTimer( Mobile drunk )
-				: base( TimeSpan.FromSeconds( 5.0 ), TimeSpan.FromSeconds( 5.0 ) )
+				: base( TimeSpan.FromSeconds( AlcoholSystem.TickSeconds ), TimeSpan.FromSeconds( AlcoholSystem.TickSeconds ) )
 			{
 				m_Drunk = drunk;
 
@@ -984,23 +989,24 @@ namespace Server.Items
 
 			protected override void OnTick()
 			{
-				if( m_Drunk.Deleted || m_Drunk.Map == Map.Internal )
+				if( !AlcoholSystem.Enabled || m_Drunk.Deleted || m_Drunk.Map == Map.Internal )
 				{
 					Stop();
 					m_Table.Remove( m_Drunk );
 				}
 				else if( m_Drunk.Alive )
 				{
-					if( m_Drunk.BAC > 60 )
-						m_Drunk.BAC = 60;
+					if( m_Drunk.BAC > AlcoholSystem.MaxBAC )
+						m_Drunk.BAC = AlcoholSystem.MaxBAC;
+
+					int soberChance = AlcoholSystem.SoberChancePercent;
 
 					// chance to get sober
-					if( 10 > Utility.Random( 100 ) )
+					if( soberChance > 0 && Utility.Random( 100 ) < soberChance )
 						--m_Drunk.BAC;
 
-					// lose some stats
-					m_Drunk.Stam -= 1;
-					m_Drunk.Mana -= 1;
+					// необязательная прямая потеря статов (по умолчанию 0: только замедление регена)
+					AlcoholSystem.ApplyTick( m_Drunk );
 
 					if( Utility.Random( 1, 4 ) == 1 )
 					{
@@ -1022,7 +1028,7 @@ namespace Server.Items
 						Stop();
 						m_Table.Remove( m_Drunk );
 
-						m_Drunk.SendLocalizedMessage( 500850 ); // You feel sober.
+						m_Drunk.SendMessage( 0x35, "Вы протрезвели." );
 					}
 				}
 			}
@@ -1125,22 +1131,17 @@ namespace Server.Items
 
 				if( ContainsAlchohol )
 				{
-					int bac = 0;
+					int bac = AlcoholSystem.GetBACAmount( this.Content );
 
-					switch( this.Content )
+					if( bac > 0 )
 					{
-						case BeverageType.Ale: bac = 1; break;
-						case BeverageType.Wine: bac = 2; break;
-						case BeverageType.Cider: bac = 3; break;
-						case BeverageType.Liquor: bac = 4; break;
+						from.BAC += bac;
+
+						if( from.BAC > AlcoholSystem.MaxBAC )
+							from.BAC = AlcoholSystem.MaxBAC;
+
+						CheckHeaveTimer( from );
 					}
-
-					from.BAC += bac;
-
-					if( from.BAC > 60 )
-						from.BAC = 60;
-
-					CheckHeaveTimer( from );
 				}
 
 				from.PlaySound( Utility.RandomList( 0x30, 0x2D6 ) );
