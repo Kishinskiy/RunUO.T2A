@@ -49,11 +49,14 @@ namespace Server.Engines.Help
 	{
 		public static void Initialize()
 		{
-			// Help gump (with e-mail/bug report options) disabled.
+			EventSink.HelpRequest += new HelpRequestEventHandler( EventSink_HelpRequest );
 		}
 
 		private static void EventSink_HelpRequest( HelpRequestEventArgs e )
 		{
+			if ( e.Mobile == null || e.Mobile.NetState == null )
+				return;
+
 			foreach ( Gump g in e.Mobile.NetState.Gumps )
 			{
 				if ( g is HelpGump )
