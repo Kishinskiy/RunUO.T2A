@@ -9,8 +9,13 @@ namespace Server.Custom.BritainSewer
 {
     public class DeepSewersSentinel : Item
     {
-        public DeepSewersSentinel() : base( 0x1 )
+        private int m_BuildVersion;
+
+        public int BuildVersion { get { return m_BuildVersion; } }
+
+        public DeepSewersSentinel( int buildVersion ) : base( 0x1 )
         {
+            m_BuildVersion = buildVersion;
             Name = "Deep Sewers Controller";
             Visible = false;
             Movable = false;
@@ -23,19 +28,28 @@ namespace Server.Custom.BritainSewer
         public override void Serialize( GenericWriter writer )
         {
             base.Serialize( writer );
-            writer.Write( (int)0 );
+            writer.Write( (int)1 );
+            writer.Write( (int)m_BuildVersion );
         }
 
         public override void Deserialize( GenericReader reader )
         {
             base.Deserialize( reader );
-            reader.ReadInt();
+            int version = reader.ReadInt();
+
+            if ( version >= 1 )
+                m_BuildVersion = reader.ReadInt();
+            else
+                m_BuildVersion = 0;
         }
     }
 
     public static class DeepSewersSystem
     {
-        private const int FloorZ = 0;
+        private const int CurrentBuildVersion = 2;
+        private const int FloorZ = 5;
+        private const int FloorItemZ = 0;
+        private const int StoneFloorId = 0x7a3;
 
         private const int L1X = 6782;
         private const int L1Y = 2382;
@@ -62,17 +76,10 @@ namespace Server.Custom.BritainSewer
         private const int L5W = 13;
         private const int L5H = 13;
 
-        private const int WallId = 0x26a;        // cave wall
+        private const int WallId = 0x1b;          // stone wall
         private const int MazeWallId = 0x1b;    // stone wall
         private const int InvisibleWallId = 8611; // nodraw (impassable)
         private const int AcidHue = 0x3F;
-
-        private static readonly int[] FloorIds = new int[]
-        {
-            0x53b, 0x53c, 0x53d, 0x53e, 0x53f,
-            0x541, 0x542, 0x543, 0x544, 0x545, 0x546, 0x547, 0x548, 0x549, 0x54a, 0x54b, 0x54c, 0x54d, 0x54e, 0x54f,
-            0x551, 0x552, 0x553
-        };
 
         public static readonly Point3D EntryPoint = new Point3D( L1X + 1, L1Y + 1, FloorZ );
         public static readonly Point3D BritainSewersReturn = new Point3D( 6050, 1430, 5 );
@@ -182,19 +189,24 @@ namespace Server.Custom.BritainSewer
             if ( Map.Felucca == null || Map.Felucca == Map.Internal )
                 return;
 
-            bool exists = false;
+            DeepSewersSentinel sentinel = null;
 
             foreach ( Item item in World.Items.Values )
             {
-                if ( item is DeepSewersSentinel )
+                DeepSewersSentinel candidate = item as DeepSewersSentinel;
+
+                if ( candidate != null && !candidate.Deleted )
                 {
-                    exists = true;
+                    sentinel = candidate;
                     break;
                 }
             }
 
-            if ( exists )
+            if ( sentinel != null && sentinel.BuildVersion >= CurrentBuildVersion )
                 return;
+
+            if ( sentinel != null )
+                RemoveOldDungeon();
 
             BuildLevel1();
             BuildLevel2();
@@ -202,10 +214,48 @@ namespace Server.Custom.BritainSewer
             BuildLevel4();
             BuildLevel5();
 
-            DeepSewersSentinel sentinel = new DeepSewersSentinel();
-            sentinel.MoveToWorld( new Point3D( L1X - 4, L1Y - 4, FloorZ ), Map.Felucca );
+            DeepSewersSentinel newSentinel = new DeepSewersSentinel( CurrentBuildVersion );
+            newSentinel.MoveToWorld( new Point3D( L1X - 4, L1Y - 4, FloorZ ), Map.Felucca );
 
-            Console.WriteLine( "[DeepSewers] Dungeon levels, hazards, spawns and transitions initialized." );
+            Console.WriteLine( "[DeepSewers] Dungeon levels, hazards, spawns and transitions initialized (build {0}).", CurrentBuildVersion );
+        }
+
+        private static void RemoveOldDungeon()
+        {
+            const int minX = L1X - 10;
+            const int maxX = L5X + L5W + 10;
+            const int minY = L1Y - 10;
+            const int maxY = L1Y + L1H + 10;
+
+            List<Item> itemsToDelete = new List<Item>();
+
+            foreach ( Item item in World.Items.Values )
+            {
+                if ( item.Map == Map.Felucca && item.X >= minX && item.X <= maxX && item.Y >= minY && item.Y <= maxY
+                    && ( item is Static || item is Teleporter || item is DeepSewersSentinel ) )
+                {
+                    itemsToDelete.Add( item );
+                }
+            }
+
+            for ( int i = 0; i < itemsToDelete.Count; ++i )
+                itemsToDelete[i].Delete();
+
+            List<Mobile> mobilesToDelete = new List<Mobile>();
+
+            foreach ( Mobile m in World.Mobiles.Values )
+            {
+                if ( m.Map == Map.Felucca && m.X >= minX && m.X <= maxX && m.Y >= minY && m.Y <= maxY
+                    && ( m is AcidElemental || m is PoisonElemental || m is Orc || m is OrcishLord || m is OrcishMage || m is OrcCaptain || m is OrcBrute || m is CrystalElemental || m is Quagmire ) )
+                {
+                    mobilesToDelete.Add( m );
+                }
+            }
+
+            for ( int i = 0; i < mobilesToDelete.Count; ++i )
+                mobilesToDelete[i].Delete();
+
+            Console.WriteLine( "[DeepSewers] Old dungeon build removed ({0} items, {1} mobiles).", itemsToDelete.Count, mobilesToDelete.Count );
         }
 
         private static void BuildLevel1()
@@ -265,11 +315,11 @@ namespace Server.Custom.BritainSewer
             BuildRoom( L4X, L4Y, L4W, L4H, false, null );
 
             // Decorative remains of a moongate.
-            PlaceStatic( L4X + 11, L4Y + 9, 3948 );
+            PlaceFloorDecor( L4X + 11, L4Y + 9, 3948 );
 
             int boulderX = L4X + L4W - 2;
             int boulderY = L4Y + 9;
-            PlaceStatic( boulderX, boulderY - 1, 4952 );
+            PlaceFloorDecor( boulderX, boulderY - 1, 4952 );
             AddTeleporter( boulderX, boulderY, L5X + 1, L5Y + 1 );
         }
 
@@ -301,14 +351,13 @@ namespace Server.Custom.BritainSewer
                         }
                     }
 
-                    int floorId = FloorIds[( ( x * 7 ) + ( y * 11 ) ) % FloorIds.Length];
-                    Static floor = new Static( floorId );
+                    Static floor = new Static( StoneFloorId );
                     floor.Movable = false;
 
                     if ( acid )
                         floor.Hue = AcidHue;
 
-                    floor.MoveToWorld( new Point3D( x, y, FloorZ ), Map.Felucca );
+                    floor.MoveToWorld( new Point3D( x, y, FloorItemZ ), Map.Felucca );
                 }
             }
 
@@ -326,6 +375,13 @@ namespace Server.Custom.BritainSewer
         }
 
         private static void PlaceStatic( int x, int y, int itemId )
+        {
+            Static item = new Static( itemId );
+            item.Movable = false;
+            item.MoveToWorld( new Point3D( x, y, FloorItemZ ), Map.Felucca );
+        }
+
+        private static void PlaceFloorDecor( int x, int y, int itemId )
         {
             Static item = new Static( itemId );
             item.Movable = false;
@@ -359,7 +415,7 @@ namespace Server.Custom.BritainSewer
                 {
                     HazardZone zone = Hazards[j];
 
-                    if ( !zone.Contains( player.X, player.Y ) || player.Z < -5 || player.Z > 10 )
+                    if ( !zone.Contains( player.X, player.Y ) || player.Z < 0 || player.Z > 15 )
                         continue;
 
                     ApplyHazard( player, zone.Type );
