@@ -1,5 +1,7 @@
 using System;
 using Server;
+using Server.Custom.Seasons;
+using Server.Items;
 using Server.Mobiles;
 
 namespace Server.Custom
@@ -55,6 +57,29 @@ namespace Server.Custom
             get { return Math.Max(0.0, SoloBalanceConfig.Get("SoloBalance.MonsterDangerMultiplier", 1.10)); }
         }
 
+        public static double NightUndeadDamageMultiplier
+        {
+            get
+            {
+                double value = SoloBalanceConfig.Get("SoloBalance.NightUndeadDamageMultiplier", 1.30);
+                return IsValidMultiplier(value) ? value : 1.30;
+            }
+        }
+
+        public static double NightUndeadDamageTakenMultiplier
+        {
+            get
+            {
+                double value = SoloBalanceConfig.Get("SoloBalance.NightUndeadDamageTakenMultiplier", 0.90);
+                return IsValidMultiplier(value) ? value : 0.90;
+            }
+        }
+
+        private static bool IsValidMultiplier(double value)
+        {
+            return value >= 0.0 && !Double.IsNaN(value) && !Double.IsInfinity(value);
+        }
+
         private static bool IsChampion(BaseCreature bc)
         {
             return bc != null && (bc is BaseChampion || bc.IsChampionSpawn);
@@ -66,6 +91,33 @@ namespace Server.Custom
                 return multiplier;
 
             return multiplier * MonsterDangerMultiplier;
+        }
+
+        public static bool IsUndead(BaseCreature bc)
+        {
+            if (bc == null)
+                return false;
+
+            SlayerEntry undead = SlayerGroup.GetEntryByName(SlayerName.Silver);
+            return undead != null && undead.Slays(bc);
+        }
+
+        private static bool IsPlayerSide(Mobile m)
+        {
+            return m != null && (m.Player || (m is BaseCreature bc && (bc.Controlled || bc.Summoned)));
+        }
+
+        private static bool IsNightUndead(BaseCreature bc)
+        {
+            return IsUndead(bc) && SeasonSystem.IsNight(bc);
+        }
+
+        private static double ApplyNightUndeadDamageMultiplier(BaseCreature bc, double multiplier)
+        {
+            if (IsNightUndead(bc))
+                multiplier *= NightUndeadDamageMultiplier;
+
+            return multiplier;
         }
 
         // Подключаемся после RegenRates.Configure (у него CallPriority(10)),
@@ -297,8 +349,7 @@ namespace Server.Custom
                 return;
 
             // Применяем только если цель — игрок или его подконтрольный/призванный питомец
-            bool isPlayerSide = defender.Player || (defender is BaseCreature pet && (pet.Controlled || pet.Summoned));
-            if (!isPlayerSide)
+            if (!IsPlayerSide(defender))
                 return;
 
             double multiplier = RegularDamageMultiplier;
@@ -309,6 +360,24 @@ namespace Server.Custom
                 multiplier = ParagonDamageMultiplier;
 
             multiplier = ApplyMonsterDangerMultiplier(attacker, multiplier);
+            multiplier = ApplyNightUndeadDamageMultiplier(attacker, multiplier);
+
+            damage = Math.Max(1, (int)Math.Round(damage * multiplier));
+        }
+
+        // 2b. Ночное усиление нежити: она получает меньше урона от игрока и его питомцев
+        public static void ScaleIncomingDamage(BaseCreature defender, Mobile attacker, ref int damage)
+        {
+            if (!IsValidTarget(defender) || attacker == null || damage <= 1)
+                return;
+
+            if (!IsPlayerSide(attacker) || !IsNightUndead(defender))
+                return;
+
+            double multiplier = NightUndeadDamageTakenMultiplier;
+
+            if (multiplier == 1.0)
+                return;
 
             damage = Math.Max(1, (int)Math.Round(damage * multiplier));
         }

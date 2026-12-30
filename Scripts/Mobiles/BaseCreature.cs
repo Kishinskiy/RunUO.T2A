@@ -1196,6 +1196,7 @@ namespace Server.Mobiles
 
 		public virtual void AlterSpellDamageFrom( Mobile from, ref int damage )
 		{
+			Server.Custom.SoloBalanceHealth.ScaleIncomingDamage( this, from, ref damage );
 		}
 
 		public virtual void AlterSpellDamageTo( Mobile to, ref int damage )
@@ -1205,6 +1206,7 @@ namespace Server.Mobiles
 
 		public virtual void AlterMeleeDamageFrom( Mobile from, ref int damage )
 		{
+			Server.Custom.SoloBalanceHealth.ScaleIncomingDamage( this, from, ref damage );
 		}
 
 		public virtual void AlterMeleeDamageTo( Mobile to, ref int damage )
