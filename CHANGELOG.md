@@ -2,6 +2,19 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Случайное оружие у наёмников
+
+### Добавлено
+
+- В `BaseMercenary` стартовое вооружение теперь выбирается случайно из пула, подходящего навыку класса: `Knight` и `Paladin` получают мечи, топоры и древковое оружие (`Broadsword`, `Longsword`, `ThinLongsword`, `VikingSword`, `Cutlass`, `Scimitar`, `Katana`, `Axe`, `BattleAxe`, `DoubleAxe`, `ExecutionersAxe`, `LargeBattleAxe`, `TwoHandedAxe`, `Bardiche`, `Halberd`); `Thief` — `Dagger`, `Kryss`, `ShortSpear`, `Spear`, `WarFork` или `TribalSpear`; `Ranger` — `Bow`, `Crossbow` или `HeavyCrossbow`; `Mage` — `GnarledStaff`, `QuarterStaff` или `BlackStaff`; `Bard` — `Tambourine`, `TambourineTassel`, `Drums`, `Harp`, `Lute` или `LapHarp`.
+- `Knight` добавляет `BronzeShield` только к одноручному оружию; при двуручном мече, топоре или древковом оружии щит не создаётся.
+- `Ranger` получает 40 стрел для лука или 40 болтов для арбалета; выбранное оружие и боеприпасы входят в экипировку/рюкзак и сохраняются системой выкупа.
+
+### Исправлено
+
+- `ArcherAI` проверяет наличие боеприпасов по типу оружия (`BaseRanged.AmmoType`), а не только `Arrow`, поэтому NPC с арбалетом корректно используют болты и не убегают без стрел.
+- Обновлены `README.md`, `CHANGELOG.md` и `Scripts/Custom/MercenarySystem/README.md`.
+
 ## [2026-12-30] — Спавны капитанов наёмников в Nerun's Distro
 
 ### Добавлено

@@ -10,6 +10,36 @@ namespace Server.Custom.MercenarySystem
 {
 	public class BaseMercenary : BaseHire
 	{
+		private static readonly Type[] SwordsmanWeaponTypes = new Type[]
+		{
+			typeof( Broadsword ), typeof( Longsword ), typeof( ThinLongsword ), typeof( VikingSword ),
+			typeof( Cutlass ), typeof( Scimitar ), typeof( Katana ),
+			typeof( Axe ), typeof( BattleAxe ), typeof( DoubleAxe ), typeof( ExecutionersAxe ),
+			typeof( LargeBattleAxe ), typeof( TwoHandedAxe ), typeof( Bardiche ), typeof( Halberd )
+		};
+
+		private static readonly Type[] ThiefWeaponTypes = new Type[]
+		{
+			typeof( Dagger ), typeof( Kryss ), typeof( ShortSpear ), typeof( Spear ),
+			typeof( WarFork ), typeof( TribalSpear )
+		};
+
+		private static readonly Type[] ArcherWeaponTypes = new Type[]
+		{
+			typeof( Bow ), typeof( Crossbow ), typeof( HeavyCrossbow )
+		};
+
+		private static readonly Type[] MageStaffTypes = new Type[]
+		{
+			typeof( GnarledStaff ), typeof( QuarterStaff ), typeof( BlackStaff )
+		};
+
+		private static readonly Type[] BardInstrumentTypes = new Type[]
+		{
+			typeof( Tambourine ), typeof( TambourineTassel ), typeof( Drums ),
+			typeof( Harp ), typeof( Lute ), typeof( LapHarp )
+		};
+
 		private MercenaryClass m_Class;
 		private MercenaryProgression m_Progression;
 
@@ -119,8 +149,12 @@ namespace Server.Custom.MercenarySystem
 				SetStr( 150 ); SetDex( 80 ); SetInt( 50 ); SetHits( 180 ); SetDamage( 15, 25 );
 				SetSkill( SkillName.Swords, 70.0 ); SetSkill( SkillName.Tactics, 70.0 ); SetSkill( SkillName.Anatomy, 50.0 ); SetSkill( SkillName.Parry, 60.0 );
 				AddItem( new PlateChest { Movable = true } );
-				AddItem( new VikingSword { Movable = true } );
-				AddItem( new BronzeShield { Movable = true } );
+
+				BaseWeapon knightWeapon = CreateRandomWeapon( SwordsmanWeaponTypes );
+				AddItem( knightWeapon );
+
+				if ( knightWeapon.Layer != Layer.TwoHanded )
+					AddItem( new BronzeShield { Movable = true } );
 			}
 			else if ( mClass == MercenaryClass.Mage )
 			{
@@ -129,7 +163,7 @@ namespace Server.Custom.MercenarySystem
 				SetStr( 80 ); SetDex( 80 ); SetInt( 150 ); SetHits( 90 ); SetMana( 300 ); SetDamage( 10, 15 );
 				SetSkill( SkillName.Magery, 80.0 ); SetSkill( SkillName.EvalInt, 80.0 ); SetSkill( SkillName.Meditation, 80.0 ); SetSkill( SkillName.Wrestling, 50.0 );
 				AddItem( new Robe { Movable = true, Hue = 2418 } );
-				AddItem( new GnarledStaff { Movable = true } );
+				AddItem( CreateRandomItem( MageStaffTypes ) );
 			}
 			else if ( mClass == MercenaryClass.Ranger )
 			{
@@ -138,7 +172,19 @@ namespace Server.Custom.MercenarySystem
 				SetStr( 100 ); SetDex( 150 ); SetInt( 50 ); SetHits( 120 ); SetDamage( 20, 30 );
 				SetSkill( SkillName.Archery, 80.0 ); SetSkill( SkillName.Tactics, 70.0 ); SetSkill( SkillName.Anatomy, 70.0 );
 				AddItem( new LeatherChest { Movable = true } );
-				AddItem( new Bow { Movable = true } );
+
+				BaseWeapon rangerWeapon = CreateRandomWeapon( ArcherWeaponTypes );
+				AddItem( rangerWeapon );
+
+				BaseRanged ranged = rangerWeapon as BaseRanged;
+
+				if ( ranged != null )
+				{
+					if ( ranged.AmmoType == typeof( Bolt ) )
+						PackItem( new Bolt( 40 ) );
+					else
+						PackItem( new Arrow( 40 ) );
+				}
 			}
 			else if ( mClass == MercenaryClass.Bard )
 			{
@@ -147,7 +193,7 @@ namespace Server.Custom.MercenarySystem
 				SetStr( 100 ); SetDex( 100 ); SetInt( 100 ); SetHits( 132 ); SetDamage( 12, 18 );
 				SetSkill( SkillName.Musicianship, 80.0 ); SetSkill( SkillName.Discordance, 80.0 ); SetSkill( SkillName.Magery, 60.0 );
 				AddItem( new JesterSuit { Movable = true, Hue = 1161 } );
-				AddItem( new Tambourine { Movable = true } );
+				AddItem( CreateRandomItem( BardInstrumentTypes ) );
 			}
 			else if ( mClass == MercenaryClass.Thief )
 			{
@@ -155,7 +201,7 @@ namespace Server.Custom.MercenarySystem
 				SetStr( 90 ); SetDex( 160 ); SetInt( 50 ); SetHits( 120 ); SetDamage( 18, 28 );
 				SetSkill( SkillName.Fencing, 85.0 ); SetSkill( SkillName.Tactics, 75.0 ); SetSkill( SkillName.Stealth, 80.0 );
 				AddItem( new LeatherChest { Movable = true, Hue = 1109 } );
-				AddItem( new Dagger { Movable = true } );
+				AddItem( CreateRandomWeapon( ThiefWeaponTypes ) );
 			}
 			else if ( mClass == MercenaryClass.Paladin )
 			{
@@ -163,8 +209,18 @@ namespace Server.Custom.MercenarySystem
 				SetStr( 140 ); SetDex( 90 ); SetInt( 70 ); SetHits( 192 ); SetDamage( 20, 30 );
 				SetSkill( SkillName.Swords, 80.0 ); SetSkill( SkillName.Tactics, 75.0 ); SetSkill( SkillName.Healing, 75.0 ); SetSkill( SkillName.Anatomy, 70.0 ); SetSkill( SkillName.Parry, 70.0 ); SetSkill( SkillName.MagicResist, 50.0 );
 				AddItem( new PlateChest { Movable = true, Hue = 1266 } );
-				AddItem( new Broadsword { Movable = true } );
+				AddItem( CreateRandomWeapon( SwordsmanWeaponTypes ) );
 			}
+		}
+
+		private static BaseWeapon CreateRandomWeapon( Type[] types )
+		{
+			return (BaseWeapon)CreateRandomItem( types );
+		}
+
+		private static Item CreateRandomItem( Type[] types )
+		{
+			return (Item)Activator.CreateInstance( types[Utility.Random( types.Length )] );
 		}
 
 		private void ClearStarterItems()

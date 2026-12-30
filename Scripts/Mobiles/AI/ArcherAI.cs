@@ -67,8 +67,13 @@ namespace Server.Mobiles
 
 			// When we have no ammo, we flee
 			Container pack = m_Mobile.Backpack;
+			Type ammoType = typeof( Arrow );
+			BaseRanged ranged = m_Mobile.Weapon as BaseRanged;
 
-			if ( pack == null || pack.FindItemByType( typeof( Arrow ) ) == null )
+			if ( ranged != null )
+				ammoType = ranged.AmmoType;
+
+			if ( pack == null || pack.FindItemByType( ammoType ) == null )
 			{
 				Action = ActionType.Flee;
 				return true;
