@@ -12,12 +12,19 @@ namespace Server.Custom.Ilshenar
 		private const string MigrationMarkerFileName = "IlshenarEnabled.v1.initialized";
 		private const int MosaicMinZ = 10;
 		private const int MosaicMaxZ = 25;
+		private const int ShrineReturnRange = 15;
+		private const int ShrineMaxZDelta = 20;
 
 		private sealed class VirtuePortal
 		{
 			public readonly VirtueName Virtue;
 			public readonly int MinX, MaxX, MinY, MaxY;
 			public readonly Point3D Destination;
+
+			public Point3D ReturnPoint
+			{
+				get { return new Point3D( MinX, MinY, 15 ); }
+			}
 
 			public VirtuePortal( VirtueName virtue, int minX, int maxX, int minY, int maxY, int x, int y, int z )
 			{
@@ -63,17 +70,29 @@ namespace Server.Custom.Ilshenar
 
 			Mobile from = e.Mobile;
 
-			if ( from == null || !from.Player || !from.Alive || from.Map != Map.Felucca )
-				return;
-
-			VirtuePortal portal = FindPortal( from );
-
-			if ( portal == null )
+			if ( from == null || !from.Player || !from.Alive )
 				return;
 
 			string speech = e.Speech == null ? String.Empty : e.Speech.Trim();
 
 			if ( speech.Length == 0 )
+				return;
+
+			if ( from.Map == Map.Felucca )
+			{
+				HandleChamberSpeech( e, from, speech );
+				return;
+			}
+
+			if ( from.Map == Map.Ilshenar )
+				HandleIlshenarSpeech( e, from, speech );
+		}
+
+		private static void HandleChamberSpeech( SpeechEventArgs e, Mobile from, string speech )
+		{
+			VirtuePortal portal = FindPortal( from );
+
+			if ( portal == null )
 				return;
 
 			string expected = GetMantra( portal.Virtue );
@@ -105,6 +124,35 @@ namespace Server.Custom.Ilshenar
 			}
 		}
 
+		private static void HandleIlshenarSpeech( SpeechEventArgs e, Mobile from, string speech )
+		{
+			VirtuePortal shrine = FindIlshenarShrine( from );
+
+			if ( shrine == null )
+				return;
+
+			string expected = GetMantra( shrine.Virtue );
+
+			if ( expected != null && String.Equals( speech, expected, StringComparison.OrdinalIgnoreCase ) )
+			{
+				e.Handled = true;
+				TeleportFromVirtue( from, shrine );
+				return;
+			}
+
+			for ( int i = 0; i < Portals.Length; ++i )
+			{
+				string otherMantra = GetMantra( Portals[i].Virtue );
+
+				if ( otherMantra != null && String.Equals( speech, otherMantra, StringComparison.OrdinalIgnoreCase ) )
+				{
+					e.Handled = true;
+					from.SendMessage( 0x22, "Вы находитесь у святилища {0}. Его мантра — {1}.", shrine.Virtue, expected );
+					return;
+				}
+			}
+		}
+
 		private static VirtuePortal FindPortal( Mobile from )
 		{
 			if ( from.Z < MosaicMinZ || from.Z > MosaicMaxZ )
@@ -115,6 +163,26 @@ namespace Server.Custom.Ilshenar
 				VirtuePortal portal = Portals[i];
 
 				if ( from.X >= portal.MinX && from.X <= portal.MaxX && from.Y >= portal.MinY && from.Y <= portal.MaxY )
+					return portal;
+			}
+
+			return null;
+		}
+
+		private static VirtuePortal FindIlshenarShrine( Mobile from )
+		{
+			if ( from.Map != Map.Ilshenar )
+				return null;
+
+			for ( int i = 0; i < Portals.Length; ++i )
+			{
+				VirtuePortal portal = Portals[i];
+				Point3D destination = portal.Destination;
+
+				if ( Math.Abs( from.Z - destination.Z ) > ShrineMaxZDelta )
+					continue;
+
+				if ( from.InRange( new Point2D( destination.X, destination.Y ), ShrineReturnRange ) )
 					return portal;
 			}
 
@@ -151,6 +219,25 @@ namespace Server.Custom.Ilshenar
 			Effects.PlaySound( source, sourceMap, 0x1FE );
 			Effects.PlaySound( destination, map, 0x1FE );
 			from.SendMessage( 0x35, "Изображение {0} вспыхивает, и вы переноситесь к святилищу {0} в Ильшенаре.", portal.Virtue );
+		}
+
+		private static void TeleportFromVirtue( Mobile from, VirtuePortal portal )
+		{
+			Map map = Map.Felucca;
+			Point3D destination = portal.ReturnPoint;
+
+			BaseCreature.TeleportPets( from, destination, map );
+
+			Point3D source = from.Location;
+			Map sourceMap = from.Map;
+
+			from.Combatant = null;
+			from.Warmode = false;
+			from.MoveToWorld( destination, map );
+
+			Effects.PlaySound( source, sourceMap, 0x1FE );
+			Effects.PlaySound( destination, map, 0x1FE );
+			from.SendMessage( 0x35, "Святилище {0} откликается на вашу мантру, и вы возвращаетесь в Зал Добродетелей Британии.", portal.Virtue );
 		}
 
 		private static void EnsureIlshenarDecoration()
