@@ -25,23 +25,10 @@ namespace Server
 	{
 		public static SaveStrategy Acquire()
 		{
-			if (Core.MultiProcessor)
-			{
-				int processorCount = Core.ProcessorCount;
-
-				if (processorCount > 2)
-				{
-					return new DynamicSaveStrategy();
-				}
-				else
-				{
-					return new DualSaveStrategy();
-				}
-			}
-			else
-			{
-				return new StandardSaveStrategy();
-			}
+			// Dynamic/Parallel save strategies use Mono's ConcurrentBag/Parallel.ForEach
+			// and can deadlock during world save (e.g. Hashtable.putEntry spin).
+			// Use the deterministic sequential strategy on all platforms.
+			return new StandardSaveStrategy();
 		}
 
 		public abstract string Name { get; }
