@@ -75,6 +75,24 @@ namespace Server.Custom
             }
         }
 
+        public static double FullMoonDamageMultiplier
+        {
+            get
+            {
+                double value = SoloBalanceConfig.Get("SoloBalance.FullMoonDamageMultiplier", 1.50);
+                return IsValidMultiplier(value) ? value : 1.50;
+            }
+        }
+
+        public static double FullMoonDamageTakenMultiplier
+        {
+            get
+            {
+                double value = SoloBalanceConfig.Get("SoloBalance.FullMoonDamageTakenMultiplier", 0.80);
+                return IsValidMultiplier(value) ? value : 0.80;
+            }
+        }
+
         private static bool IsValidMultiplier(double value)
         {
             return value >= 0.0 && !Double.IsNaN(value) && !Double.IsInfinity(value);
@@ -112,10 +130,54 @@ namespace Server.Custom
             return IsUndead(bc) && SeasonSystem.IsNight(bc);
         }
 
+        public static bool IsDemon(BaseCreature bc)
+        {
+            return bc is Daemon
+                || bc is Balron
+                || bc is Imp
+                || bc is IceFiend
+                || bc is Succubus
+                || bc is Efreet
+                || bc is HellHound
+                || bc is HellCat
+                || bc is PredatorHellCat
+                || bc is Gargoyle
+                || bc is FireGargoyle
+                || bc is StoneGargoyle;
+        }
+
+        public static bool IsWolfkin(BaseCreature bc)
+        {
+            if (bc == null)
+                return false;
+
+            for (Type t = bc.GetType(); t != null && t != typeof(BaseCreature); t = t.BaseType)
+            {
+                if (t.Name.IndexOf("Wolf", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsFullMoonEmpowered(BaseCreature bc)
+        {
+            if (bc == null || (!IsDemon(bc) && !IsWolfkin(bc)))
+                return false;
+
+            if (!SeasonSystem.IsNight(bc))
+                return false;
+
+            return Clock.GetMoonPhase(bc.Map, bc.X) == MoonPhase.FullMoon;
+        }
+
         private static double ApplyNightUndeadDamageMultiplier(BaseCreature bc, double multiplier)
         {
             if (IsNightUndead(bc))
                 multiplier *= NightUndeadDamageMultiplier;
+
+            if (IsFullMoonEmpowered(bc))
+                multiplier *= FullMoonDamageMultiplier;
 
             return multiplier;
         }
@@ -365,16 +427,23 @@ namespace Server.Custom
             damage = Math.Max(1, (int)Math.Round(damage * multiplier));
         }
 
-        // 2b. Ночное усиление нежити: она получает меньше урона от игрока и его питомцев
+        // 2b. Ночное усиление нежити и полнолунное усиление демонов/волков:
+        //     они получают меньше урона от игрока и его питомцев
         public static void ScaleIncomingDamage(BaseCreature defender, Mobile attacker, ref int damage)
         {
             if (!IsValidTarget(defender) || attacker == null || damage <= 1)
                 return;
 
-            if (!IsPlayerSide(attacker) || !IsNightUndead(defender))
+            if (!IsPlayerSide(attacker))
                 return;
 
-            double multiplier = NightUndeadDamageTakenMultiplier;
+            double multiplier = 1.0;
+
+            if (IsNightUndead(defender))
+                multiplier *= NightUndeadDamageTakenMultiplier;
+
+            if (IsFullMoonEmpowered(defender))
+                multiplier *= FullMoonDamageTakenMultiplier;
 
             if (multiplier == 1.0)
                 return;
