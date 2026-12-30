@@ -5,12 +5,35 @@ namespace Server.Misc
 {
     public class FoodDecayTimer : Timer
 	{
-		private const string ThirstOverheadMessage = "*coughs*";
-		private const string HungerOverheadMessage = "I am hungry.";
+		private static readonly string[] HungerMessages = new string[]
+		{
+			"Я хочу есть...",
+			"Я умираю от голода...",
+			"Мне срочно нужна еда..."
+		};
+
+		private static readonly string[] ThirstMessages = new string[]
+		{
+			"Я хочу пить...",
+			"Меня мучает жажда...",
+			"Мне срочно нужна вода..."
+		};
+
+		private static readonly string[] BothMessages = new string[]
+		{
+			"Я хочу есть и пить...",
+			"Мне срочно нужны еда и вода..."
+		};
 
 		public static void Initialize()
 		{
 			new FoodDecayTimer().Start();
+			new HungerThirstReminderTimer( NextReminderDelay() ).Start();
+		}
+
+		private static TimeSpan NextReminderDelay()
+		{
+			return TimeSpan.FromSeconds( Utility.Random( 120, 61 ) );
 		}
 
 		public FoodDecayTimer() : base( TimeSpan.FromMinutes( 5 ), TimeSpan.FromMinutes( 5 ) )
@@ -31,15 +54,41 @@ namespace Server.Misc
 
 				HungerDecay( m );
 				ThirstDecay( m );
+			}
+		}
 
-				if ( m == null || !m.Alive )
+		public static void SendHungerThirstReminders()
+		{
+			foreach ( NetState state in NetState.Instances )
+			{
+				Mobile m = state.Mobile;
+
+				if ( m == null || m.Deleted || !m.Alive )
 					continue;
 
-				if ( m.Thirst <= 0 )
-					m.PublicOverheadMessage( MessageType.Regular, 0x3B2, true, ThirstOverheadMessage );
+				bool hungry = m.Hunger <= 0;
+				bool thirsty = m.Thirst <= 0;
 
-				if ( m.Hunger <= 0 )
-					m.PublicOverheadMessage( MessageType.Regular, 0x3B2, true, HungerOverheadMessage );
+				if ( hungry && thirsty )
+					m.Say( BothMessages[Utility.Random( BothMessages.Length )] );
+				else if ( hungry )
+					m.Say( HungerMessages[Utility.Random( HungerMessages.Length )] );
+				else if ( thirsty )
+					m.Say( ThirstMessages[Utility.Random( ThirstMessages.Length )] );
+			}
+		}
+
+		private class HungerThirstReminderTimer : Timer
+		{
+			public HungerThirstReminderTimer( TimeSpan delay ) : base( delay )
+			{
+				Priority = TimerPriority.OneMinute;
+			}
+
+			protected override void OnTick()
+			{
+				SendHungerThirstReminders();
+				new HungerThirstReminderTimer( NextReminderDelay() ).Start();
 			}
 		}
 
