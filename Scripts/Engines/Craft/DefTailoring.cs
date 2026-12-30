@@ -189,21 +189,27 @@ namespace Server.Engines.Craft
 			#region Warm Clothing
 			index = AddCraft( typeof( WarmHat ), "Тёплая одежда", "Меховая шапка", 30.0, 55.0, typeof( Cloth ), 1044286, 8, 1044287 );
 			AddRes( index, typeof( Leather ), 1044462, 2, 1044463 );
+			AddRes( index, typeof( Wool ), "Шерсть", 4, "Недостаточно шерсти для крафта." );
 
 			index = AddCraft( typeof( WarmGloves ), "Тёплая одежда", "Тёплые меховые перчатки", 35.0, 60.0, typeof( Leather ), 1044462, 4, 1044463 );
 			AddRes( index, typeof( Cloth ), 1044286, 1, 1044287 );
+			AddRes( index, typeof( Wool ), "Шерсть", 2, "Недостаточно шерсти для крафта." );
 
 			index = AddCraft( typeof( WarmLeggings ), "Тёплая одежда", "Тёплые меховые штаны", 40.0, 65.0, typeof( Cloth ), 1044286, 10, 1044287 );
 			AddRes( index, typeof( Leather ), 1044462, 2, 1044463 );
+			AddRes( index, typeof( Wool ), "Шерсть", 5, "Недостаточно шерсти для крафта." );
 
 			index = AddCraft( typeof( WarmJacket ), "Тёплая одежда", "Тёплая меховая куртка", 45.0, 70.0, typeof( Cloth ), 1044286, 12, 1044287 );
 			AddRes( index, typeof( Leather ), 1044462, 3, 1044463 );
+			AddRes( index, typeof( Wool ), "Шерсть", 6, "Недостаточно шерсти для крафта." );
 
 			index = AddCraft( typeof( WarmBoots ), "Тёплая одежда", "Тёплые меховые сапоги", 45.0, 70.0, typeof( Leather ), 1044462, 6, 1044463 );
 			AddRes( index, typeof( Cloth ), 1044286, 2, 1044287 );
+			AddRes( index, typeof( Wool ), "Шерсть", 2, "Недостаточно шерсти для крафта." );
 
 			index = AddCraft( typeof( WarmCloak ), "Тёплая одежда", "Тёплый меховой плащ", 55.0, 80.0, typeof( Cloth ), 1044286, 16, 1044287 );
 			AddRes( index, typeof( Leather ), 1044462, 5, 1044463 );
+			AddRes( index, typeof( Wool ), "Шерсть", 8, "Недостаточно шерсти для крафта." );
 			#endregion
 
 			#region Rain Clothing
