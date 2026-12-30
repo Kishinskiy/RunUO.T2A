@@ -56,7 +56,16 @@ namespace Server.Custom.MercenarySystem
 
 		protected override BaseAI ForcedAI
 		{
-			get { return IsRangedCaster ? new MercenaryMageAI( this ) : null; }
+			get
+			{
+				if ( m_Class == MercenaryClass.Bard )
+					return new MercenaryBardAI( this );
+
+				if ( m_Class == MercenaryClass.Mage )
+					return new MercenaryMageAI( this );
+
+				return null;
+			}
 		}
 
 		[CommandProperty( AccessLevel.GameMaster )]
@@ -202,9 +211,11 @@ namespace Server.Custom.MercenarySystem
 				AI = AIType.AI_Mage;
 				RangeFight = 6;
 				SetStr( 100 ); SetDex( 100 ); SetInt( 100 ); SetHits( 132 ); SetDamage( 12, 18 );
-				SetSkill( SkillName.Musicianship, 80.0 ); SetSkill( SkillName.Discordance, 80.0 ); SetSkill( SkillName.Magery, 60.0 );
+				SetSkill( SkillName.Musicianship, 80.0 ); SetSkill( SkillName.Discordance, 80.0 );
+				SetSkill( SkillName.Provocation, 70.0 ); SetSkill( SkillName.Peacemaking, 70.0 );
+				SetSkill( SkillName.Magery, 60.0 );
 				AddItem( new JesterSuit { Movable = true, Hue = 1161 } );
-				AddItem( CreateRandomItem( BardInstrumentTypes ) );
+				PackItem( CreateRandomItem( BardInstrumentTypes ) );
 			}
 			else if ( mClass == MercenaryClass.Thief )
 			{
@@ -234,6 +245,38 @@ namespace Server.Custom.MercenarySystem
 		private static Item CreateRandomItem( Type[] types )
 		{
 			return (Item)Activator.CreateInstance( types[Utility.Random( types.Length )] );
+		}
+
+		internal BaseInstrument EnsureBardInstrument()
+		{
+			Container pack = Backpack;
+
+			if ( pack != null )
+			{
+				BaseInstrument instrument = pack.FindItemByType( typeof( BaseInstrument ), true ) as BaseInstrument;
+
+				if ( instrument != null )
+					return instrument;
+			}
+
+			foreach ( Item item in new List<Item>( Items ) )
+			{
+				BaseInstrument instrument = item as BaseInstrument;
+
+				if ( instrument != null && !instrument.Deleted )
+				{
+					RemoveItem( instrument );
+					PackItem( instrument );
+					return instrument;
+				}
+			}
+
+			BaseInstrument created = CreateRandomItem( BardInstrumentTypes ) as BaseInstrument;
+
+			if ( created != null )
+				PackItem( created );
+
+			return created;
 		}
 
 		private void ClearStarterItems()
@@ -409,7 +452,7 @@ namespace Server.Custom.MercenarySystem
 		public override void Serialize( GenericWriter writer )
 		{
 			base.Serialize( writer );
-			writer.Write( (int)1 );
+			writer.Write( (int)2 );
 			writer.Write( (int)m_Class );
 			writer.Write( (int)m_Progression.Level );
 			writer.Write( (int)m_Progression.Experience );
@@ -447,6 +490,17 @@ namespace Server.Custom.MercenarySystem
 
 				if ( Backpack != null && Backpack.FindItemByType( typeof( Lockpick ) ) == null )
 					PackItem( new Lockpick( MercenaryCommands.StarterLockpickAmount ) );
+			}
+
+			if ( version < 2 && m_Class == MercenaryClass.Bard )
+			{
+				if ( Skills[SkillName.Provocation].Base < 70.0 )
+					Skills[SkillName.Provocation].Base = 70.0;
+
+				if ( Skills[SkillName.Peacemaking].Base < 70.0 )
+					Skills[SkillName.Peacemaking].Base = 70.0;
+
+				EnsureBardInstrument();
 			}
 
 			foreach ( Item item in Items )

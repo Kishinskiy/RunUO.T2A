@@ -251,6 +251,9 @@ namespace Server.Custom.MercenarySystem
 			if ( merc.Class == MercenaryClass.Thief && merc.Backpack != null && merc.Backpack.FindItemByType( typeof( Lockpick ) ) == null )
 				merc.PackItem( new Lockpick( MercenaryCommands.StarterLockpickAmount ) );
 
+			if ( merc.Class == MercenaryClass.Bard )
+				merc.EnsureBardInstrument();
+
 			merc.MoveToWorld( owner.Location, owner.Map );
 
 			if ( !merc.SetControlMaster( owner ) )
