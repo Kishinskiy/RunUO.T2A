@@ -1909,6 +1909,7 @@
     <Compile Include=".\Custom\MercenarySystem\MercenaryContract.cs" />
     <Compile Include=".\Custom\MercenarySystem\MercenaryDatabase.cs" />
     <Compile Include=".\Custom\MercenarySystem\MercenaryRescueSystem.cs" />
+    <Compile Include=".\Custom\BritainSewer\BritainSewerSecret.cs" />
     <Compile Include=".\Custom\MerchantBot\BaseMerchantBot.cs" />
     <Compile Include=".\Custom\MerchantBot\GuildMerchants.cs" />
     <Compile Include=".\Customs\Nerun's Distro\New\Commands\SpawnGen.cs" />

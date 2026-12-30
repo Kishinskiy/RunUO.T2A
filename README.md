@@ -355,6 +355,7 @@ DataPath: /Users/oleg/UOClients/UOAOS
 - `Config/HolidayEvents.cfg` — даты и переключатели автоматических сезонных событий Holiday Stuff.
 - `Scripts/Custom/MercenarySystem/` — наёмники: классы, контракты, капитаны, прогрессия, выкуп павших и сохранение `Saves/Custom/MercenaryRescue.bin`; команда `[GenMercenaryCaptains`.
 - `Data/Monsters/felucca/MercenaryCaptains.map` — карта спавнов капитанов наёмников для Nerun's Distro (SpawnID `229`).
+- `Scripts/Custom/BritainSewer/` — секрет канализации Британии: произнесение `charvory` у знака (`6049, 1430`) телепортирует в Deep Sewers, повторное `charvory` возвращает к знаку.
 - `Scripts/Custom/MerchantBot/` — торговцы MerchantBot: 12 профессий, 4 уровня, динамический ассортимент, скупка предметов у игроков и рыночная спекуляция; `BaseMerchantBot`, `GuildMerchants`.
 - `Data/Monsters/felucca/MerchantBots.map` — карта спавнов торговцев MerchantBot для Nerun's Distro (SpawnID `230`).
 - `Scripts/Custom/SmartNpcSystem/` — живые NPC, реплики, торговля/обучение/сопровождение и случайные поручения.
