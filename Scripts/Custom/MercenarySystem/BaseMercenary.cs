@@ -167,7 +167,6 @@ namespace Server.Custom.MercenarySystem
 			{
 				AI = AIType.AI_Melee;
 				SetStr( 150 ); SetDex( 80 ); SetInt( 50 ); SetHits( 180 ); SetDamage( 15, 25 );
-				SetSkill( SkillName.Swords, 70.0 ); SetSkill( SkillName.Tactics, 70.0 ); SetSkill( SkillName.Anatomy, 50.0 ); SetSkill( SkillName.Parry, 60.0 );
 				AddItem( new PlateChest { Movable = true } );
 
 				BaseWeapon knightWeapon = CreateRandomWeapon( SwordsmanWeaponTypes );
@@ -181,7 +180,6 @@ namespace Server.Custom.MercenarySystem
 				AI = AIType.AI_Mage;
 				RangeFight = 6;
 				SetStr( 80 ); SetDex( 80 ); SetInt( 150 ); SetHits( 90 ); SetMana( 300 ); SetDamage( 10, 15 );
-				SetSkill( SkillName.Magery, 80.0 ); SetSkill( SkillName.EvalInt, 80.0 ); SetSkill( SkillName.Meditation, 80.0 ); SetSkill( SkillName.Wrestling, 50.0 );
 				AddItem( new Robe { Movable = true, Hue = 2418 } );
 				AddItem( CreateRandomItem( MageStaffTypes ) );
 			}
@@ -190,7 +188,6 @@ namespace Server.Custom.MercenarySystem
 				AI = AIType.AI_Archer;
 				RangeFight = 6;
 				SetStr( 100 ); SetDex( 150 ); SetInt( 50 ); SetHits( 120 ); SetDamage( 20, 30 );
-				SetSkill( SkillName.Archery, 80.0 ); SetSkill( SkillName.Tactics, 70.0 ); SetSkill( SkillName.Anatomy, 70.0 );
 				AddItem( new LeatherChest { Movable = true } );
 
 				BaseWeapon rangerWeapon = CreateRandomWeapon( ArcherWeaponTypes );
@@ -211,9 +208,6 @@ namespace Server.Custom.MercenarySystem
 				AI = AIType.AI_Mage;
 				RangeFight = 6;
 				SetStr( 100 ); SetDex( 100 ); SetInt( 100 ); SetHits( 132 ); SetDamage( 12, 18 );
-				SetSkill( SkillName.Musicianship, 80.0 ); SetSkill( SkillName.Discordance, 80.0 );
-				SetSkill( SkillName.Provocation, 70.0 ); SetSkill( SkillName.Peacemaking, 70.0 );
-				SetSkill( SkillName.Magery, 60.0 );
 				AddItem( new JesterSuit { Movable = true, Hue = 1161 } );
 				PackItem( CreateRandomItem( BardInstrumentTypes ) );
 			}
@@ -221,8 +215,6 @@ namespace Server.Custom.MercenarySystem
 			{
 				AI = AIType.AI_Melee;
 				SetStr( 90 ); SetDex( 160 ); SetInt( 50 ); SetHits( 120 ); SetDamage( 18, 28 );
-				SetSkill( SkillName.Fencing, 85.0 ); SetSkill( SkillName.Tactics, 75.0 ); SetSkill( SkillName.Stealth, 80.0 );
-				SetSkill( SkillName.Lockpicking, 30.0 ); SetSkill( SkillName.RemoveTrap, 20.0 ); SetSkill( SkillName.DetectHidden, 30.0 );
 				AddItem( new LeatherChest { Movable = true, Hue = 1109 } );
 				AddItem( CreateRandomWeapon( ThiefWeaponTypes ) );
 				PackItem( new Lockpick( MercenaryCommands.StarterLockpickAmount ) );
@@ -231,10 +223,11 @@ namespace Server.Custom.MercenarySystem
 			{
 				AI = AIType.AI_Melee;
 				SetStr( 140 ); SetDex( 90 ); SetInt( 70 ); SetHits( 192 ); SetDamage( 20, 30 );
-				SetSkill( SkillName.Swords, 80.0 ); SetSkill( SkillName.Tactics, 75.0 ); SetSkill( SkillName.Healing, 75.0 ); SetSkill( SkillName.Anatomy, 70.0 ); SetSkill( SkillName.Parry, 70.0 ); SetSkill( SkillName.MagicResist, 50.0 );
 				AddItem( new PlateChest { Movable = true, Hue = 1266 } );
 				AddItem( CreateRandomWeapon( SwordsmanWeaponTypes ) );
 			}
+
+			MercenarySkillTemplate.ApplyStartingSkills( this, mClass );
 		}
 
 		private static BaseWeapon CreateRandomWeapon( Type[] types )
@@ -452,7 +445,7 @@ namespace Server.Custom.MercenarySystem
 		public override void Serialize( GenericWriter writer )
 		{
 			base.Serialize( writer );
-			writer.Write( (int)2 );
+			writer.Write( (int)3 );
 			writer.Write( (int)m_Class );
 			writer.Write( (int)m_Progression.Level );
 			writer.Write( (int)m_Progression.Experience );
@@ -479,29 +472,15 @@ namespace Server.Custom.MercenarySystem
 
 			if ( version < 1 && m_Class == MercenaryClass.Thief )
 			{
-				if ( Skills[SkillName.Lockpicking].Base < 30.0 )
-					Skills[SkillName.Lockpicking].Base = 30.0;
-
-				if ( Skills[SkillName.RemoveTrap].Base < 20.0 )
-					Skills[SkillName.RemoveTrap].Base = 20.0;
-
-				if ( Skills[SkillName.DetectHidden].Base < 30.0 )
-					Skills[SkillName.DetectHidden].Base = 30.0;
-
 				if ( Backpack != null && Backpack.FindItemByType( typeof( Lockpick ) ) == null )
 					PackItem( new Lockpick( MercenaryCommands.StarterLockpickAmount ) );
 			}
 
 			if ( version < 2 && m_Class == MercenaryClass.Bard )
-			{
-				if ( Skills[SkillName.Provocation].Base < 70.0 )
-					Skills[SkillName.Provocation].Base = 70.0;
-
-				if ( Skills[SkillName.Peacemaking].Base < 70.0 )
-					Skills[SkillName.Peacemaking].Base = 70.0;
-
 				EnsureBardInstrument();
-			}
+
+			if ( version < 3 )
+				ClampLegacySkills();
 
 			foreach ( Item item in Items )
 			{
@@ -510,6 +489,29 @@ namespace Server.Custom.MercenarySystem
 			}
 
 			Title = String.Format( "[{0}]", MercenaryProgression.GetRankTitle( m_Progression.Level ) );
+		}
+
+		private void ClampLegacySkills()
+		{
+			int level = Math.Max( 1, Math.Min( 10, m_Progression.Level ) );
+			double levelBonus = ( level - 1 ) * 10.0;
+
+			for ( int i = 0; i < Skills.Length; ++i )
+			{
+				double startingSkill = MercenarySkillTemplate.GetStartingSkill( m_Class, (SkillName)i );
+
+				if ( startingSkill <= 0.0 )
+					continue;
+
+				Skill skill = Skills[i];
+				double maxSkill = startingSkill + levelBonus;
+
+				if ( skill.Base > maxSkill )
+					skill.Base = maxSkill;
+
+				if ( skill.Base < startingSkill )
+					skill.Base = startingSkill;
+			}
 		}
 
 		private bool IsRangedCaster

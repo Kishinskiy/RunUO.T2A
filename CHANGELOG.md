@@ -2,6 +2,15 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Все навыки наёмников стали прокачиваемыми
+
+### Изменено
+
+- Добавлен `MercenarySkillTemplate`: все классы начинают с низких стартовых навыков вместо прежних 50–85. `Knight` — Swords 35 / Tactics 30 / Anatomy 25 / Parry 25; `Mage` — Magery 35 / EvalInt 30 / Meditation 30 / Wrestling 20; `Ranger` — Archery 35 / Tactics 30 / Anatomy 25; `Bard` — Musicianship 30 / Discordance 30 / Provocation 25 / Peacemaking 25 / Magery 20; `Thief` — Fencing 35 / Tactics 30 / Stealth 25 / Lockpicking 30 / RemoveTrap 20 / DetectHidden 30; `Paladin` — Swords 35 / Tactics 30 / Healing 30 / Anatomy 25 / Parry 25 / MagicResist 20.
+- Навыки растут при использовании в бою/командах (штатные `CheckSkill`/`CheckTargetSkill`) и на `+10` за каждый уровень наёмника до 10-го.
+- `BaseMercenary` версия сериализации повышена до 3: старые сохранения (версия < 3) при загрузке ограничивают классовые навыки уровнем по новой шкале (`старт + (уровень - 1) * 10`), чтобы ранее созданные наёмники тоже стали прокачиваемыми. Новые сохранения версии 3 сохраняют полученные через использование значения без сброса.
+- Обновлены `README.md`, `CHANGELOG.md` и `Scripts/Custom/MercenarySystem/README.md`.
+
 ## [2026-12-30] — Бард-наёмник использует бардские навыки в бою
 
 ### Добавлено

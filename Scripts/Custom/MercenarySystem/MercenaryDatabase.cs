@@ -1,5 +1,6 @@
 using System;
 using Server;
+using Server.Mobiles;
 using Server.Network;
 
 namespace Server.Custom.MercenarySystem
@@ -30,6 +31,93 @@ namespace Server.Custom.MercenarySystem
 						return (MercenaryClass)value;
 
 					throw new ArgumentOutOfRangeException( "value", value, "Unknown mercenary class value." );
+			}
+		}
+	}
+
+	public static class MercenarySkillTemplate
+	{
+		public static double GetStartingSkill( MercenaryClass mClass, SkillName skill )
+		{
+			switch ( mClass )
+			{
+				case MercenaryClass.Knight:
+					switch ( skill )
+					{
+						case SkillName.Swords: return 35.0;
+						case SkillName.Tactics: return 30.0;
+						case SkillName.Anatomy: return 25.0;
+						case SkillName.Parry: return 25.0;
+					}
+					break;
+
+				case MercenaryClass.Mage:
+					switch ( skill )
+					{
+						case SkillName.Magery: return 35.0;
+						case SkillName.EvalInt: return 30.0;
+						case SkillName.Meditation: return 30.0;
+						case SkillName.Wrestling: return 20.0;
+					}
+					break;
+
+				case MercenaryClass.Ranger:
+					switch ( skill )
+					{
+						case SkillName.Archery: return 35.0;
+						case SkillName.Tactics: return 30.0;
+						case SkillName.Anatomy: return 25.0;
+					}
+					break;
+
+				case MercenaryClass.Bard:
+					switch ( skill )
+					{
+						case SkillName.Musicianship: return 30.0;
+						case SkillName.Discordance: return 30.0;
+						case SkillName.Provocation: return 25.0;
+						case SkillName.Peacemaking: return 25.0;
+						case SkillName.Magery: return 20.0;
+					}
+					break;
+
+				case MercenaryClass.Thief:
+					switch ( skill )
+					{
+						case SkillName.Fencing: return 35.0;
+						case SkillName.Tactics: return 30.0;
+						case SkillName.Stealth: return 25.0;
+						case SkillName.Lockpicking: return 30.0;
+						case SkillName.RemoveTrap: return 20.0;
+						case SkillName.DetectHidden: return 30.0;
+					}
+					break;
+
+				case MercenaryClass.Paladin:
+					switch ( skill )
+					{
+						case SkillName.Swords: return 35.0;
+						case SkillName.Tactics: return 30.0;
+						case SkillName.Healing: return 30.0;
+						case SkillName.Anatomy: return 25.0;
+						case SkillName.Parry: return 25.0;
+						case SkillName.MagicResist: return 20.0;
+					}
+					break;
+			}
+
+			return 0.0;
+		}
+
+		public static void ApplyStartingSkills( BaseCreature merc, MercenaryClass mClass )
+		{
+			if ( merc == null )
+				return;
+
+			for ( int i = 0; i < merc.Skills.Length; ++i )
+			{
+				double value = GetStartingSkill( mClass, (SkillName)i );
+				merc.SetSkill( (SkillName)i, value );
 			}
 		}
 	}
