@@ -9,7 +9,7 @@ namespace Server
     {
         private static readonly string m_MigrationMarker = Path.Combine(
             Core.BaseDirectory,
-            Path.Combine( "Saves", Path.Combine( "Custom", "MondainsLegacyFelucca.initialized" ) ) );
+            Path.Combine( "Saves", Path.Combine( "Custom", "MondainsLegacyFelucca.v2.initialized" ) ) );
 
         public static void Initialize()
         {
