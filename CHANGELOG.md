@@ -2,6 +2,14 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — CI/CD пайплайн сборки и деплоя на удалённый хост
+
+### Добавлено
+
+- Добавлен GitHub Actions workflow `.github/workflows/deploy.yml`: сборка `Release` на Mono/MSBuild, упаковка релиза и деплой по SSH через `rsync` при пуше в `master` или ручном `workflow_dispatch` (PR запускает только сборку).
+- Добавлены `deploy/ci-deploy.sh` и пример systemd-сервиса `deploy/runuo.service.example`. Деплой сохраняет `Saves/`, `Backups/`, `Logs/`, `Export/` и `Config/DataPath.cfg`, сбрасывает устаревший кэш `Scripts/Output/Scripts.CS.*`, перезапускает сервис и проверяет его состояние.
+- В `README.md` описаны необходимые GitHub Secrets/Variables (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PATH`, `DEPLOY_SERVICE` и опциональные переопределения) и подготовка удалённого Linux-хоста.
+
 ## [2026-12-30] — Квестовая цепочка Inu the Crone на получение пароля Charvory
 
 ### Добавлено

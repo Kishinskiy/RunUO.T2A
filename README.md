@@ -21,6 +21,48 @@ DataPath: /Users/oleg/UOClients/UOAOS
 
 После изменения скриптов сервер нужно перезапустить. Каталоги `Saves/`, `Backups/` и `Logs/`, а также логи и клиентские файлы в git не входят.
 
+## CI/CD: сборка и деплой на удалённый хост
+
+Пайплайн `.github/workflows/deploy.yml` собирает `Release` на `ubuntu-22.04` с Mono/MSBuild, упаковывает релиз и деплоит его по SSH через `rsync` на Linux-хост. Пуш в `master` и ручной запуск `workflow_dispatch` выполняют и сборку, и деплой; pull request — только сборку.
+
+### Что делает деплой
+
+- `rsync --delete` обновляет код, `Data`, `Scripts`, `RunUO.exe` и остальные файлы релиза, удаляя устаревшие файлы кода на хосте.
+- **Не трогает** `Saves/`, `Backups/`, `Logs/`, `Export/` и `Config/DataPath.cfg` — это состояние и локальная конфигурация хоста. Перед первым деплоем создайте `Config/DataPath.cfg` на хосте вручную.
+- Удаляет устаревший кэш `Scripts/Output/Scripts.CS.*`, чтобы сервер при перезапуске заново скомпилировал скрипты из исходников релиза.
+- Перезапускает systemd-сервис `runuo` через `sudo systemctl restart` (можно заменить своей командой через `DEPLOY_RESTART_CMD`) и проверяет, что сервис активен (или запускает `DEPLOY_HEALTHCHECK_CMD`).
+
+### Настройка GitHub
+
+Добавьте в **Settings → Secrets and variables → Actions**:
+
+| Секрет (Secrets) | Обязателен | Описание |
+| --- | --- | --- |
+| `DEPLOY_HOST` | да | IP или домен удалённого хоста |
+| `DEPLOY_USER` | да | SSH-пользователь с доступом к каталогу сервера и `sudo systemctl` |
+| `DEPLOY_SSH_KEY` | да | Приватный SSH-ключ деплоя (OpenSSH, без пароля) |
+| `DEPLOY_KNOWN_HOSTS` | нет | Заранее полученный `ssh-keyscan` хоста; если не задан, пайплайн получит ключ хоста через `ssh-keyscan` |
+
+| Переменная (Variables) | По умолчанию | Описание |
+| --- | --- | --- |
+| `DEPLOY_PORT` | `22` | SSH-порт |
+| `DEPLOY_PATH` | `/opt/runuo` | Каталог установленного сервера на хосте |
+| `DEPLOY_SERVICE` | `runuo` | Имя systemd-сервиса |
+| `DEPLOY_RESTART_CMD` | — | Своя команда перезапуска (выполняется из `DEPLOY_PATH` вместо `sudo systemctl restart`) |
+| `DEPLOY_HEALTHCHECK_CMD` | — | Своя команда проверки после запуска; по умолчанию `systemctl is-active --quiet <DEPLOY_SERVICE>` |
+| `DEPLOY_HEALTHCHECK_DELAY` | `10` | Пауза в секундах перед проверкой |
+
+### Подготовка удалённого хоста
+
+На Linux-хосте должны быть установлены `mono-complete` и `rsync`, а также настроен SSH-доступ по ключу. Пример unit-файла systemd: `deploy/runuo.service.example` (замените пользователя и пути, скопируйте в `/etc/systemd/system/runuo.service`, затем `sudo systemctl daemon-reload && sudo systemctl enable --now runuo`). Для неинтерактивного рестарта пользователю деплоя нужно разрешить `systemctl restart runuo` без пароля (или задать `DEPLOY_RESTART_CMD`/использовать systemd-сервис с `User=runuo` и запуск от root).
+
+Локальная проверка деплой-скрипта без GitHub Actions:
+
+```bash
+DEPLOY_HOST=example.com DEPLOY_USER=runuo DEPLOY_SSH_KEY="$(cat ~/.ssh/runuo_deploy)" \
+  DEPLOY_PATH=/opt/runuo DEPLOY_SERVICE=runuo ./deploy/ci-deploy.sh release
+```
+
 ## Лунные врата (Public Moongates)
 
 Реализация соответствует оригинальным T2A-вратам в Felucca:

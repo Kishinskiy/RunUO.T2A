@@ -1,0 +1,20 @@
+[Unit]
+Description=RunUO.T2A Ultima Online shard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=runuo
+Group=runuo
+WorkingDirectory=/opt/runuo
+ExecStart=/usr/bin/mono RunUO.exe
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=60
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

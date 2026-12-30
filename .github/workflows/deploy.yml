@@ -1,0 +1,121 @@
+name: Build and Deploy RunUO.T2A
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Release
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Mono and MSBuild
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates mono-complete
+          if ! command -v msbuild >/dev/null 2>&1; then
+            sudo apt-get install -y --no-install-recommends msbuild || true
+          fi
+          if ! command -v msbuild >/dev/null 2>&1 && [ -f /usr/lib/mono/msbuild/Current/bin/MSBuild.dll ]; then
+            printf '#!/bin/sh\nexec mono /usr/lib/mono/msbuild/Current/bin/MSBuild.dll "$@"\n' | sudo tee /usr/local/bin/msbuild >/dev/null
+            sudo chmod +x /usr/local/bin/msbuild
+          fi
+          command -v msbuild
+          mono --version | head -n 1
+          msbuild -version || true
+
+      - name: Build Release
+        run: |
+          set -euo pipefail
+          make build CONFIG=Release
+          test -f RunUO.exe
+          test -f RunUO.exe.config
+          test -f Scripts/Output/Scripts.dll
+
+      - name: Prepare deployment package
+        run: |
+          set -euo pipefail
+
+          # The server recompiles Scripts.CS.dll on startup if the cache is missing.
+          # Do not ship a stale runtime script cache with a new source release.
+          rm -f Scripts/Output/Scripts.CS.dll Scripts/Output/Scripts.CS.hash
+
+          tar \
+            --exclude='./.git' \
+            --exclude='./.github' \
+            --exclude='./deploy' \
+            --exclude='./Saves' \
+            --exclude='./Backups' \
+            --exclude='./Logs' \
+            --exclude='./TazUO.app' \
+            --exclude='./Export' \
+            --exclude='./Scripts/obj' \
+            --exclude='./Server/obj' \
+            --exclude='./Scripts/bin' \
+            --exclude='./Server/bin' \
+            --exclude='./Config/DataPath.cfg' \
+            --exclude='*.log' \
+            --exclude='.DS_Store' \
+            --exclude='*/.DS_Store' \
+            -czf runuo-deploy.tar.gz .
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: runuo-release
+          path: runuo-deploy.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy to remote host
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-22.04
+    environment: production
+
+    steps:
+      - name: Checkout deployment scripts
+        uses: actions/checkout@v4
+
+      - name: Download release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: runuo-release
+          path: artifact
+
+      - name: Extract release
+        run: |
+          set -euo pipefail
+          rm -rf release
+          mkdir -p release
+          tar -xzf artifact/runuo-deploy.tar.gz -C release
+
+      - name: Deploy via rsync over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DEPLOY_SERVICE: ${{ vars.DEPLOY_SERVICE }}
+          DEPLOY_RESTART_CMD: ${{ vars.DEPLOY_RESTART_CMD }}
+          DEPLOY_HEALTHCHECK_CMD: ${{ vars.DEPLOY_HEALTHCHECK_CMD }}
+          DEPLOY_HEALTHCHECK_DELAY: ${{ vars.DEPLOY_HEALTHCHECK_DELAY }}
+        run: ./deploy/ci-deploy.sh release
