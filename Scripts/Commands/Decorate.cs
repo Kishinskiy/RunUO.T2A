@@ -24,6 +24,7 @@ namespace Server.Commands
 
 			Generate( "Data/Decoration/Britannia", Map.Felucca );
 			Generate( "Data/Decoration/Felucca", Map.Felucca );
+			Generate( "Data/Decoration/Mondain's Legacy/Felucca", Map.Felucca );
 
 			m_Mobile.SendMessage( "World generating complete. {0} items were generated.", m_Count );
 		}

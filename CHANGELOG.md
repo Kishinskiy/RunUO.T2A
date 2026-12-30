@@ -2,6 +2,14 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-30] — Восстановлены декорации и выходы Mondain's Legacy в Felucca (Nerun's Distro)
+
+### Исправлено
+
+- `[Decorate` теперь загружает `Data/Decoration/Mondain's Legacy/Felucca` вместе с основными декорациями Britannia/Felucca — в мире снова появляются 47 телепортов (включая выход Palace of Paroxysmus `6303/6304, 328, 65` → `5623, 3038, 15` и вход `5577–5579, 3016–3019` → `6222, 335, 60`), телепорты Prism of Light, Blighted Grove, Heartwood, Sanctuary, вывески Moonglow/Vesper, ловушки, спавнеры и статики.
+- Восстановлена команда `[DecorateML` из `Disabled/Nerun's Distro/ML/Commands/DecorateML.cs`, адаптированная под доступные в текущей эпохе карты.
+- Для существующих сохранений отсутствующие Felucca-декорации Mondain's Legacy один раз автоматически добавляются при старте сервера (без дублей, с маркером `Saves/Custom/MondainsLegacyFelucca.initialized`).
+
 ## [2026-12-30] — Кислотный алтарь чемпиона в большом подземелье
 
 ### Добавлено
