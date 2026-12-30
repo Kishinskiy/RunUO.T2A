@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Server;
+using Server.Misc;
 using Server.Mobiles;
 using Server.Items;
 using Server.Services.Virtues;
@@ -18,6 +19,10 @@ namespace Server.Custom.KarmaVirtueSystem
             KarmaVirtueConfig.Get("KarmaVirtue.ChaosCooldown", TimeSpan.FromDays(3.0));
         private static readonly double AnkhPendantDespiseDropChance =
             Math.Max(0.0, Math.Min(1.0, KarmaVirtueConfig.Get("KarmaVirtue.AnkhPendantDespiseDropChance", 0.001)));
+        private static readonly int PositiveMantraKarma =
+            (int)Math.Round(KarmaVirtueConfig.Get("KarmaVirtue.PositiveMantraKarma", 10.0));
+        private static readonly int ReverseMantraKarma =
+            (int)Math.Round(KarmaVirtueConfig.Get("KarmaVirtue.ReverseMantraKarma", -10.0));
         public static readonly double TownDevelopmentLightMultiplier =
             KarmaVirtueConfig.Get("KarmaVirtue.TownDevelopmentLightMultiplier", 1.25);
         public static readonly double TownDevelopmentDarkMultiplier =
@@ -224,8 +229,38 @@ namespace Server.Custom.KarmaVirtueSystem
                 ApplyBuffInternal(from, shrine.ID, false);
             }
 
+            ApplyMantraKarma(from, isDark);
+
             _shrineCooldowns[from][shrine.ID] = DateTime.UtcNow + TimeSpan.FromHours(22.0);
             Save();
+        }
+
+        private static void ApplyMantraKarma(Mobile from, bool isDark)
+        {
+            int delta = isDark ? ReverseMantraKarma : PositiveMantraKarma;
+
+            if (delta == 0)
+                return;
+
+            int oldKarma = from.Karma;
+            int newKarma = oldKarma + delta;
+
+            if (newKarma > Titles.MaxKarma)
+                newKarma = Titles.MaxKarma;
+            else if (newKarma < Titles.MinKarma)
+                newKarma = Titles.MinKarma;
+
+            if (newKarma == oldKarma)
+            {
+                from.SendMessage(0x22, delta > 0 ? "Ваша карма уже достигла максимума." : "Ваша карма уже достигла минимума.");
+                return;
+            }
+
+            int actual = newKarma - oldKarma;
+            from.Karma = newKarma;
+
+            from.SendMessage(actual > 0 ? 0x35 : 0x22,
+                $"Мантра алтаря {(actual > 0 ? "дарует" : "отнимает")} {Math.Abs(actual)} кармы. Текущая карма: {newKarma}.");
         }
 
         private static void ApplyBuffInternal(Mobile from, int shrineID, bool isDark)
