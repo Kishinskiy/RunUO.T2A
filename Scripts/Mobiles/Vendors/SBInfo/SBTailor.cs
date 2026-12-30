@@ -40,6 +40,14 @@ namespace Server.Mobiles
 				Add( new GenericBuyInfo( typeof( Tunic ), 18, 20, 0x1FA1, 0 ) );
 				Add( new GenericBuyInfo( typeof( JesterSuit ), 26, 20, 0x1F9F, 0 ) );
 
+				// Зимняя (тёплая) одежда
+				Add( new GenericBuyInfo( typeof( WarmHat ), 25, 10, 0x1715, 0x455 ) );
+				Add( new GenericBuyInfo( typeof( WarmGloves ), 30, 10, 0x13C6, 0x455 ) );
+				Add( new GenericBuyInfo( typeof( WarmLeggings ), 30, 10, 0x1539, 0x455 ) );
+				Add( new GenericBuyInfo( typeof( WarmJacket ), 40, 10, 0x1FA1, 0x455 ) );
+				Add( new GenericBuyInfo( typeof( WarmBoots ), 35, 10, 0x170B, 0x455 ) );
+				Add( new GenericBuyInfo( typeof( WarmCloak ), 50, 10, 0x1515, 0x455 ) );
+
 				Add( new GenericBuyInfo( typeof( JesterHat ), 12, 20, 0x171C, 0 ) );
 				Add( new GenericBuyInfo( typeof( FloppyHat ), 7, 20, 0x1713, Utility.RandomDyedHue() ) );
 				Add( new GenericBuyInfo( typeof( WideBrimHat ), 8, 20, 0x1714, Utility.RandomDyedHue() ) );
@@ -98,6 +106,12 @@ namespace Server.Mobiles
 				Add( typeof( HalfApron ), 5 );
 
 				Add( typeof( JesterHat ), 6 );
+				Add( typeof( WarmHat ), 12 );
+				Add( typeof( WarmGloves ), 15 );
+				Add( typeof( WarmLeggings ), 15 );
+				Add( typeof( WarmJacket ), 20 );
+				Add( typeof( WarmBoots ), 17 );
+				Add( typeof( WarmCloak ), 25 );
 				Add( typeof( FloppyHat ), 3 );
 				Add( typeof( WideBrimHat ), 4 );
 				Add( typeof( Cap ), 5 );
