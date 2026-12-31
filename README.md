@@ -170,6 +170,22 @@ Moongates.Worlds=Felucca
 - Если `ApiKey` не задан (или API недоступен и включён `LocalFallback`), отвечает встроенный локальный справочник по основным темам: корабли и dry dock, лунные врата, Ильшенар и мантры, сезоны и погода, алтари добродетелей, бестиарий, маунты, спавны и команды.
 - В контекст запроса к ИИ передаются имя персонажа, мир, координаты, сезон/время суток, а также список активных кораблей персонажа и количество сложенных кораблей (deed) в рюкзаке и банке — это помогает отвечать на вопросы вроде «почему пропал мой корабль».
 
+### Отдельный AI-агент (Tools/AiAgent)
+
+В `Tools/AiAgent/agent.py` добавлен самостоятельный агент-помощник на Python 3.8+ без сторонних библиотек. Игровой чат `[AI` по умолчанию обращается к нему по адресу `http://127.0.0.1:8765/v1/chat/completions` (см. `Config/AiAssistant.cfg`).
+
+```bash
+python3 Tools/AiAgent/agent.py              # запустить HTTP-агента
+python3 Tools/AiAgent/agent.py --check      # проверить конфиг и индекс знаний
+python3 Tools/AiAgent/agent.py --ask "Почему пропал корабль?"
+```
+
+- Агент предоставляет OpenAI-совместимый `/v1/chat/completions`, а также `/ask` и `/health`.
+- Инструменты агента: `search_knowledge` (поиск по README, CHANGELOG, `Config` и исходникам помощника) и `read_file` (безопасное чтение текстовых файлов репозитория). Каталоги `Saves/`, `Backups/`, `Logs/`, `Export/` и файлы с ключами недоступны; строки с ключами/паролями редактируются.
+- Агент сам вызывает LLM через OpenAI-совместимый API и при необходимости делает несколько раундов вызова инструментов. Настройки: `Config/AiAgent.cfg` (`AiAgent.UpstreamUrl`, `UpstreamApiKey`, `Model`, `TimeoutSeconds`, `MaxTokens`, `Temperature`, `MaxToolRounds`, `AuthToken`, `KnowledgePaths`, `SystemPrompt`). Ключ можно задать переменной `AI_AGENT_UPSTREAM_API_KEY` или `OPENAI_API_KEY`.
+- Если ключ LLM не задан, агент отвечает локальным поиском по документации сервера; если недоступен сам агент, игровой сервер использует свой встроенный локальный справочник.
+- Необязательный `AiAgent.AuthToken` (и такой же `AiAssistant.ApiKey`) защищает локальный HTTP-агент от посторонних запросов. Пример systemd-юнита: `deploy/runuo-ai-agent.service.example`.
+
 ## Ильшенар и вход через Зал Добродетелей
 
 Ильшенар регистрируется в эпохе `UOTD` (если есть клиентские файлы `map2`). Публичные врата ведут в Ильшенар только при `Moongates.Mode=Modern` и наличии `Ilshenar` в `Moongates.Worlds`. В классическом режиме T2A для доступа используется Зал Добродетелей.
@@ -622,6 +638,7 @@ Ilshenar.VirtueTravel.Enabled=true
 - `Config/Moongates.cfg` — режим публичных врат (`T2A` или `Modern`) и список включаемых миров (`Felucca`, `Trammel`, `Ilshenar`).
 - `Config/Ilshenar.cfg` — включение/отключение телепортации в Ильшенар и обратно по мантрам добродетелей (`Ilshenar.VirtueTravel.Enabled`).
 - `Scripts/Custom/AiAssistant/AiAssistantSystem.cs` и `Config/AiAssistant.cfg` — встроенный AI-чат `[AI`/`[AIAsk` с OpenAI-совместимым API и локальным справочником.
+- `Tools/AiAgent/agent.py`, `Config/AiAgent.cfg`, `deploy/runuo-ai-agent.service.example` — отдельный ИИ-агент с инструментами поиска по документации сервера и вызовом LLM.
 - `Scripts/Items/Skill Items/Tinkering/Clocks.cs` — расчёт UO-времени и фаз лун.
 - `Scripts/Items/Skill Items/Tinkering/Spyglass.cs` — отображение фаз обеих лун.
 - `Scripts/Misc/MapDefinitions.cs` — регистрация Felucca/Trammel/Ilshenar по выбранной эпохе и Internal.

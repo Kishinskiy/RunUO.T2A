@@ -1,0 +1,18 @@
+[Unit]
+Description=RunUO.T2A standalone AI agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=runuo
+Group=runuo
+WorkingDirectory=/opt/runuo
+ExecStart=/usr/bin/python3 Tools/AiAgent/agent.py --config Config/AiAgent.cfg
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
