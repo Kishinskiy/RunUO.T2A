@@ -162,7 +162,7 @@ Moongates.Worlds=Felucca
 
 ## AI-помощник в игре
 
-Команда `[AI` открывает отдельное окно чата с AI-помощником по механике шарда. Команда `[AIAsk <вопрос>` сразу задаёт вопрос и открывает окно, `[AIReset` очищает историю текущего персонажа. В окне есть поле ввода, кнопка «Спросить», быстрый вопрос «Почему пропал корабль?» и кнопка очистки чата.
+Команда `[AI` открывает отдельное окно чата с AI-помощником по механике шарда. Также чат открывается кнопкой **General question about Ultima Online** в меню `[Help`. Команда `[AIAsk <вопрос>` сразу задаёт вопрос и открывает окно, `[AIReset` очищает историю текущего персонажа. В окне есть поле ввода, кнопка «Спросить», быстрый вопрос «Почему пропал корабль?» и кнопка очистки чата.
 
 - История диалога хранится в памяти сервера до перезапуска; запросы к API выполняются в фоне, игровой поток не блокируется.
 - Настройки находятся в `Config/AiAssistant.cfg`: `AiAssistant.Enabled`, `AiAssistant.ApiUrl`, `AiAssistant.ApiKey`, `AiAssistant.Model`, `AiAssistant.TimeoutSeconds`, `AiAssistant.MaxTokens`, `AiAssistant.Temperature`, `AiAssistant.MaxHistoryMessages`, `AiAssistant.MaxStoredMessages`, `AiAssistant.MaxQuestionLength`, `AiAssistant.CooldownSeconds`, `AiAssistant.MaxAnswerLength`, `AiAssistant.LocalFallback`, `AiAssistant.SystemPrompt`.

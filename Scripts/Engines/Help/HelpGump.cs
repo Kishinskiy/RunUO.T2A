@@ -114,7 +114,7 @@ namespace Server.Engines.Help
 				AddHtml( 110, 75, 450, 58, @"<BODY><BASEFONT COLOR=BLACK><u>Young Player Haven Transport.</u> Select this option if you want to be transported to Haven.</BODY>", true, true );
 
 				AddButton( 80, 140, 5540, 5541, 1, GumpButtonType.Reply, 2 );
-				AddHtml( 110, 140, 450, 58, @"<u>General question about Ultima Online.</u> Select this option if you have a general gameplay question, need help learning to use a skill, or if you would like to search the UO Knowledge Base.", true, true );
+				AddHtml( 110, 140, 450, 58, @"<u>General question about Ultima Online.</u> Opens the in-game AI assistant chat for gameplay questions, hints, and help with skills.", true, true );
 
 				AddButton( 80, 205, 5540, 5541, 2, GumpButtonType.Reply, 0 );
 				AddHtml( 110, 205, 450, 58, @"<u>My character is physically stuck in the game.</u> This choice only covers cases where your character is physically stuck in a location they cannot move out of. This option will only work two times in 24 hours.", true, true );
@@ -128,7 +128,7 @@ namespace Server.Engines.Help
 			else
 			{
 				AddButton( 80, 90, 5540, 5541, 1, GumpButtonType.Reply, 2 );
-				AddHtml( 110, 90, 450, 74, @"<u>General question about Ultima Online.</u> Select this option if you have a general gameplay question, need help learning to use a skill, or if you would like to search the UO Knowledge Base.", true, true );
+				AddHtml( 110, 90, 450, 74, @"<u>General question about Ultima Online.</u> Opens the in-game AI assistant chat for gameplay questions, hints, and help with skills.", true, true );
 
 				AddButton( 80, 170, 5540, 5541, 2, GumpButtonType.Reply, 0 );
 				AddHtml( 110, 170, 450, 74, @"<u>My character is physically stuck in the game.</u> This choice only covers cases where your character is physically stuck in a location they cannot move out of. This option will only work two times in 24 hours.", true, true );
@@ -218,10 +218,10 @@ namespace Server.Engines.Help
 
 					break;
 				}
-				case 1: // General question
+				case 1: // General question - open AI assistant chat
 				{
-					type = PageType.Question;
-					break;
+					Server.Custom.AiAssistant.AiAssistantSystem.OpenChat( from );
+					return;
 				}
 				case 2: // Stuck
 				{
