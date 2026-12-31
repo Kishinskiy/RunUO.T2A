@@ -1741,6 +1741,7 @@
     <Compile Include=".\Targets\BladedItemTarget.cs" />
     <Compile Include=".\Targets\MoveTarget.cs" />
     <Compile Include=".\Targets\PickMoveTarget.cs" />
+    <Compile Include=".\Custom\AiAssistant\AiAssistantSystem.cs" />
     <Compile Include=".\Custom\Ilshenar\IlshenarVirtueTravel.cs" />
     <Compile Include=".\Custom\InuTheCrone\InuTheCroneConfig.cs" />
     <Compile Include=".\Custom\InuTheCrone\InuTheCroneItems.cs" />

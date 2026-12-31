@@ -160,6 +160,16 @@ Moongates.Worlds=Felucca
 6. Кликните по вратам: в T2A-режиме появится описание назначения, в Modern — gump выбора мира и города.
 7. После теста выполните `[MoonStep reset` или перезапустите сервер.
 
+## AI-помощник в игре
+
+Команда `[AI` открывает отдельное окно чата с AI-помощником по механике шарда. Команда `[AIAsk <вопрос>` сразу задаёт вопрос и открывает окно, `[AIReset` очищает историю текущего персонажа. В окне есть поле ввода, кнопка «Спросить», быстрый вопрос «Почему пропал корабль?» и кнопка очистки чата.
+
+- История диалога хранится в памяти сервера до перезапуска; запросы к API выполняются в фоне, игровой поток не блокируется.
+- Настройки находятся в `Config/AiAssistant.cfg`: `AiAssistant.Enabled`, `AiAssistant.ApiUrl`, `AiAssistant.ApiKey`, `AiAssistant.Model`, `AiAssistant.TimeoutSeconds`, `AiAssistant.MaxTokens`, `AiAssistant.Temperature`, `AiAssistant.MaxHistoryMessages`, `AiAssistant.MaxStoredMessages`, `AiAssistant.MaxQuestionLength`, `AiAssistant.CooldownSeconds`, `AiAssistant.MaxAnswerLength`, `AiAssistant.LocalFallback`, `AiAssistant.SystemPrompt`.
+- Поддерживается любой OpenAI-совместимый endpoint `/v1/chat/completions`: OpenAI, OpenRouter, DeepSeek, локальный Ollama или LM Studio. Ключ API вводится только в локальный `Config/AiAssistant.cfg` и не хранится в репозитории.
+- Если `ApiKey` не задан (или API недоступен и включён `LocalFallback`), отвечает встроенный локальный справочник по основным темам: корабли и dry dock, лунные врата, Ильшенар и мантры, сезоны и погода, алтари добродетелей, бестиарий, маунты, спавны и команды.
+- В контекст запроса к ИИ передаются имя персонажа, мир, координаты, сезон/время суток, а также список активных кораблей персонажа и количество сложенных кораблей (deed) в рюкзаке и банке — это помогает отвечать на вопросы вроде «почему пропал мой корабль».
+
 ## Ильшенар и вход через Зал Добродетелей
 
 Ильшенар регистрируется в эпохе `UOTD` (если есть клиентские файлы `map2`). Публичные врата ведут в Ильшенар только при `Moongates.Mode=Modern` и наличии `Ilshenar` в `Moongates.Worlds`. В классическом режиме T2A для доступа используется Зал Добродетелей.
@@ -611,6 +621,7 @@ Ilshenar.VirtueTravel.Enabled=true
 - `Scripts/Items/Misc/PublicMoongate.cs` — публичные врата (режимы T2A/Modern, кольцо T2A, gump поздних эпох), расписание и команды `[MoonGen`, `[MoonTime`, `[MoonStep`.
 - `Config/Moongates.cfg` — режим публичных врат (`T2A` или `Modern`) и список включаемых миров (`Felucca`, `Trammel`, `Ilshenar`).
 - `Config/Ilshenar.cfg` — включение/отключение телепортации в Ильшенар и обратно по мантрам добродетелей (`Ilshenar.VirtueTravel.Enabled`).
+- `Scripts/Custom/AiAssistant/AiAssistantSystem.cs` и `Config/AiAssistant.cfg` — встроенный AI-чат `[AI`/`[AIAsk` с OpenAI-совместимым API и локальным справочником.
 - `Scripts/Items/Skill Items/Tinkering/Clocks.cs` — расчёт UO-времени и фаз лун.
 - `Scripts/Items/Skill Items/Tinkering/Spyglass.cs` — отображение фаз обеих лун.
 - `Scripts/Misc/MapDefinitions.cs` — регистрация Felucca/Trammel/Ilshenar по выбранной эпохе и Internal.
