@@ -2,6 +2,14 @@
 
 Все заметные изменения проекта фиксируются в этом файле.
 
+## [2026-12-31] — Телепорты Painted Caves вынесены в меню [SpawnFelucca/[SpawnTrammel
+
+### Изменено
+
+- Блок телепортов Painted Caves убран из `GenTeleporter.CreateTeleportersMap` (`[TelGen` в `[Createworld`), теперь `[TelGen` их не создаёт.
+- Добавлена команда `[PaintedCavesTelGen felucca|trammel` (Administrator) и метод `TeleportersCreator.CreatePaintedCavesTeleporters(Map)`: создаёт/обновляет 6 телепортов Painted Caves (вход `1714, 2996/2997 ↔ 6308, 892` и выходы `6310, 890–893 ↔ 1716, 2997`).
+- В меню `[SpawnFelucca` добавлена страница 5/5 с пунктом **Painted Caves Teleports**; в `[SpawnTrammel` — пункт **Painted Caves Teleports** на странице 4/4. Записи добавлены в `SpawnMapCatalog`.
+
 ## [2026-12-31] — Спавн InuQuest через меню [SpawnFelucca
 
 ### Добавлено

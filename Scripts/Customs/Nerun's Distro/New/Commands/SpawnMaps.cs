@@ -283,9 +283,9 @@ namespace Server.Gumps
 
 			//colunas
 			//x, y, comprimento, ?, item
-			AddImageTiled( 20, 25, 2, 97, 10003 );
-			AddImageTiled( 163, 25, 2, 97, 10003 );
-			AddImageTiled( 218, 25, 2, 97, 10003 );
+			AddImageTiled( 20, 25, 2, 122, 10003 );
+			AddImageTiled( 163, 25, 2, 122, 10003 );
+			AddImageTiled( 218, 25, 2, 122, 10003 );
 
 			//Linhas
 			//x, y, comprimento, ?, item
@@ -294,7 +294,7 @@ namespace Server.Gumps
 			AddImageTiled( 20, 70, 200, 2, 10001 );
 			AddImageTiled( 20, 95, 200, 2, 10001 );
 			AddImageTiled( 20, 120, 200, 2, 10001 );
-			//AddImageTiled( 20, 145, 200, 2, 10001 );
+			AddImageTiled( 20, 145, 200, 2, 10001 );
 			//AddImageTiled( 20, 170, 200, 2, 10001 );
 			//AddImageTiled( 20, 195, 200, 2, 10001 );
 			//AddImageTiled( 20, 220, 200, 2, 10001 );
@@ -304,7 +304,7 @@ namespace Server.Gumps
 			AddLabel( 35, 51, 200, "Vendors" );
 			AddLabel( 35, 76, 200, "Wild Life" );
 			AddLabel( 35, 101, 200, "Wrong" );
-			//AddLabel( 35, 126, 200, "28" );
+			AddLabel( 35, 126, 200, "Painted Caves Teleports" );
 			//AddLabel( 35, 151, 200, "29" );
 			//AddLabel( 35, 176, 200, "30" );
 			//AddLabel( 35, 201, 200, "31" );
@@ -314,7 +314,7 @@ namespace Server.Gumps
 			AddCheck( 182, 48, 210, 211, true, 125 );
 			AddCheck( 182, 73, 210, 211, true, 126 );
 			AddCheck( 182, 98, 210, 211, true, 127 );
-			//AddCheck( 182, 123, 210, 211, true, 128 );
+			AddCheck( 182, 123, 210, 211, true, 128 );
 			//AddCheck( 182, 148, 210, 211, true, 129 );
 			//AddCheck( 182, 173, 210, 211, true, 130 );
 			//AddCheck( 182, 198, 210, 211, true, 131 );
@@ -458,6 +458,10 @@ namespace Server.Gumps
 						if( Selections.Contains( 127 ) == true )
 						{
 							CommandSystem.Handle( from, String.Format( "{0}Spawngen trammel/Wrong.map", prefix ) );
+						}
+						if( Selections.Contains( 128 ) == true )
+						{
+							CommandSystem.Handle( from, String.Format( "{0}PaintedCavesTelGen trammel", prefix ) );
 						}
 					}
 
@@ -708,10 +712,36 @@ namespace Server.Gumps
 			AddCheck( 182, 198, 210, 211, true, 131 );
 			AddCheck( 182, 223, 210, 211, true, 132 );
 
-			AddLabel( 110, 255, 200, "4/4" );
+			AddLabel( 110, 255, 200, "4/5" );
+			AddButton( 200, 255, 0xFA5, 0xFA7, 0, GumpButtonType.Page, 5 );
 			AddButton( 10, 255, 0xFAE, 0xFB0, 0, GumpButtonType.Page, 3 );
 
 			//Ok, Cancel
+			AddButton( 55, 280, 247, 249, 1, GumpButtonType.Reply, 0 );
+			AddButton( 125, 280, 241, 243, 0, GumpButtonType.Reply, 0 );
+
+			AddPage(5);
+
+			AddBackground( 0, 0, 240, 310, 5054 );
+			AddLabel( 95, 2, 200, "FELUCCA" );
+			AddImageTiled( 10, 20, 220, 232, 3004 );
+			AddLabel( 30, 27, 200, "Map name" );
+			AddLabel( 167, 27, 200, "Spawn It" );
+
+			AddImageTiled( 20, 25, 2, 47, 10003 );
+			AddImageTiled( 163, 25, 2, 47, 10003 );
+			AddImageTiled( 218, 25, 2, 47, 10003 );
+
+			AddImageTiled( 20, 25, 200, 2, 10001 );
+			AddImageTiled( 20, 45, 200, 2, 10001 );
+			AddImageTiled( 20, 70, 200, 2, 10001 );
+
+			AddLabel( 35, 51, 200, "Painted Caves Teleports" );
+			AddCheck( 182, 48, 210, 211, true, 133 );
+
+			AddLabel( 110, 255, 200, "5/5" );
+			AddButton( 10, 255, 0xFAE, 0xFB0, 0, GumpButtonType.Page, 4 );
+
 			AddButton( 55, 280, 247, 249, 1, GumpButtonType.Reply, 0 );
 			AddButton( 125, 280, 241, 243, 0, GumpButtonType.Reply, 0 );
 		}
@@ -866,6 +896,10 @@ namespace Server.Gumps
 						if( Selections.Contains( 132 ) == true )
 						{
 							CommandSystem.Handle( from, String.Format( "{0}SpawnInuQuest", prefix ) );
+						}
+						if( Selections.Contains( 133 ) == true )
+						{
+							CommandSystem.Handle( from, String.Format( "{0}PaintedCavesTelGen felucca", prefix ) );
 						}
 					}
 

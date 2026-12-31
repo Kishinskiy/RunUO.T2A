@@ -12,6 +12,7 @@ namespace Server.Commands
 		public static void Initialize()
 		{
 			CommandSystem.Register( "TelGen", AccessLevel.Administrator, new CommandEventHandler( GenTeleporter_OnCommand ) );
+			CommandSystem.Register( "PaintedCavesTelGen", AccessLevel.Administrator, new CommandEventHandler( PaintedCavesTelGen_OnCommand ) );
 		}
 
 		[Usage( "TelGen" )]
@@ -23,6 +24,39 @@ namespace Server.Commands
 			int count = new TeleportersCreator().CreateTeleporters();
 
 			e.Mobile.SendMessage( "Teleporter generating complete. {0} teleporters were generated.", count );
+		}
+
+		[Usage( "PaintedCavesTelGen felucca|trammel" )]
+		[Description( "Generates Painted Caves dungeon teleporters on the specified facet." )]
+		public static void PaintedCavesTelGen_OnCommand( CommandEventArgs e )
+		{
+			if ( e.Arguments.Length != 1 )
+			{
+				e.Mobile.SendMessage( 0x22, "Использование: [PaintedCavesTelGen felucca|trammel" );
+				return;
+			}
+
+			string facet = e.Arguments[0].ToLowerInvariant();
+			Map map;
+
+			if ( facet == "felucca" )
+				map = Map.Felucca;
+			else if ( facet == "trammel" )
+				map = Map.Trammel;
+			else
+			{
+				e.Mobile.SendMessage( 0x22, "Неизвестный фасет: {0}. Используйте felucca или trammel.", e.Arguments[0] );
+				return;
+			}
+
+			if ( map == null || map == Map.Internal )
+			{
+				e.Mobile.SendMessage( 0x22, "Карта {0} недоступна в текущей эпохе.", facet );
+				return;
+			}
+
+			int count = new TeleportersCreator().CreatePaintedCavesTeleporters( map );
+			e.Mobile.SendMessage( "Painted Caves teleporters on {0}: {1} were generated.", facet, count );
 		}
 
 		public class TeleportersCreator
@@ -472,14 +506,21 @@ namespace Server.Commands
 				CreateTeleporter( 6375, 49, -20, 801, 1682, 0, map, false );
 				CreateTeleporter( 6376, 49, -20, 801, 1682, 0, map, false );
 				CreateTeleporter( 6377, 49, -20, 801, 1682, 0, map, false );
+			}
 
-				// Painted Caves
+			public int CreatePaintedCavesTeleporters( Map map )
+			{
+				if ( map == null || map == Map.Internal )
+					return 0;
+
 				CreateTeleporter( 1714, 2996, 0, 6308, 892, 0, map, false ); // Entrance
 				CreateTeleporter( 1714, 2997, 0, 6308, 892, 0, map, false );
 				CreateTeleporter( 6310, 890, 0, 1716, 2997, 0, map, false );
 				CreateTeleporter( 6310, 891, 0, 1716, 2997, 0, map, false );
 				CreateTeleporter( 6310, 892, 0, 1716, 2997, 0, map, false );
 				CreateTeleporter( 6310, 893, 0, 1716, 2997, 0, map, false );
+
+				return m_Count;
 			}
 
 			public void CreateTeleportersFelucca( Map map )

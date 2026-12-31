@@ -98,7 +98,8 @@ namespace Server.Commands
 				new SpawnMapEntry( "Mercenary Captains",     "MercenaryCaptains.map",  "229" ),
 				new SpawnMapEntry( "Merchant Bots",          "MerchantBots.map",       "230" ),
 				new SpawnMapEntry( "Champion Lore & Dungeons", null,                  null,  "GenChampionLore" ),
-				new SpawnMapEntry( "Spawn InuQuest",         null,                  null,  "SpawnInuQuest" )
+				new SpawnMapEntry( "Spawn InuQuest",         null,                  null,  "SpawnInuQuest" ),
+				new SpawnMapEntry( "Painted Caves Teleports", null,                  null,  "PaintedCavesTelGen felucca" )
 			} );
 
 		public static readonly SpawnMapFacet Trammel = new SpawnMapFacet(
@@ -131,7 +132,8 @@ namespace Server.Commands
 				new SpawnMapEntry( "Trinsic Passage",        "TrinsicPassage.map",     "124" ),
 				new SpawnMapEntry( "Vendors",                "Vendors.map",            "125" ),
 				new SpawnMapEntry( "Wild Life",              "WildLife.map",           "126" ),
-				new SpawnMapEntry( "Wrong",                  "Wrong.map",              "127" )
+				new SpawnMapEntry( "Wrong",                  "Wrong.map",              "127" ),
+				new SpawnMapEntry( "Painted Caves Teleports", null,                  null,  "PaintedCavesTelGen trammel" )
 			} );
 
 		public static readonly SpawnMapFacet Ilshenar = new SpawnMapFacet(
