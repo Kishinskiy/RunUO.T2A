@@ -864,19 +864,25 @@ class AgentRequestHandler(BaseHTTPRequestHandler):
                 if not question:
                     self._send_json(400, {"error": {"message": "question is required"}})
                     return
-                messages: List[Dict[str, Any]] = []
+                ask_messages: List[Dict[str, Any]] = []
                 if context:
-                    messages.append({"role": "system", "content": context})
-                messages.append({"role": "user", "content": question})
-                answer = self.agent.answer(messages)
+                    ask_messages.append({"role": "system", "content": context})
+                ask_messages.append({"role": "user", "content": question})
+                answer = self.agent.answer(ask_messages)
                 self._send_json(200, {"answer": answer})
                 return
 
-            messages = body.get("messages")
-            if not isinstance(messages, list) or not messages:
+            raw_messages = body.get("messages")
+            if not isinstance(raw_messages, list) or not raw_messages:
                 self._send_json(400, {"error": {"message": "messages must be a non-empty list"}})
                 return
-            answer = self.agent.answer(messages)
+            chat_messages: List[Dict[str, Any]] = [
+                item for item in raw_messages if isinstance(item, dict)
+            ]
+            if not chat_messages:
+                self._send_json(400, {"error": {"message": "messages must contain objects"}})
+                return
+            answer = self.agent.answer(chat_messages)
             model = self.agent.cfg.model
             self._send_json(
                 200,
