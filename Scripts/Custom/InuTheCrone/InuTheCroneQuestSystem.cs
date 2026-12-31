@@ -52,6 +52,7 @@ namespace Server.Custom.InuTheCrone
 			CommandSystem.Register( "InuQuest", AccessLevel.Player, new CommandEventHandler( InuQuest_OnCommand ) );
 			CommandSystem.Register( "InuQuestReset", AccessLevel.GameMaster, new CommandEventHandler( InuQuestReset_OnCommand ) );
 			CommandSystem.Register( "InuQuestComplete", AccessLevel.GameMaster, new CommandEventHandler( InuQuestComplete_OnCommand ) );
+			CommandSystem.Register( "SpawnInuQuest", AccessLevel.Administrator, new CommandEventHandler( SpawnInuQuest_OnCommand ) );
 
 			EventSink.Speech += OnSpeech;
 			EventSink.WorldSave += e => Save();
@@ -62,7 +63,43 @@ namespace Server.Custom.InuTheCrone
 		private static void OnServerStarted()
 		{
 			Load();
-			EnsureWorld();
+
+			if ( !Enabled )
+				RemoveWorld();
+			else
+				ResolveWorld();
+		}
+
+		public static void ResolveWorld()
+		{
+			if ( !Enabled )
+			{
+				RemoveWorld();
+				return;
+			}
+
+			if ( m_Inu == null || m_Inu.Deleted )
+				m_Inu = FindMobile<InuCrone>();
+
+			if ( m_Kurai == null || m_Kurai.Deleted )
+				m_Kurai = FindMobile<KuraiKabuto>();
+
+			if ( m_Odda == null || m_Odda.Deleted )
+				m_Odda = FindMobile<OddaTheScribe>();
+
+			if ( m_Tablet == null || m_Tablet.Deleted )
+			{
+				m_Tablet = null;
+
+				foreach ( Item item in World.Items.Values )
+				{
+					if ( item is InuRuneTablet && !item.Deleted )
+					{
+						m_Tablet = (InuRuneTablet)item;
+						break;
+					}
+				}
+			}
 		}
 
 		public static void EnsureWorld()
@@ -78,55 +115,30 @@ namespace Server.Custom.InuTheCrone
 			if ( map == null || map == Map.Internal )
 				return;
 
+			ResolveWorld();
+
 			if ( m_Inu == null || m_Inu.Deleted )
 			{
-				m_Inu = FindMobile<InuCrone>();
-
-				if ( m_Inu == null )
-				{
-					m_Inu = new InuCrone();
-					m_Inu.MoveToWorld( InuLocation, map );
-				}
+				m_Inu = new InuCrone();
+				m_Inu.MoveToWorld( InuLocation, map );
 			}
 
 			if ( m_Kurai == null || m_Kurai.Deleted )
 			{
-				m_Kurai = FindMobile<KuraiKabuto>();
-
-				if ( m_Kurai == null )
-				{
-					m_Kurai = new KuraiKabuto();
-					m_Kurai.MoveToWorld( KuraiLocation, map );
-				}
+				m_Kurai = new KuraiKabuto();
+				m_Kurai.MoveToWorld( KuraiLocation, map );
 			}
 
 			if ( m_Odda == null || m_Odda.Deleted )
 			{
-				m_Odda = FindMobile<OddaTheScribe>();
-
-				if ( m_Odda == null )
-				{
-					m_Odda = new OddaTheScribe();
-					m_Odda.MoveToWorld( OddaLocation, map );
-				}
+				m_Odda = new OddaTheScribe();
+				m_Odda.MoveToWorld( OddaLocation, map );
 			}
 
 			if ( m_Tablet == null || m_Tablet.Deleted )
 			{
-				foreach ( Item item in World.Items.Values )
-				{
-					if ( item is InuRuneTablet && !item.Deleted )
-					{
-						m_Tablet = (InuRuneTablet)item;
-						break;
-					}
-				}
-
-				if ( m_Tablet == null )
-				{
-					m_Tablet = new InuRuneTablet();
-					m_Tablet.MoveToWorld( TabletLocation, map );
-				}
+				m_Tablet = new InuRuneTablet();
+				m_Tablet.MoveToWorld( TabletLocation, map );
 			}
 		}
 
@@ -226,8 +238,6 @@ namespace Server.Custom.InuTheCrone
 				return;
 			}
 
-			EnsureWorld();
-
 			if ( m_Inu != null && !m_Inu.Deleted && from.InRange( m_Inu.Location, NpcTalkRange ) )
 			{
 				if ( IsNujelMention( lower ) )
@@ -313,7 +323,6 @@ namespace Server.Custom.InuTheCrone
 			if ( from == null || !from.Player || !from.Alive || !Enabled )
 				return;
 
-			EnsureWorld();
 			int stage = GetStage( from );
 
 			if ( stage == NotStarted )
@@ -469,6 +478,21 @@ namespace Server.Custom.InuTheCrone
 			}
 
 			e.Mobile.SendGump( new InuTheCroneQuestGump( e.Mobile ) );
+		}
+
+		private static void SpawnInuQuest_OnCommand( CommandEventArgs e )
+		{
+			if ( e.Mobile == null )
+				return;
+
+			if ( !Enabled )
+			{
+				e.Mobile.SendMessage( 0x22, "Квест Inu the Crone отключён в Config/InuTheCrone.cfg." );
+				return;
+			}
+
+			EnsureWorld();
+			e.Mobile.SendMessage( 0x35, "[InuQuest] Участники квеста заспавнены (или уже были на месте)." );
 		}
 
 		private static void InuQuestReset_OnCommand( CommandEventArgs e )

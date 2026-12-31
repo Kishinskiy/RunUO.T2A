@@ -97,7 +97,8 @@ namespace Server.Commands
 				new SpawnMapEntry( "Wrong",                  "Wrong.map",              "227" ),
 				new SpawnMapEntry( "Mercenary Captains",     "MercenaryCaptains.map",  "229" ),
 				new SpawnMapEntry( "Merchant Bots",          "MerchantBots.map",       "230" ),
-				new SpawnMapEntry( "Champion Lore & Dungeons", null,                  null,  "GenChampionLore" )
+				new SpawnMapEntry( "Champion Lore & Dungeons", null,                  null,  "GenChampionLore" ),
+				new SpawnMapEntry( "Spawn InuQuest",         null,                  null,  "SpawnInuQuest" )
 			} );
 
 		public static readonly SpawnMapFacet Trammel = new SpawnMapFacet(

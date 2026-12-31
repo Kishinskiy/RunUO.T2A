@@ -671,9 +671,9 @@ namespace Server.Gumps
 
 			//colunas
 			//x, y, comprimento, ?, item
-			AddImageTiled( 20, 25, 2, 197, 10003 );
-			AddImageTiled( 163, 25, 2, 197, 10003 );
-			AddImageTiled( 218, 25, 2, 197, 10003 );
+			AddImageTiled( 20, 25, 2, 222, 10003 );
+			AddImageTiled( 163, 25, 2, 222, 10003 );
+			AddImageTiled( 218, 25, 2, 222, 10003 );
 
 			//Linhas
 			//x, y, comprimento, ?, item
@@ -686,7 +686,7 @@ namespace Server.Gumps
 			AddImageTiled( 20, 170, 200, 2, 10001 );
 			AddImageTiled( 20, 195, 200, 2, 10001 );
 			AddImageTiled( 20, 220, 200, 2, 10001 );
-			//AddImageTiled( 20, 245, 200, 2, 10001 );
+			AddImageTiled( 20, 245, 200, 2, 10001 );
 
 			//Map names
 			AddLabel( 35, 51, 200, "Trinsic Passage" );
@@ -696,7 +696,7 @@ namespace Server.Gumps
 			AddLabel( 35, 151, 200, "Mercenary Captains" );
 			AddLabel( 35, 176, 200, "Merchant Bots" );
 			AddLabel( 35, 201, 200, "Champion Lore & Dungeons" );
-			//AddLabel( 35, 226, 200, "32" );
+			AddLabel( 35, 226, 200, "Spawn InuQuest" );
 
 			//Check boxes
 			AddCheck( 182, 48, 210, 211, true, 125 );
@@ -706,7 +706,7 @@ namespace Server.Gumps
 			AddCheck( 182, 148, 210, 211, true, 129 );
 			AddCheck( 182, 173, 210, 211, true, 130 );
 			AddCheck( 182, 198, 210, 211, true, 131 );
-			//AddCheck( 182, 223, 210, 211, true, 132 );
+			AddCheck( 182, 223, 210, 211, true, 132 );
 
 			AddLabel( 110, 255, 200, "4/4" );
 			AddButton( 10, 255, 0xFAE, 0xFB0, 0, GumpButtonType.Page, 3 );
@@ -862,6 +862,10 @@ namespace Server.Gumps
 						if( Selections.Contains( 131 ) == true )
 						{
 							CommandSystem.Handle( from, String.Format( "{0}genchampionlore", prefix ) );
+						}
+						if( Selections.Contains( 132 ) == true )
+						{
+							CommandSystem.Handle( from, String.Format( "{0}SpawnInuQuest", prefix ) );
 						}
 					}
 
