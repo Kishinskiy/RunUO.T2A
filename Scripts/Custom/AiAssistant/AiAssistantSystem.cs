@@ -29,7 +29,7 @@ namespace Server.Custom.AiAssistant
 
 			try
 			{
-				string path = Path.Combine( Core.BaseDirectory, "Config/AiAssistant.cfg" );
+				string path = Path.Combine( Core.BaseDirectory, "Config/AiAgent.cfg" );
 
 				if ( !File.Exists( path ) )
 					return;
@@ -177,7 +177,6 @@ namespace Server.Custom.AiAssistant
 	{
 		private static readonly Dictionary<Serial, AiChatSession> m_Sessions = new Dictionary<Serial, AiChatSession>();
 
-		private const string DefaultApiUrl = "https://api.openai.com/v1/chat/completions";
 		private const string DefaultModel = "gpt-4o-mini";
 
 		private const string DefaultSystemPrompt =
@@ -203,19 +202,46 @@ namespace Server.Custom.AiAssistant
 
 		private static bool Enabled
 		{
-			get { return AiAssistantConfig.GetBool( "AiAssistant.Enabled", true ); }
+			get { return AiAssistantConfig.GetBool( "AiAgent.ChatEnabled", true ); }
+		}
+
+		private static string GetChatApiUrl()
+		{
+			string configured = AiAssistantConfig.GetString( "AiAgent.ChatApiUrl", String.Empty );
+
+			if ( !String.IsNullOrWhiteSpace( configured ) )
+				return configured.Trim();
+
+			string host = AiAssistantConfig.GetString( "AiAgent.Host", "127.0.0.1" ).Trim();
+
+			if ( host.Length == 0 || host == "0.0.0.0" || host == "::" )
+				host = "127.0.0.1";
+
+			int port = ClampInt( AiAssistantConfig.GetInt( "AiAgent.Port", 8765 ), 1, 65535 );
+
+			return String.Format( "http://{0}:{1}/v1/chat/completions", host, port );
+		}
+
+		private static string GetChatApiKey()
+		{
+			string key = AiAssistantConfig.GetString( "AiAgent.ChatApiKey", String.Empty );
+
+			if ( !String.IsNullOrWhiteSpace( key ) )
+				return key.Trim();
+
+			return AiAssistantConfig.GetString( "AiAgent.AuthToken", String.Empty ).Trim();
 		}
 
 		internal static bool IsApiConfigured
 		{
 			get
 			{
-				string url = AiAssistantConfig.GetString( "AiAssistant.ApiUrl", DefaultApiUrl );
+				string url = GetChatApiUrl();
 
 				if ( String.IsNullOrWhiteSpace( url ) )
 					return false;
 
-				string key = AiAssistantConfig.GetString( "AiAssistant.ApiKey", String.Empty );
+				string key = GetChatApiKey();
 
 				if ( !String.IsNullOrWhiteSpace( key ) )
 					return true;
@@ -228,22 +254,22 @@ namespace Server.Custom.AiAssistant
 
 		private static int MaxQuestionLength
 		{
-			get { return ClampInt( AiAssistantConfig.GetInt( "AiAssistant.MaxQuestionLength", 600 ), 40, 2000 ); }
+			get { return ClampInt( AiAssistantConfig.GetInt( "AiAgent.ChatMaxQuestionLength", 600 ), 40, 2000 ); }
 		}
 
 		private static int MaxHistoryMessages
 		{
-			get { return ClampInt( AiAssistantConfig.GetInt( "AiAssistant.MaxHistoryMessages", 8 ), 2, 30 ); }
+			get { return ClampInt( AiAssistantConfig.GetInt( "AiAgent.ChatMaxHistoryMessages", 8 ), 2, 30 ); }
 		}
 
 		private static int MaxStoredMessages
 		{
-			get { return ClampInt( AiAssistantConfig.GetInt( "AiAssistant.MaxStoredMessages", 20 ), 4, 100 ); }
+			get { return ClampInt( AiAssistantConfig.GetInt( "AiAgent.ChatMaxStoredMessages", 20 ), 4, 100 ); }
 		}
 
 		private static int CooldownSeconds
 		{
-			get { return ClampInt( AiAssistantConfig.GetInt( "AiAssistant.CooldownSeconds", 3 ), 0, 300 ); }
+			get { return ClampInt( AiAssistantConfig.GetInt( "AiAgent.ChatCooldownSeconds", 3 ), 0, 300 ); }
 		}
 
 		private static int ClampInt( int value, int min, int max )
@@ -337,7 +363,7 @@ namespace Server.Custom.AiAssistant
 
 			if ( !Enabled )
 			{
-				from.SendMessage( 0x22, "AI-помощник отключён в Config/AiAssistant.cfg." );
+				from.SendMessage( 0x22, "AI-помощник отключён в Config/AiAgent.cfg." );
 				return;
 			}
 
@@ -371,7 +397,7 @@ namespace Server.Custom.AiAssistant
 
 			if ( !Enabled )
 			{
-				from.SendMessage( 0x22, "AI-помощник отключён в Config/AiAssistant.cfg." );
+				from.SendMessage( 0x22, "AI-помощник отключён в Config/AiAgent.cfg." );
 				return;
 			}
 
@@ -437,7 +463,7 @@ namespace Server.Custom.AiAssistant
 				string answer = local;
 
 				if ( String.IsNullOrEmpty( answer ) )
-					answer = "Онлайн-ИИ не настроен. Укажите AiAssistant.ApiUrl и AiAssistant.ApiKey в Config/AiAssistant.cfg (подойдёт любой OpenAI-совместимый API, включая локальный Ollama/LM Studio), чтобы получать ответы на любые вопросы.";
+					answer = "Онлайн-ИИ не настроен. Проверьте Config/AiAgent.cfg (AiAgent.UpstreamUrl, AiAgent.UpstreamApiKey, AiAgent.Model) и запустите агента командой python3 Tools/AiAgent/agent.py.";
 
 				Timer.DelayCall( TimeSpan.Zero, delegate { CompleteRequest( serial, answer ); } );
 				return;
@@ -456,11 +482,11 @@ namespace Server.Custom.AiAssistant
 					Console.WriteLine( "[AiAssistant] Ошибка запроса к API: {0}", ex.Message );
 				}
 
-				if ( String.IsNullOrEmpty( answer ) && AiAssistantConfig.GetBool( "AiAssistant.LocalFallback", true ) )
+				if ( String.IsNullOrEmpty( answer ) && AiAssistantConfig.GetBool( "AiAgent.LocalFallback", true ) )
 					answer = AiLocalKnowledge.GetAnswer( question, context );
 
 				if ( String.IsNullOrEmpty( answer ) )
-					answer = "Не удалось получить ответ ИИ. Проверьте настройки Config/AiAssistant.cfg и соединение с сервером API, либо попробуйте позже.";
+					answer = "Не удалось получить ответ ИИ. Проверьте, что запущен агент (python3 Tools/AiAgent/agent.py), и настройки Config/AiAgent.cfg, либо попробуйте позже.";
 
 				string finalAnswer = answer;
 
@@ -491,7 +517,7 @@ namespace Server.Custom.AiAssistant
 			if ( String.IsNullOrWhiteSpace( answer ) )
 				answer = "Ответ пуст.";
 
-			int maxAnswer = ClampInt( AiAssistantConfig.GetInt( "AiAssistant.MaxAnswerLength", 2000 ), 200, 8000 );
+			int maxAnswer = ClampInt( AiAssistantConfig.GetInt( "AiAgent.ChatMaxAnswerLength", 2000 ), 200, 8000 );
 
 			if ( answer.Length > maxAnswer )
 				answer = answer.Substring( 0, maxAnswer - 3 ).TrimEnd() + "...";
@@ -586,10 +612,10 @@ namespace Server.Custom.AiAssistant
 
 		private static string RequestAi( List<AiChatMessage> history, string playerContext )
 		{
-			string url = AiAssistantConfig.GetString( "AiAssistant.ApiUrl", DefaultApiUrl );
-			string key = AiAssistantConfig.GetString( "AiAssistant.ApiKey", String.Empty );
-			string model = AiAssistantConfig.GetString( "AiAssistant.Model", DefaultModel );
-			string systemPrompt = AiAssistantConfig.GetString( "AiAssistant.SystemPrompt", DefaultSystemPrompt );
+			string url = GetChatApiUrl();
+			string key = GetChatApiKey();
+			string model = AiAssistantConfig.GetString( "AiAgent.Model", DefaultModel );
+			string systemPrompt = AiAssistantConfig.GetString( "AiAgent.SystemPrompt", DefaultSystemPrompt );
 
 			if ( String.IsNullOrWhiteSpace( systemPrompt ) )
 				systemPrompt = DefaultSystemPrompt;
@@ -600,9 +626,9 @@ namespace Server.Custom.AiAssistant
 			if ( String.IsNullOrWhiteSpace( model ) )
 				model = DefaultModel;
 
-			int timeout = ClampInt( AiAssistantConfig.GetInt( "AiAssistant.TimeoutSeconds", 30 ), 5, 120 );
-			int maxTokens = ClampInt( AiAssistantConfig.GetInt( "AiAssistant.MaxTokens", 500 ), 64, 2000 );
-			double temperature = AiAssistantConfig.GetDouble( "AiAssistant.Temperature", 0.4 );
+			int timeout = ClampInt( AiAssistantConfig.GetInt( "AiAgent.ChatTimeoutSeconds", 60 ), 5, 180 );
+			int maxTokens = ClampInt( AiAssistantConfig.GetInt( "AiAgent.ChatMaxTokens", 500 ), 64, 2000 );
+			double temperature = AiAssistantConfig.GetDouble( "AiAgent.ChatTemperature", 0.4 );
 
 			if ( Double.IsNaN( temperature ) || Double.IsInfinity( temperature ) || temperature < 0.0 || temperature > 2.0 )
 				temperature = 0.4;
@@ -907,7 +933,7 @@ namespace Server.Custom.AiAssistant
 				return "Основные команды: [AI — открыть чат помощника, [AIAsk <вопрос> — задать вопрос, [AIReset — очистить историю. Игровые: [Help (меню помощи), [Season (сезон/погода), [Bestiary (бестиарий), [ChampionLore (дневник поисков), [InuQuest (квест Ину), [Dismount (спешиться), [MountStamina (бонус маунта). Административные: [MoonTime, [MoonGen, [SetSeason, [SpawnFelucca/[SpawnTrammel/[SpawnIlshenar, [Createworld.";
 
 			if ( ContainsAny( q, "api", "ии", "ai", "настро", "openai", "ключ", "ollama", "модель" ) )
-				return "AI-помощник настраивается в Config/AiAssistant.cfg. Укажите OpenAI-совместимый AiAssistant.ApiUrl, AiAssistant.ApiKey и AiAssistant.Model (подойдут OpenAI, OpenRouter, DeepSeek, локальный Ollama/LM Studio с /v1/chat/completions). Если ключ не задан, работает встроенный локальный справочник по основным механикам сервера.";
+				return "ИИ-помощник настраивается в одном файле Config/AiAgent.cfg. Для отдельного агента укажите AiAgent.UpstreamUrl, AiAgent.UpstreamApiKey и AiAgent.Model (OpenAI, OpenRouter, DeepSeek, удалённая Ollama/LM Studio с /v1/chat/completions), затем запустите python3 Tools/AiAgent/agent.py. Если LLM не настроен, агент и сервер отвечают локальным справочником по документации.";
 
 			return null;
 		}
@@ -955,8 +981,8 @@ namespace Server.Custom.AiAssistant
 			AiChatSession session = AiAssistantSystem.GetExistingSession( from );
 
 			AddPage( 0 );
-			AddBackground( 0, 0, 630, 490, 5054 );
-			AddAlphaRegion( 12, 12, 606, 466 );
+			AddBackground( 0, 0, 630, 530, 5054 );
+			AddAlphaRegion( 12, 12, 606, 506 );
 
 			AddLabel( 20, 14, 0x35, "AI-помощник по игре" );
 
@@ -970,7 +996,7 @@ namespace Server.Custom.AiAssistant
 			}
 			else if ( AiAssistantSystem.IsApiConfigured )
 			{
-				status = "ИИ подключён";
+				status = "Агент настроен";
 				statusHue = 0x35;
 			}
 			else
@@ -981,26 +1007,31 @@ namespace Server.Custom.AiAssistant
 
 			AddLabel( 430, 14, statusHue, status );
 
-			AddImageTiled( 18, 44, 594, 306, 3004 );
-			AddAlphaRegion( 18, 44, 594, 306 );
-			AddHtml( 24, 50, 582, 294, BuildChatHtml( session ), false, true );
+			AddImageTiled( 18, 44, 594, 286, 3004 );
+			AddAlphaRegion( 18, 44, 594, 286 );
+			AddHtml( 24, 50, 582, 274, BuildChatHtml( session ), false, true );
 
-			AddLabel( 20, 365, 0x35, "Ваш вопрос:" );
-			AddTextEntry( 105, 360, 505, 24, 0x480, 1, String.Empty );
+			AddLabel( 20, 338, 0x35, "Ваш вопрос (можно несколько строк):" );
 
-			AddButton( 20, 402, 0x15E1, 0x15E5, 1, GumpButtonType.Reply, 0 );
-			AddLabel( 55, 404, 0x35, "Спросить" );
+			AddImageTiled( 18, 356, 594, 82, 3004 );
+			AddAlphaRegion( 18, 356, 594, 82 );
+			AddTextEntry( 24, 362, 582, 22, 0x480, 1, String.Empty );
+			AddTextEntry( 24, 386, 582, 22, 0x480, 2, String.Empty );
+			AddTextEntry( 24, 410, 582, 22, 0x480, 3, String.Empty );
 
-			AddButton( 160, 402, 0x15E1, 0x15E5, 2, GumpButtonType.Reply, 0 );
-			AddLabel( 195, 404, 0x59, "Почему пропал корабль?" );
+			AddButton( 20, 448, 0x15E1, 0x15E5, 1, GumpButtonType.Reply, 0 );
+			AddLabel( 55, 450, 0x35, "Спросить" );
 
-			AddButton( 415, 402, 0x15E1, 0x15E5, 3, GumpButtonType.Reply, 0 );
-			AddLabel( 450, 404, 0x22, "Очистить чат" );
+			AddButton( 160, 448, 0x15E1, 0x15E5, 2, GumpButtonType.Reply, 0 );
+			AddLabel( 195, 450, 0x59, "Почему пропал корабль?" );
 
-			AddButton( 20, 448, 0xFB1, 0xFB2, 0, GumpButtonType.Reply, 0 );
-			AddLabel( 55, 450, 0x35, "Закрыть" );
+			AddButton( 415, 448, 0x15E1, 0x15E5, 3, GumpButtonType.Reply, 0 );
+			AddLabel( 450, 450, 0x22, "Очистить чат" );
 
-			AddLabel( 160, 450, 0x481, "История хранится до перезапуска сервера." );
+			AddButton( 20, 494, 0xFB1, 0xFB2, 0, GumpButtonType.Reply, 0 );
+			AddLabel( 55, 496, 0x35, "Закрыть" );
+
+			AddLabel( 160, 496, 0x481, "История хранится до перезапуска сервера." );
 		}
 
 		private string BuildChatHtml( AiChatSession session )
@@ -1051,6 +1082,31 @@ namespace Server.Custom.AiAssistant
 			return escaped.Replace( "\n", "<br>" );
 		}
 
+		internal static string BuildQuestion( RelayInfo info )
+		{
+			StringBuilder builder = new StringBuilder();
+
+			for ( int entryId = 1; entryId <= 3; ++entryId )
+			{
+				TextRelay entry = info.GetTextEntry( entryId );
+
+				if ( entry == null || entry.Text == null )
+					continue;
+
+				string line = entry.Text.Trim();
+
+				if ( line.Length == 0 )
+					continue;
+
+				if ( builder.Length > 0 )
+					builder.Append( '\n' );
+
+				builder.Append( line );
+			}
+
+			return builder.ToString();
+		}
+
 		public override void OnResponse( NetState state, RelayInfo info )
 		{
 			Mobile from = state.Mobile;
@@ -1073,8 +1129,7 @@ namespace Server.Custom.AiAssistant
 
 			if ( info.ButtonID == 1 )
 			{
-				TextRelay entry = info.GetTextEntry( 1 );
-				string question = entry == null || entry.Text == null ? String.Empty : entry.Text.Trim();
+				string question = BuildQuestion( info );
 
 				if ( question.Length == 0 )
 				{

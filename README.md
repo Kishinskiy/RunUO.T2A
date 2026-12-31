@@ -162,17 +162,16 @@ Moongates.Worlds=Felucca
 
 ## AI-помощник в игре
 
-Команда `[AI` открывает отдельное окно чата с AI-помощником по механике шарда. Также чат открывается кнопкой **General question about Ultima Online** в меню `[Help`. Команда `[AIAsk <вопрос>` сразу задаёт вопрос и открывает окно, `[AIReset` очищает историю текущего персонажа. В окне есть поле ввода, кнопка «Спросить», быстрый вопрос «Почему пропал корабль?» и кнопка очистки чата.
+Команда `[AI` открывает отдельное окно чата с AI-помощником по механике шарда. Также чат открывается кнопкой **General question about Ultima Online** в меню `[Help`. Команда `[AIAsk <вопрос>` сразу задаёт вопрос и открывает окно, `[AIReset` очищает историю текущего персонажа. В окне есть многострочный ввод (три строки), кнопки «Спросить», «Почему пропал корабль?», «Очистить чат» и «Закрыть».
 
+- Все настройки AI-помощника и отдельного агента находятся в **одном файле** `Config/AiAgent.cfg`. Файл `Config/AiAssistant.cfg` больше не используется.
 - История диалога хранится в памяти сервера до перезапуска; запросы к API выполняются в фоне, игровой поток не блокируется.
-- Настройки находятся в `Config/AiAssistant.cfg`: `AiAssistant.Enabled`, `AiAssistant.ApiUrl`, `AiAssistant.ApiKey`, `AiAssistant.Model`, `AiAssistant.TimeoutSeconds`, `AiAssistant.MaxTokens`, `AiAssistant.Temperature`, `AiAssistant.MaxHistoryMessages`, `AiAssistant.MaxStoredMessages`, `AiAssistant.MaxQuestionLength`, `AiAssistant.CooldownSeconds`, `AiAssistant.MaxAnswerLength`, `AiAssistant.LocalFallback`, `AiAssistant.SystemPrompt`.
-- Поддерживается любой OpenAI-совместимый endpoint `/v1/chat/completions`: OpenAI, OpenRouter, DeepSeek, локальный Ollama или LM Studio. Ключ API вводится только в локальный `Config/AiAssistant.cfg` и не хранится в репозитории.
-- Если `ApiKey` не задан (или API недоступен и включён `LocalFallback`), отвечает встроенный локальный справочник по основным темам: корабли и dry dock, лунные врата, Ильшенар и мантры, сезоны и погода, алтари добродетелей, бестиарий, маунты, спавны и команды.
-- В контекст запроса к ИИ передаются имя персонажа, мир, координаты, сезон/время суток, а также список активных кораблей персонажа и количество сложенных кораблей (deed) в рюкзаке и банке — это помогает отвечать на вопросы вроде «почему пропал мой корабль».
+- В контекст запроса к ИИ передаются имя персонажа, мир, координаты, сезон/время суток, список активных кораблей персонажа и количество сложенных кораблей (deed) в рюкзаке и банке.
+- Если агент или LLM недоступны, отвечает встроенный локальный справочник по основным темам: корабли и dry dock, лунные врата, Ильшенар и мантры, сезоны и погода, алтари добродетелей, бестиарий, маунты, спавны и команды.
 
 ### Отдельный AI-агент (Tools/AiAgent)
 
-В `Tools/AiAgent/agent.py` добавлен самостоятельный агент-помощник на Python 3.8+ без сторонних библиотек. Игровой чат `[AI` по умолчанию обращается к нему по адресу `http://127.0.0.1:8765/v1/chat/completions` (см. `Config/AiAssistant.cfg`).
+В `Tools/AiAgent/agent.py` находится самостоятельный агент-помощник на Python 3.8+ без сторонних библиотек. Игровой чат `[AI` по умолчанию обращается к нему по адресу `http://127.0.0.1:8765/v1/chat/completions` (адрес автоматически берётся из `AiAgent.Host`/`AiAgent.Port`).
 
 ```bash
 python3 Tools/AiAgent/agent.py              # запустить HTTP-агента
@@ -182,9 +181,10 @@ python3 Tools/AiAgent/agent.py --ask "Почему пропал корабль?"
 
 - Агент предоставляет OpenAI-совместимый `/v1/chat/completions`, а также `/ask` и `/health`.
 - Инструменты агента: `search_knowledge` (поиск по README, CHANGELOG, `Config` и исходникам помощника) и `read_file` (безопасное чтение текстовых файлов репозитория). Каталоги `Saves/`, `Backups/`, `Logs/`, `Export/` и файлы с ключами недоступны; строки с ключами/паролями редактируются.
-- Агент сам вызывает LLM через OpenAI-совместимый API и при необходимости делает несколько раундов вызова инструментов. Настройки: `Config/AiAgent.cfg` (`AiAgent.UpstreamUrl`, `UpstreamApiKey`, `Model`, `TimeoutSeconds`, `MaxTokens`, `Temperature`, `MaxToolRounds`, `AuthToken`, `KnowledgePaths`, `SystemPrompt`). Ключ можно задать переменной `AI_AGENT_UPSTREAM_API_KEY` или `OPENAI_API_KEY`.
+- Для подключения LLM заполните в `Config/AiAgent.cfg` только блок агента: `AiAgent.UpstreamUrl`, `AiAgent.UpstreamApiKey`, `AiAgent.Model`. Поддерживается любой OpenAI-совместимый `/v1/chat/completions`: OpenAI, OpenRouter, DeepSeek, удалённая Ollama (`http://ХОСТ:11434/v1/chat/completions`) или LM Studio. Ключ также можно задать переменными `AI_AGENT_UPSTREAM_API_KEY` или `OPENAI_API_KEY`.
+- Остальные параметры (`AiAgent.TimeoutSeconds`, `MaxTokens`, `Temperature`, `MaxToolRounds`, `KnowledgePaths`, `SystemPrompt`) имеют разумные значения по умолчанию. Блок `AiAgent.Chat*` управляет игровым окном `[AI` и обычно не требует изменений.
 - Если ключ LLM не задан, агент отвечает локальным поиском по документации сервера; если недоступен сам агент, игровой сервер использует свой встроенный локальный справочник.
-- Необязательный `AiAgent.AuthToken` (и такой же `AiAssistant.ApiKey`) защищает локальный HTTP-агент от посторонних запросов. Пример systemd-юнита: `deploy/runuo-ai-agent.service.example`.
+- Необязательный `AiAgent.AuthToken` защищает локальный HTTP-агент от посторонних запросов; игровой сервер автоматически использует его при обращении к агенту. Пример systemd-юнита: `deploy/runuo-ai-agent.service.example`.
 
 ## Ильшенар и вход через Зал Добродетелей
 
@@ -637,8 +637,8 @@ Ilshenar.VirtueTravel.Enabled=true
 - `Scripts/Items/Misc/PublicMoongate.cs` — публичные врата (режимы T2A/Modern, кольцо T2A, gump поздних эпох), расписание и команды `[MoonGen`, `[MoonTime`, `[MoonStep`.
 - `Config/Moongates.cfg` — режим публичных врат (`T2A` или `Modern`) и список включаемых миров (`Felucca`, `Trammel`, `Ilshenar`).
 - `Config/Ilshenar.cfg` — включение/отключение телепортации в Ильшенар и обратно по мантрам добродетелей (`Ilshenar.VirtueTravel.Enabled`).
-- `Scripts/Custom/AiAssistant/AiAssistantSystem.cs` и `Config/AiAssistant.cfg` — встроенный AI-чат `[AI`/`[AIAsk` с OpenAI-совместимым API и локальным справочником.
-- `Tools/AiAgent/agent.py`, `Config/AiAgent.cfg`, `deploy/runuo-ai-agent.service.example` — отдельный ИИ-агент с инструментами поиска по документации сервера и вызовом LLM.
+- `Scripts/Custom/AiAssistant/AiAssistantSystem.cs` — встроенный AI-чат `[AI`/`[AIAsk` с OpenAI-совместимым API и локальным справочником.
+- `Tools/AiAgent/agent.py`, `Config/AiAgent.cfg`, `deploy/runuo-ai-agent.service.example` — отдельный ИИ-агент с инструментами поиска по документации сервера и вызовом LLM; `Config/AiAgent.cfg` — единый конфиг для агента и игрового чата.
 - `Scripts/Items/Skill Items/Tinkering/Clocks.cs` — расчёт UO-времени и фаз лун.
 - `Scripts/Items/Skill Items/Tinkering/Spyglass.cs` — отображение фаз обеих лун.
 - `Scripts/Misc/MapDefinitions.cs` — регистрация Felucca/Trammel/Ilshenar по выбранной эпохе и Internal.
