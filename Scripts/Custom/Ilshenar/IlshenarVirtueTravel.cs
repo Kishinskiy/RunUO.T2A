@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Server.Commands;
 using Server.Custom.KarmaVirtueSystem;
@@ -7,8 +8,100 @@ using Server.Services.Virtues;
 
 namespace Server.Custom.Ilshenar
 {
+	internal static class IlshenarVirtueTravelConfig
+	{
+		private static Dictionary<string, string> m_Values;
+
+		private static void EnsureLoaded()
+		{
+			if ( m_Values != null )
+				return;
+
+			m_Values = new Dictionary<string, string>( StringComparer.OrdinalIgnoreCase );
+
+			try
+			{
+				string path = Path.Combine( Core.BaseDirectory, "Config/Ilshenar.cfg" );
+
+				if ( !File.Exists( path ) )
+					return;
+
+				using ( StreamReader reader = new StreamReader( path ) )
+				{
+					string line;
+
+					while ( ( line = reader.ReadLine() ) != null )
+					{
+						line = line.Trim();
+
+						if ( line.Length == 0 || line.StartsWith( "#" ) )
+							continue;
+
+						int eq = line.IndexOf( '=' );
+
+						if ( eq <= 0 )
+							continue;
+
+						string key = line.Substring( 0, eq ).Trim();
+						string value = line.Substring( eq + 1 ).Trim();
+
+						int comment = value.IndexOf( '#' );
+
+						if ( comment >= 0 )
+							value = value.Substring( 0, comment ).Trim();
+
+						m_Values[key] = value;
+					}
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		private static bool TryGetValue( string key, out string value )
+		{
+			if ( m_Values.TryGetValue( key, out value ) )
+				return true;
+
+			int dot = key.LastIndexOf( '.' );
+
+			if ( dot >= 0 && dot + 1 < key.Length )
+			{
+				string shortKey = key.Substring( dot + 1 );
+
+				if ( m_Values.TryGetValue( shortKey, out value ) )
+					return true;
+			}
+
+			value = null;
+			return false;
+		}
+
+		public static bool Get( string key, bool defaultValue )
+		{
+			EnsureLoaded();
+
+			string value;
+
+			if ( TryGetValue( key, out value ) )
+			{
+				bool parsed;
+
+				if ( Boolean.TryParse( value, out parsed ) )
+					return parsed;
+			}
+
+			return defaultValue;
+		}
+	}
+
 	public static class IlshenarVirtueTravel
 	{
+		public static bool VirtueTravelEnabled
+		{
+			get { return IlshenarVirtueTravelConfig.Get( "Ilshenar.VirtueTravel.Enabled", true ); }
+		}
 		private const string MigrationMarkerFileName = "IlshenarEnabled.v1.initialized";
 		private const int MosaicMinZ = 10;
 		private const int MosaicMaxZ = 25;
@@ -101,6 +194,12 @@ namespace Server.Custom.Ilshenar
 			{
 				e.Handled = true;
 
+				if ( !VirtueTravelEnabled )
+				{
+					from.SendMessage( 0x22, "Телепортация в Ильшенар по мантрам отключена настройками сервера (Config/Ilshenar.cfg)." );
+					return;
+				}
+
 				if ( Map.Ilshenar == null || Map.Ilshenar == Map.Internal )
 				{
 					from.SendMessage( 0x22, "Святилище {0} в Ильшенаре недоступно: карта Ильшенар не загружена в текущей эпохе.", portal.Virtue );
@@ -136,6 +235,13 @@ namespace Server.Custom.Ilshenar
 			if ( expected != null && String.Equals( speech, expected, StringComparison.OrdinalIgnoreCase ) )
 			{
 				e.Handled = true;
+
+				if ( !VirtueTravelEnabled )
+				{
+					from.SendMessage( 0x22, "Телепортация по мантрам между Ильшенаром и Залом Добродетелей отключена настройками сервера (Config/Ilshenar.cfg)." );
+					return;
+				}
+
 				TeleportFromVirtue( from, shrine );
 				return;
 			}
